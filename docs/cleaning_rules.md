@@ -17,7 +17,7 @@
 | Var | Giá trị | Ý nghĩa |
 |---|---|---|
 | `study_start`, `study_end` | `2022-01-01`, `2024-01-01` | Kỳ nghiên cứu `[start, end)` |
-| `date_dim_start`, `date_dim_end` | `2022-01-01`, `2024-12-31` | Miền của `dim_date` (Dũng) |
+| `date_dim_start`, `date_dim_end` | `2021-01-01`, `2024-12-31` | Miền của `dim_date` (khớp Phase 1 để chứa các cuốc vắt qua giao thừa) |
 | `max_speed_mph` | `120` | Vận tốc tối đa hợp lý |
 
 ---
@@ -67,14 +67,12 @@
 
 | Cột chuẩn hóa | Miền hợp lệ | Ngoài miền / NULL | Cột mã gốc |
 |---|---|---|---|
-| `vendor_id` | 1, 2 | −1 (gồm VendorID 5, 6) | `vendor_id_source` |
+| `vendor_id` | 1, 2, 5, 6 | −1 (NULL hoặc mã ngoài miền) | `vendor_id_source` |
 | `rate_code_id` | 1–6, 99 | −1 | `rate_code_id_source` |
-| `payment_type` | 1–6 | −1 (gồm mã 0) | `payment_type_source` |
+| `payment_type` | 0–6 | −1 (NULL hoặc mã ngoài miền) | `payment_type_source` |
 | `pu_location_id`, `do_location_id` | ID có trong `stg_taxi_zones_cleaned` (1–265) | −1 | `*_location_id_source` |
 
-> **Cần nhóm chốt:** Phase 1 (OD-03, OD-04, `dds_physical_spec.md`) đề xuất giữ VendorID 5/6 và payment_type 0 thành thành viên riêng. Plan Phase 2 của Dũng chỉ có vendor 1/2 và payment 1–6, nên ở đây các mã đó được đổi về −1. Mã gốc vẫn còn trong `*_source`. Muốn tách riêng thì chỉ cần mở rộng danh sách miền hợp lệ trong model và thêm thành viên vào Dimension.
->
-> Quy mô trên mẫu 2022-01 + 2023-02: payment_type 0 → −1 là 148.320 / 5.377.886 dòng (2,8%); VendorID 5/6 → −1 là 6.800 dòng.
+> **Đã đồng bộ theo Phase 1 (OD-03, OD-04):** Giữ riêng `VendorID` 5/6 và `payment_type` 0 thành thành viên hợp lệ khớp với `dim_vendor` và `dim_payment_type`; `-1` chỉ dành cho NULL hoặc mã ngoài danh mục.
 
 `store_and_fwd_flag`: chuẩn hóa `trim/upper`; chỉ giữ `Y`/`N`, còn lại là NULL (không ghi nhận).
 

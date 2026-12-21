@@ -18,10 +18,7 @@ WITH monthly_metrics AS (
             WHEN 5 THEN 'May'
             WHEN 6 THEN 'June'
         END                                                AS month_name,
-        CASE d.month
-            WHEN 5 THEN 31
-            WHEN 6 THEN 30
-        END                                                AS days_in_month,
+        d.days_in_month                                    AS days_in_month,
         COUNT(f.trip_record_key)                           AS total_trips,
         ROUND(SUM(f.total_amount), 2)                      AS total_revenue,
         ROUND(SUM(f.fare_amount), 2)                       AS total_base_fare,
@@ -48,7 +45,8 @@ WITH monthly_metrics AS (
       AND d.month IN (5, 6)
     GROUP BY
         d.year,
-        d.month
+        d.month,
+        d.days_in_month
 ),
 
 comparison AS (

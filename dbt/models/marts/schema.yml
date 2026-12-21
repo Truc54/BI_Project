@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: dim_date
-    description: "Bảng chiều ngày lịch bao quát dải ngày 2022-01-01 đến 2024-12-31 kèm ngày mặc định -1."
+    description: "Bảng chiều ngày lịch bao quát dải ngày 2021-01-01 đến 2024-12-31 kèm ngày mặc định -1."
     columns:
       - name: date_key
         description: "Khóa chính surrogate key dạng YYYYMMDD."
@@ -18,6 +18,8 @@ models:
       - name: month
         tests:
           - not_null
+      - name: days_in_month
+        description: "Số ngày trong tháng (28-31); NULL ở thành viên -1."
 
   - name: dim_time
     description: "Bảng chiều thời gian phút trong ngày (1.440 phút từ 0 đến 1439) kèm phút mặc định -1."

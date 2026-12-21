@@ -138,10 +138,10 @@ final as (
             else                                                 '>10 miles'
         end                                                          as distance_range_name,
 
-        -- ===== B5. Mã chuẩn hóa (NULL / mã lạ -> -1) =====
-        case when vendor_id_source in (1, 2) then vendor_id_source else -1 end              as vendor_id,
+        -- ===== B5. Mã chuẩn hóa (NULL / mã ngoài miền -> -1; giữ mã gốc OD-03/04/05) =====
+        case when vendor_id_source in (1, 2, 5, 6) then vendor_id_source else -1 end        as vendor_id,
         case when rate_code_id_source in (1, 2, 3, 4, 5, 6, 99) then rate_code_id_source else -1 end as rate_code_id,
-        case when payment_type_source between 1 and 6 then payment_type_source else -1 end as payment_type,
+        case when payment_type_source between 0 and 6 then payment_type_source else -1 end  as payment_type,
         coalesce(pu_location_id_valid, -1)                                                  as pu_location_id,
         coalesce(do_location_id_valid, -1)                                                  as do_location_id,
 

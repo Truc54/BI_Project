@@ -37,7 +37,8 @@ dates as (
         case
             when extract(isodow from full_date) in (6, 7) then true
             else false
-        end                                              as is_weekend
+        end                                              as is_weekend,
+        cast(extract(day from ((date_trunc('month', full_date) + interval '1 month') - interval '1 day')) as integer) as days_in_month
     from date_spine
 
 ),
@@ -54,7 +55,8 @@ unknown_date as (
         1                                                as day,
         -1                                               as day_of_week,
         'Unknown'                                        as day_name,
-        false                                            as is_weekend
+        false                                            as is_weekend,
+        cast(null as integer)                            as days_in_month
 
 )
 

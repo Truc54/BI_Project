@@ -75,12 +75,10 @@ staged as (
         t.dropoff_datetime,
         t.store_and_fwd_flag,
 
-        -- Độ đo (Measures) & Bộ đếm cơ bản
-        cast(1 as smallint)                                                          as trip_record_count,
+        -- Độ đo (Measures)
         t.passenger_count,
         t.trip_distance,
         t.duration_minutes,
-        t.speed_mph,
 
         -- 9 Cấu phần Tiền tệ & Doanh thu (USD)
         t.fare_amount,

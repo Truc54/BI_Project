@@ -37,13 +37,7 @@ dates as (
         case
             when extract(isodow from full_date) in (6, 7) then true
             else false
-        end                                              as is_weekend,
-        case
-            when full_date >= date '{{ var("study_start") }}'
-             and full_date <  date '{{ var("study_end") }}'
-            then true
-            else false
-        end                                              as is_in_study_period
+        end                                              as is_weekend
     from date_spine
 
 ),
@@ -60,8 +54,7 @@ unknown_date as (
         1                                                as day,
         -1                                               as day_of_week,
         'Unknown'                                        as day_name,
-        false                                            as is_weekend,
-        false                                            as is_in_study_period
+        false                                            as is_weekend
 
 )
 

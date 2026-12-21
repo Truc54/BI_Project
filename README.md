@@ -263,7 +263,7 @@ Bộ kiểm thử bao gồm:
   - `assert_fact_count_matches_stage.sql`: đối soát Zero Data Loss (`stage = fact`) theo từng tháng.
   - `assert_revenue_components_balance.sql`: kiểm tra cân đối kế toán giữa `total_amount` và 8 cấu phần cước phí.
   - `assert_study_period_flags.sql`: kiểm tra cờ phạm vi nghiên cứu `[2022-01-01, 2024-01-01)`.
-  - `assert_duration_and_speed_logic.sql`: đảm bảo `speed_mph IS NULL` khi `duration_minutes <= 0`.
+  - `assert_duration_and_speed_logic.sql`: kiểm tra tính hợp lệ của cờ `is_valid_duration` và `is_valid_for_speed` trên bảng Fact.
 
 ### 6.2. Chạy 13 truy vấn nghiệp vụ (C1–C8, E1–E5)
 

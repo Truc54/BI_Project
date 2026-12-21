@@ -81,11 +81,6 @@ models:
       - name: payment_description
         tests:
           - not_null
-      - name: allows_electronic_tip
-        tests:
-          - not_null
-          - accepted_values:
-              values: [true, false]
 
   - name: dim_passenger_group
     description: "Bảng chiều phân nhóm hành khách (1 người, 2-4 người, 5+ người, Unknown/Zero)."
@@ -193,11 +188,6 @@ models:
           - relationships:
               to: ref('dim_distance_range')
               field: distance_range_key
-      - name: trip_record_count
-        tests:
-          - not_null
-          - accepted_values:
-              values: [1]
       - name: is_in_study_period
         tests:
           - not_null

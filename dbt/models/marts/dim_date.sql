@@ -30,10 +30,11 @@ dates as (
         cast(extract(year from full_date) as integer)    as year,
         cast(extract(quarter from full_date) as integer) as quarter,
         cast(extract(month from full_date) as integer)   as month,
-        to_char(full_date, 'Month')                      as month_name,
+        trim(to_char(full_date, 'Month'))                as month_name,
+        to_char(full_date, 'YYYY-MM')                    as year_month,
         cast(extract(day from full_date) as integer)     as day,
         cast(extract(isodow from full_date) as integer)  as day_of_week,
-        to_char(full_date, 'Day')                        as day_name,
+        trim(to_char(full_date, 'Day'))                  as day_name,
         case
             when extract(isodow from full_date) in (6, 7) then true
             else false
@@ -52,6 +53,7 @@ unknown_date as (
         1                                                as quarter,
         1                                                as month,
         'Unknown'                                        as month_name,
+        'Unknown'                                        as year_month,
         1                                                as day,
         -1                                               as day_of_week,
         'Unknown'                                        as day_name,

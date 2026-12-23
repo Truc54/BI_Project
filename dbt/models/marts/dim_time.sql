@@ -37,7 +37,14 @@ times as (
             when minute_of_day / 60 between 11 and 13 then 'MID'
             when minute_of_day / 60 between 14 and 17 then 'AFT'
             else                                           'EVE'
-        end                                                            as time_of_day_bucket
+        end                                                            as time_of_day_bucket,
+        case
+            when minute_of_day / 60 between 0 and 5   then 1
+            when minute_of_day / 60 between 6 and 10  then 2
+            when minute_of_day / 60 between 11 and 13 then 3
+            when minute_of_day / 60 between 14 and 17 then 4
+            else                                           5
+        end                                                            as daypart_sort_order
     from time_spine
 
 ),
@@ -49,7 +56,8 @@ unknown_time as (
         -1                                                             as hour_24,
         -1                                                             as minute,
         'Unknown'                                                      as time_label_24,
-        'UNKNOWN'                                                      as time_of_day_bucket
+        'UNKNOWN'                                                      as time_of_day_bucket,
+        9                                                              as daypart_sort_order
 
 )
 

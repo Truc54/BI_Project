@@ -20,6 +20,10 @@ models:
           - not_null
       - name: days_in_month
         description: "Số ngày trong tháng (28-31); NULL ở thành viên -1."
+      - name: year_month
+        description: "Nhãn năm-tháng YYYY-MM để hiển thị trục thời gian Power BI."
+        tests:
+          - not_null
 
   - name: dim_time
     description: "Bảng chiều thời gian phút trong ngày (1.440 phút từ 0 đến 1439) kèm phút mặc định -1."
@@ -35,6 +39,10 @@ models:
           - not_null
           - accepted_values:
               values: ['NIGHT', 'MORN', 'MID', 'AFT', 'EVE', 'UNKNOWN']
+      - name: daypart_sort_order
+        description: "Thứ tự sắp xếp khung giờ trên Power BI (1: NIGHT -> 5: EVE, 9: UNKNOWN)."
+        tests:
+          - not_null
 
   - name: dim_taxi_zone
     description: "Bảng chiều danh mục 265 vùng Taxi NYC TLC và vùng mặc định -1."
@@ -215,3 +223,129 @@ models:
           - not_null
           - accepted_values:
               values: [true, false]
+
+  - name: agg_trips_daily_core
+    description: "Bảng Aggregate Fact tổng hợp hiệu suất chuyến đi theo Ngày × Vùng đón × Vendor × Rate × Payment × Nhóm khách × Dải cự ly (phục vụ Power BI: C1, C3, C5, C6, C8, E1..E4)."
+    columns:
+      - name: daily_core_key
+        tests:
+          - unique
+          - not_null
+      - name: pickup_date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: pickup_zone_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_taxi_zone')
+              field: zone_key
+      - name: vendor_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_vendor')
+              field: vendor_key
+      - name: rate_code_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_rate_code')
+              field: rate_code_key
+      - name: payment_type_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_payment_type')
+              field: payment_type_key
+      - name: passenger_group_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_passenger_group')
+              field: passenger_group_key
+      - name: distance_range_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_distance_range')
+              field: distance_range_key
+      - name: trip_count
+        tests:
+          - not_null
+      - name: total_amount_sum
+        tests:
+          - not_null
+
+  - name: agg_mobility_hourly
+    description: "Bảng Aggregate Fact cân đối luồng Đón & Trả theo Ngày × Giờ × Vùng × Vendor (phục vụ Power BI: C2, C4, C6, E5a, E5b)."
+    columns:
+      - name: mobility_hourly_key
+        tests:
+          - unique
+          - not_null
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: hour_time_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_time')
+              field: time_key
+      - name: zone_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_taxi_zone')
+              field: zone_key
+      - name: vendor_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_vendor')
+              field: vendor_key
+      - name: pickup_trips
+        tests:
+          - not_null
+      - name: dropoff_trips
+        tests:
+          - not_null
+
+  - name: agg_route_monthly
+    description: "Bảng Aggregate Fact tổng hợp Tuyến lộ trình có hướng (Pickup Zone -> Dropoff Zone) theo Tháng (phục vụ Power BI: C7)."
+    columns:
+      - name: route_monthly_key
+        tests:
+          - unique
+          - not_null
+      - name: month_date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: pickup_zone_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_taxi_zone')
+              field: zone_key
+      - name: dropoff_zone_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_taxi_zone')
+              field: zone_key
+      - name: route_label
+        tests:
+          - not_null
+      - name: trip_count
+        tests:
+          - not_null

@@ -1,0 +1,147 @@
+createOrReplace
+
+	ref table _Measures
+
+		measure 'Total Trips' = SUM('agg_trips_daily_core'[trip_count])
+			formatString: #,0
+			displayFolder: 01. Trips & Passengers
+
+		measure 'Payment Share %' = DIVIDE([Total Trips], CALCULATE([Total Trips], REMOVEFILTERS('dim_payment_type')))
+			formatString: 0.00%
+			displayFolder: 01. Trips & Passengers
+
+		measure 'Reported Passengers' = SUM('agg_trips_daily_core'[passenger_sum])
+			formatString: #,0
+			displayFolder: 01. Trips & Passengers
+
+		measure 'Avg Passengers per Trip' = DIVIDE(SUM('agg_trips_daily_core'[passenger_sum]), SUM('agg_trips_daily_core'[reported_passenger_trips]))
+			formatString: 0.00
+			displayFolder: 01. Trips & Passengers
+
+		measure 'Total Revenue' = SUM('agg_trips_daily_core'[total_amount_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Revenue per Trip' = DIVIDE([Total Revenue], [Total Trips])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Daily Avg Revenue' = VAR DaysInPeriod = SUMX(VALUES('dim_date'[year_month]), CALCULATE(MAX('dim_date'[days_in_month]))) RETURN DIVIDE([Total Revenue], DaysInPeriod)
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Base Fare' = SUM('agg_trips_daily_core'[fare_amount_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Recorded Tips' = SUM('agg_trips_daily_core'[tip_amount_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Tolls Amount' = SUM('agg_trips_daily_core'[tolls_amount_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Airport Fee' = SUM('agg_trips_daily_core'[airport_fee_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Congestion Surcharge' = SUM('agg_trips_daily_core'[congestion_surcharge_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Improvement Surcharge' = SUM('agg_trips_daily_core'[improvement_surcharge_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'MTA Tax' = SUM('agg_trips_daily_core'[mta_tax_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Extra Surcharge' = SUM('agg_trips_daily_core'[extra_sum])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Avg Base Fare per Trip' = DIVIDE([Base Fare], [Total Trips])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Avg Tip per Trip' = DIVIDE([Recorded Tips], [Total Trips])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Avg Surcharges per Trip' = DIVIDE([Extra Surcharge] + [MTA Tax] + [Improvement Surcharge] + [Congestion Surcharge], [Total Trips])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Avg Tolls per Trip' = DIVIDE([Tolls Amount], [Total Trips])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Avg Airport Fee per Trip' = DIVIDE([Airport Fee], [Total Trips])
+			formatString: $#,0.00
+			displayFolder: 02. Revenue & Fee Breakdown
+
+		measure 'Avg Distance (Miles)' = DIVIDE(SUM('agg_trips_daily_core'[trip_distance_sum]), [Total Trips])
+			formatString: 0.00
+			displayFolder: 03. Trip Efficiency & Tip Ratio
+
+		measure 'Avg Duration (Min)' = DIVIDE(SUM('agg_trips_daily_core'[valid_duration_minutes_sum]), SUM('agg_trips_daily_core'[valid_duration_trips]))
+			formatString: 0.00
+			displayFolder: 03. Trip Efficiency & Tip Ratio
+
+		measure 'Weighted Tip Ratio %' = DIVIDE(SUM('agg_trips_daily_core'[valid_tip_amount_sum]), SUM('agg_trips_daily_core'[valid_tip_fare_sum]))
+			formatString: 0.00%
+			displayFolder: 03. Trip Efficiency & Tip Ratio
+
+		measure 'Avg Speed (mph)' = DIVIDE(SUM('agg_trips_daily_core'[valid_speed_distance_sum]), DIVIDE(SUM('agg_trips_daily_core'[valid_speed_minutes_sum]), 60))
+			formatString: 0.00
+			displayFolder: 03. Trip Efficiency & Tip Ratio
+
+		measure 'Revenue MoM %' = VAR PriorMonthRev = CALCULATE([Total Revenue], DATEADD('dim_date'[full_date], -1, MONTH)) RETURN DIVIDE([Total Revenue] - PriorMonthRev, PriorMonthRev)
+			formatString: 0.00%
+			displayFolder: 04. Time Intelligence (MoM & YoY)
+
+		measure 'Revenue YoY %' = VAR PriorYearRev = CALCULATE([Total Revenue], DATEADD('dim_date'[full_date], -1, YEAR)) RETURN DIVIDE([Total Revenue] - PriorYearRev, PriorYearRev)
+			formatString: 0.00%
+			displayFolder: 04. Time Intelligence (MoM & YoY)
+
+		measure 'Trips MoM %' = VAR PriorMonthTrips = CALCULATE([Total Trips], DATEADD('dim_date'[full_date], -1, MONTH)) RETURN DIVIDE([Total Trips] - PriorMonthTrips, PriorMonthTrips)
+			formatString: 0.00%
+			displayFolder: 04. Time Intelligence (MoM & YoY)
+
+		measure 'Trips YoY %' = VAR PriorYearTrips = CALCULATE([Total Trips], DATEADD('dim_date'[full_date], -1, YEAR)) RETURN DIVIDE([Total Trips] - PriorYearTrips, PriorYearTrips)
+			formatString: 0.00%
+			displayFolder: 04. Time Intelligence (MoM & YoY)
+
+		measure 'Pickup Trips' = SUM('agg_mobility_hourly'[pickup_trips])
+			formatString: #,0
+			displayFolder: 05. Hourly Mobility & Spatial Flow
+
+		measure 'Dropoff Trips' = SUM('agg_mobility_hourly'[dropoff_trips])
+			formatString: #,0
+			displayFolder: 05. Hourly Mobility & Spatial Flow
+
+		measure 'Net Mobility Flow' = [Pickup Trips] - [Dropoff Trips]
+			formatString: +#,0;-#,0;0
+			displayFolder: 05. Hourly Mobility & Spatial Flow
+
+		measure 'Hourly Revenue' = SUM('agg_mobility_hourly'[pickup_revenue])
+			formatString: $#,0.00
+			displayFolder: 05. Hourly Mobility & Spatial Flow
+
+		measure 'Route Trips' = SUM('agg_route_monthly'[trip_count])
+			formatString: #,0
+			displayFolder: 06. Popular Routes (O-D)
+
+		measure 'Route Revenue' = SUM('agg_route_monthly'[total_amount_sum])
+			formatString: $#,0.00
+			displayFolder: 06. Popular Routes (O-D)
+
+		measure 'Route Avg Distance' = DIVIDE(SUM('agg_route_monthly'[trip_distance_sum]), [Route Trips])
+			formatString: 0.00
+			displayFolder: 06. Popular Routes (O-D)
+
+		measure 'Route Avg Duration (Min)' = DIVIDE(SUM('agg_route_monthly'[valid_duration_minutes_sum]), SUM('agg_route_monthly'[valid_duration_trips]))
+			formatString: 0.00
+			displayFolder: 06. Popular Routes (O-D)

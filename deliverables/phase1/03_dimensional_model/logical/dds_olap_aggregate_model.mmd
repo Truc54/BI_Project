@@ -1,0 +1,141 @@
+---
+title: NYC Yellow Taxi DDS - Serving OLAP Layer, 3 Aggregate Facts (Phase 3, 2022-2023)
+---
+%% Nét liền = quan hệ 1:* từ chiều dùng chung (14 quan hệ của mô hình Power BI).
+%% Nét đứt = dòng aggregate được dbt tổng hợp (GROUP BY) từ FactYellowTaxiTrip, chỉ lấy IsInStudyPeriod = TRUE.
+%% Các chiều chỉ liệt kê khóa và thuộc tính phân tích chính; đủ cột xem dds_logical_model.mmd.
+erDiagram
+    DimRateCode ||--o{ AggTripsDailyCore : "Rate Code"
+    DimPaymentType ||--o{ AggTripsDailyCore : "Payment Type"
+    DimPassengerGroup ||--o{ AggTripsDailyCore : "Passenger Group"
+    DimDistanceRange ||--o{ AggTripsDailyCore : "Distance Range"
+    DimTime ||--o{ AggMobilityHourly : "Hour"
+    DimVendor ||--o{ AggTripsDailyCore : "Vendor"
+    DimVendor ||--o{ AggMobilityHourly : "Vendor"
+    DimDate ||--o{ AggTripsDailyCore : "Pickup Date"
+    DimDate ||--o{ AggMobilityHourly : "Date"
+    DimDate ||--o{ AggRouteMonthly : "Month"
+    DimTaxiZone ||--o{ AggTripsDailyCore : "Pickup Zone"
+    DimTaxiZone ||--o{ AggMobilityHourly : "Zone"
+    DimTaxiZone ||--o{ AggRouteMonthly : "Pickup Zone"
+    DimTaxiZone ||--o{ AggRouteMonthly : "Drop-off Zone"
+    AggTripsDailyCore |o..|{ FactYellowTaxiTrip : "tổng hợp theo ngày"
+    AggMobilityHourly }o..|{ FactYellowTaxiTrip : "tổng hợp theo giờ, đón + trả"
+    AggRouteMonthly |o..|{ FactYellowTaxiTrip : "tổng hợp theo tháng"
+
+    AggTripsDailyCore {
+        string DailyCoreKey PK "MD5; grain = 7 khóa ngoại dưới đây"
+        int PickupDateKey FK "DimDate"
+        int PickupZoneKey FK "DimTaxiZone"
+        int VendorKey FK
+        int RateCodeKey FK
+        int PaymentTypeKey FK
+        int PassengerGroupKey FK
+        int DistanceRangeKey FK
+        bigint TripCount "Số chuyến"
+        bigint ReportedPassengerTrips "Chuyến có số khách > 0"
+        bigint PassengerSum
+        decimal TripDistanceSum "Dặm"
+        decimal FareAmountSum "USD"
+        decimal ExtraSum "USD"
+        decimal MtaTaxSum "USD"
+        decimal TipAmountSum "USD"
+        decimal TollsAmountSum "USD"
+        decimal ImprovementSurchargeSum "USD"
+        decimal CongestionSurchargeSum "USD"
+        decimal AirportFeeSum "USD"
+        decimal TotalAmountSum "USD, doanh thu chuẩn (OD-02)"
+        bigint ValidDurationTrips "Mẫu số thời lượng (M7)"
+        decimal ValidDurationMinutesSum "Tử số thời lượng (M7)"
+        bigint ValidTipTrips "Số chuyến hợp lệ tính tip (M6)"
+        decimal ValidTipAmountSum "Tử số tỷ lệ tip (M6)"
+        decimal ValidTipFareSum "Mẫu số tỷ lệ tip (M6)"
+        bigint ValidSpeedTrips "Số chuyến hợp lệ tính vận tốc (M9)"
+        decimal ValidSpeedDistanceSum "Tử số vận tốc (M9)"
+        decimal ValidSpeedMinutesSum "Mẫu số vận tốc (M9)"
+    }
+
+    AggMobilityHourly {
+        string MobilityHourlyKey PK "MD5; grain = 4 khóa ngoại dưới đây"
+        int DateKey FK "DimDate - ngày đón hoặc trả"
+        int HourTimeKey FK "DimTime - đầu giờ 0, 60, ..., 1380"
+        int ZoneKey FK "DimTaxiZone - vùng đón hoặc trả"
+        int VendorKey FK
+        bigint PickupTrips "Lượt đón"
+        bigint DropoffTrips "Lượt trả"
+        decimal PickupRevenue "USD, theo vế đón"
+        decimal PickupBaseFare "USD, theo vế đón"
+    }
+
+    AggRouteMonthly {
+        string RouteMonthlyKey PK "MD5; grain = 3 khóa ngoại dưới đây"
+        int MonthDateKey FK "DimDate - ngày 1 của tháng đón"
+        int PickupZoneKey FK "DimTaxiZone - active"
+        int DropoffZoneKey FK "DimTaxiZone - inactive"
+        string PickupBorough
+        string PickupZone
+        string DropoffBorough
+        string DropoffZone
+        string RouteLabel "Vùng đón -> vùng trả, có hướng"
+        bool IsValidRouteZones "FALSE nếu một vùng = -1"
+        bigint TripCount "Số chuyến"
+        decimal TotalAmountSum "USD"
+        decimal FareAmountSum "USD"
+        decimal TripDistanceSum "Dặm"
+        bigint ValidDurationTrips "Mẫu số thời lượng (M7)"
+        decimal ValidDurationMinutesSum "Tử số thời lượng (M7)"
+    }
+
+    FactYellowTaxiTrip {
+        string TripRecordKey PK "Atomic Fact 34 cột; 1 dòng = 1 bản ghi nguồn"
+        bool IsInStudyPeriod "Chỉ dòng TRUE được tổng hợp"
+    }
+
+    DimDate {
+        int DateKey PK "YYYYMMDD, 2021-2024; -1 ngoài phạm vi"
+        date FullDate
+        int Year
+        int Quarter
+        int Month
+        string YearMonth "YYYY-MM"
+        string DayName
+    }
+
+    DimTime {
+        int TimeKey PK "Phút trong ngày 0-1439; -1 thiếu"
+        int Hour24
+        string TimeOfDayBucket "OD-08: NIGHT MORN MID AFT EVE"
+        int DaypartSortOrder "1-5; 9 = UNKNOWN"
+    }
+
+    DimTaxiZone {
+        int ZoneKey PK "= LocationId; -1 = thiếu mã, khác ID 264"
+        string Borough
+        string ZoneName
+    }
+
+    DimVendor {
+        int VendorKey PK "-1 = NULL/không ánh xạ"
+        string VendorName
+    }
+
+    DimRateCode {
+        int RateCodeKey PK "-1 = NULL/không ánh xạ"
+        string RateDescription
+    }
+
+    DimPaymentType {
+        int PaymentTypeKey PK "-1 = NULL/không ánh xạ"
+        string PaymentDescription
+    }
+
+    DimPassengerGroup {
+        int PassengerGroupKey PK "1-3; -1 = Unknown/Zero"
+        string PassengerGroupName "1 / 2-4 / 5+ passengers, Unknown/Zero"
+    }
+
+    DimDistanceRange {
+        int DistanceRangeKey PK "1-5; -1 = NULL hoặc âm"
+        string DistanceRangeName
+        int SortOrder
+    }

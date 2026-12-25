@@ -1,0 +1,777 @@
+{
+  "file": "powerbi\\Phuc_Fare_Revenue_Drivers.pbix",
+  "bytes": 87466645,
+  "sha256": "07d6192fba87670c60730dfb92d93ae16dd583c8fd58450a5e73721f19e8cb2a",
+  "base_sha256": "59c13ab9c4a973e1113e7a52f49ea55286f6abb3c33bea2204cd15499e6a4a6f",
+  "pages": [
+    {
+      "page": "Overview & Growth",
+      "visuals": []
+    },
+    {
+      "page": "Spatial & Routes",
+      "visuals": []
+    },
+    {
+      "page": "Payment, Time & Segments",
+      "visuals": []
+    },
+    {
+      "page": "Fare & Revenue Drivers",
+      "visuals": [
+        {
+          "type": "cardVisual",
+          "name": "501dd5ded5596b6a97d3",
+          "bindings": {
+            "queryState": {
+              "Data": {
+                "projections": [
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Total Revenue"
+                      }
+                    },
+                    "queryRef": "_Measures.Total Revenue",
+                    "nativeQueryRef": "Total Revenue"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Total Trips"
+                      }
+                    },
+                    "queryRef": "_Measures.Total Trips",
+                    "nativeQueryRef": "Total Trips"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Revenue per Trip"
+                      }
+                    },
+                    "queryRef": "_Measures.Revenue per Trip",
+                    "nativeQueryRef": "Revenue per Trip"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Weighted Tip Ratio %"
+                      }
+                    },
+                    "queryRef": "_Measures.Weighted Tip Ratio %",
+                    "nativeQueryRef": "Weighted Tip Ratio %"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Avg Speed (mph)"
+                      }
+                    },
+                    "queryRef": "_Measures.Avg Speed (mph)",
+                    "nativeQueryRef": "Avg Speed (mph)"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 10.465145987991653,
+            "y": 0,
+            "z": 0,
+            "height": 165.69814480986784,
+            "width": 1894.1914238264892,
+            "tabOrder": 0
+          },
+          "filters": {}
+        },
+        {
+          "type": "lineClusteredColumnComboChart",
+          "name": "63318b63b60bd5cb4408",
+          "bindings": {
+            "queryState": {
+              "Category": {
+                "projections": [
+                  {
+                    "field": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "dim_rate_code"
+                          }
+                        },
+                        "Property": "rate_description"
+                      }
+                    },
+                    "queryRef": "dim_rate_code.rate_description",
+                    "nativeQueryRef": "rate_description",
+                    "active": true
+                  }
+                ]
+              },
+              "Tooltips": {
+                "projections": [
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Total Trips"
+                      }
+                    },
+                    "queryRef": "_Measures.Total Trips",
+                    "nativeQueryRef": "Total Trips"
+                  }
+                ]
+              },
+              "Y": {
+                "projections": [
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Weighted Tip Ratio %"
+                      }
+                    },
+                    "queryRef": "_Measures.Weighted Tip Ratio %",
+                    "nativeQueryRef": "Weighted Tip Ratio %"
+                  }
+                ]
+              },
+              "Y2": {
+                "projections": [
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Avg Speed (mph)"
+                      }
+                    },
+                    "queryRef": "_Measures.Avg Speed (mph)",
+                    "nativeQueryRef": "Avg Speed (mph)"
+                  }
+                ]
+              }
+            },
+            "sortDefinition": {
+              "sort": [
+                {
+                  "field": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Weighted Tip Ratio %"
+                    }
+                  },
+                  "direction": "Descending"
+                }
+              ],
+              "isDefaultSort": true
+            }
+          },
+          "position": {
+            "x": 10.465145987991653,
+            "y": 223.25644774382192,
+            "z": 1,
+            "height": 394.1871655476856,
+            "width": 934.8863749272543,
+            "tabOrder": 1
+          },
+          "filters": {
+            "filters": [
+              {
+                "name": "179f7710c38c3c0b7c63",
+                "field": {
+                  "Measure": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "_Measures"
+                      }
+                    },
+                    "Property": "Weighted Tip Ratio %"
+                  }
+                },
+                "type": "Advanced"
+              },
+              {
+                "name": "ff10a65bd466703d8793",
+                "field": {
+                  "Measure": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "_Measures"
+                      }
+                    },
+                    "Property": "Avg Speed (mph)"
+                  }
+                },
+                "type": "Advanced"
+              },
+              {
+                "name": "51a8909c11400441d9c2",
+                "field": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "dim_rate_code"
+                      }
+                    },
+                    "Property": "rate_description"
+                  }
+                },
+                "type": "Categorical"
+              }
+            ]
+          }
+        },
+        {
+          "type": "pivotTable",
+          "name": "31673489d1a04d25d809",
+          "bindings": {
+            "queryState": {
+              "Rows": {
+                "projections": [
+                  {
+                    "field": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "dim_date"
+                          }
+                        },
+                        "Property": "year_month"
+                      }
+                    },
+                    "queryRef": "dim_date.year_month",
+                    "nativeQueryRef": "year_month",
+                    "active": true
+                  }
+                ]
+              },
+              "Values": {
+                "projections": [
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Total Revenue"
+                      }
+                    },
+                    "queryRef": "_Measures.Total Revenue",
+                    "nativeQueryRef": "Total Revenue"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Daily Avg Revenue"
+                      }
+                    },
+                    "queryRef": "_Measures.Daily Avg Revenue",
+                    "nativeQueryRef": "Daily Avg Revenue"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Revenue per Trip"
+                      }
+                    },
+                    "queryRef": "_Measures.Revenue per Trip",
+                    "nativeQueryRef": "Revenue per Trip"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Total Trips"
+                      }
+                    },
+                    "queryRef": "_Measures.Total Trips",
+                    "nativeQueryRef": "Total Trips"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Avg Distance (Miles)"
+                      }
+                    },
+                    "queryRef": "_Measures.Avg Distance (Miles)",
+                    "nativeQueryRef": "Avg Distance (Miles)"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 969.7701948872266,
+            "y": 223.25644774382192,
+            "z": 2,
+            "height": 394,
+            "width": 935,
+            "tabOrder": 2
+          },
+          "filters": {
+            "filters": [
+              {
+                "name": "7ad3eb31a3d1ab21833c",
+                "field": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "dim_date"
+                      }
+                    },
+                    "Property": "year_month"
+                  }
+                },
+                "type": "Advanced",
+                "filter": {
+                  "Version": 2,
+                  "From": [
+                    {
+                      "Name": "d",
+                      "Entity": "dim_date",
+                      "Type": 0
+                    }
+                  ],
+                  "Where": [
+                    {
+                      "Condition": {
+                        "Or": {
+                          "Left": {
+                            "Contains": {
+                              "Left": {
+                                "Column": {
+                                  "Expression": {
+                                    "SourceRef": {
+                                      "Source": "d"
+                                    }
+                                  },
+                                  "Property": "year_month"
+                                }
+                              },
+                              "Right": {
+                                "Literal": {
+                                  "Value": "'-05'"
+                                }
+                              }
+                            }
+                          },
+                          "Right": {
+                            "Contains": {
+                              "Left": {
+                                "Column": {
+                                  "Expression": {
+                                    "SourceRef": {
+                                      "Source": "d"
+                                    }
+                                  },
+                                  "Property": "year_month"
+                                }
+                              },
+                              "Right": {
+                                "Literal": {
+                                  "Value": "'06'"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "a610b5f4b08eb56ddd22",
+                "field": {
+                  "Measure": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "_Measures"
+                      }
+                    },
+                    "Property": "Total Revenue"
+                  }
+                },
+                "type": "Advanced"
+              },
+              {
+                "name": "3259208fb3c002adb3e5",
+                "field": {
+                  "Measure": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "_Measures"
+                      }
+                    },
+                    "Property": "Daily Avg Revenue"
+                  }
+                },
+                "type": "Advanced"
+              },
+              {
+                "name": "573d7fe70c78650a9c90",
+                "field": {
+                  "Measure": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "_Measures"
+                      }
+                    },
+                    "Property": "Revenue per Trip"
+                  }
+                },
+                "type": "Advanced"
+              },
+              {
+                "name": "5de4195b6d154028a88d",
+                "field": {
+                  "Measure": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "_Measures"
+                      }
+                    },
+                    "Property": "Total Trips"
+                  }
+                },
+                "type": "Advanced"
+              },
+              {
+                "name": "de81e1f2e600be349d47",
+                "field": {
+                  "Measure": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "_Measures"
+                      }
+                    },
+                    "Property": "Avg Distance (Miles)"
+                  }
+                },
+                "type": "Advanced"
+              }
+            ]
+          }
+        },
+        {
+          "type": "lineClusteredColumnComboChart",
+          "name": "34cac8ff4400940012c6",
+          "bindings": {
+            "queryState": {
+              "Category": {
+                "projections": [
+                  {
+                    "field": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "dim_date"
+                          }
+                        },
+                        "Property": "year_month"
+                      }
+                    },
+                    "queryRef": "dim_date.year_month",
+                    "nativeQueryRef": "year_month",
+                    "active": true
+                  }
+                ]
+              },
+              "Y": {
+                "projections": [
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Total Trips"
+                      }
+                    },
+                    "queryRef": "_Measures.Total Trips",
+                    "nativeQueryRef": "Total Trips"
+                  }
+                ]
+              },
+              "Y2": {
+                "projections": [
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Revenue per Trip"
+                      }
+                    },
+                    "queryRef": "_Measures.Revenue per Trip",
+                    "nativeQueryRef": "Revenue per Trip"
+                  }
+                ]
+              }
+            },
+            "sortDefinition": {
+              "sort": [
+                {
+                  "field": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_date"
+                        }
+                      },
+                      "Property": "year_month"
+                    }
+                  },
+                  "direction": "Ascending"
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 627,
+            "z": 3,
+            "height": 394,
+            "width": 935,
+            "tabOrder": 3
+          },
+          "filters": {}
+        },
+        {
+          "type": "lineChart",
+          "name": "898ce19c90105ec0e3ca",
+          "bindings": {
+            "queryState": {
+              "Category": {
+                "projections": [
+                  {
+                    "field": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "dim_date"
+                          }
+                        },
+                        "Property": "year_month"
+                      }
+                    },
+                    "queryRef": "dim_date.year_month",
+                    "nativeQueryRef": "year_month",
+                    "active": true
+                  }
+                ]
+              },
+              "Y": {
+                "projections": [
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Avg Airport Fee per Trip"
+                      }
+                    },
+                    "queryRef": "_Measures.Avg Airport Fee per Trip",
+                    "nativeQueryRef": "Avg Airport Fee per Trip"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Avg Base Fare per Trip"
+                      }
+                    },
+                    "queryRef": "_Measures.Avg Base Fare per Trip",
+                    "nativeQueryRef": "Avg Base Fare per Trip"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Avg Surcharges per Trip"
+                      }
+                    },
+                    "queryRef": "_Measures.Avg Surcharges per Trip",
+                    "nativeQueryRef": "Avg Surcharges per Trip"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Avg Tip per Trip"
+                      }
+                    },
+                    "queryRef": "_Measures.Avg Tip per Trip",
+                    "nativeQueryRef": "Avg Tip per Trip"
+                  },
+                  {
+                    "field": {
+                      "Measure": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "_Measures"
+                          }
+                        },
+                        "Property": "Avg Tolls per Trip"
+                      }
+                    },
+                    "queryRef": "_Measures.Avg Tolls per Trip",
+                    "nativeQueryRef": "Avg Tolls per Trip"
+                  }
+                ]
+              }
+            },
+            "sortDefinition": {
+              "sort": [
+                {
+                  "field": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_date"
+                        }
+                      },
+                      "Property": "year_month"
+                    }
+                  },
+                  "direction": "Ascending"
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 970,
+            "y": 627,
+            "z": 4,
+            "height": 394,
+            "width": 935,
+            "tabOrder": 4
+          },
+          "filters": {}
+        },
+        {
+          "type": "textbox",
+          "name": "aee134998a33c418a5a4",
+          "bindings": {},
+          "position": {
+            "x": 10.465145987991653,
+            "y": 165.69814480986784,
+            "z": 5,
+            "height": 66.27925792394714,
+            "width": 1793.02834594257,
+            "tabOrder": 5
+          },
+          "filters": {}
+        }
+      ]
+    }
+  ],
+  "theme_entries": [
+    "Report/StaticResources/SharedResources/BaseThemes/Fluent2-CY26SU12.json",
+    "Report/StaticResources/RegisteredResources/NYC_Yellow_Taxi8731802890876711.json"
+  ],
+  "scope": "Saved report definition inspection; not full data reconciliation.",
+  "theme_collection": {
+    "baseTheme": {
+      "name": "Fluent2-CY26SU12",
+      "reportVersionAtImport": {
+        "visual": "2.16.0",
+        "report": "3.5.0",
+        "page": "2.4.0"
+      },
+      "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "NYC_Yellow_Taxi8731802890876711.json",
+      "reportVersionAtImport": {
+        "visual": "2.16.0",
+        "report": "3.5.0",
+        "page": "2.4.0"
+      },
+      "type": "RegisteredResources"
+    }
+  }
+}

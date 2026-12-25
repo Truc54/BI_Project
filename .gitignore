@@ -25,3 +25,6 @@ dbt/logs/
 dbt/dbt_packages/
 dbt/.user.yml
 logs/
+
+# PostgreSQL binary dump files (>100MB, share externally)
+*.dump

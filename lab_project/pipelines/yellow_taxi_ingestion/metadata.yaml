@@ -74,7 +74,7 @@ blocks:
   color: null
   configuration: {}
   downstream_blocks:
-  - commit_watermark
+  - run_dbt_transforms
   executor_config: null
   executor_type: local_python
   has_callback: null
@@ -92,24 +92,7 @@ blocks:
   color: null
   configuration: {}
   downstream_blocks:
-  - run_dbt_transforms
-  executor_config: null
-  executor_type: local_python
-  has_callback: null
-  language: python
-  name: commit_watermark
-  retry_config: null
-  status: updated
-  timeout: null
-  type: custom
-  upstream_blocks:
-  - load_stage
-  uuid: commit_watermark
-
-- all_upstream_blocks_executed: true
-  color: null
-  configuration: {}
-  downstream_blocks: []
+  - commit_watermark
   executor_config: null
   executor_type: local_python
   has_callback: null
@@ -120,8 +103,25 @@ blocks:
   timeout: null
   type: custom
   upstream_blocks:
-  - commit_watermark
+  - load_stage
   uuid: run_dbt_transforms
+
+- all_upstream_blocks_executed: true
+  color: null
+  configuration: {}
+  downstream_blocks: []
+  executor_config: null
+  executor_type: local_python
+  has_callback: null
+  language: python
+  name: commit_watermark
+  retry_config: null
+  status: updated
+  timeout: null
+  type: custom
+  upstream_blocks:
+  - run_dbt_transforms
+  uuid: commit_watermark
 
 cache_block_output_in_memory: false
 callbacks: []

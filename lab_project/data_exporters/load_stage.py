@@ -68,6 +68,37 @@ def load_stage(payload, *args, **kwargs):
         gc.collect()
     except Exception as e:
         conn.rollback()
+        error_msg = str(e)[:2000]
+        file_name = str(payload.get('file_name') or 'yellow_tripdata.parquet')[:255]
+        batch_month = str(
+            payload.get('batch_month')
+            or (target_months[0] if target_months else 'UNKNOWN')
+        )[:7]
+        rows_read = int(payload.get('rows_read', len(df)))
+        load_type = str(load_mode).upper()[:20]
+        try:
+            cursor.execute("""
+                UPDATE control.etl_watermark
+                SET last_status = 'FAILED',
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE pipeline_name = 'yellow_taxi_ingestion';
+            """)
+            cursor.execute("""
+                INSERT INTO control.etl_batch_log (
+                    pipeline_name, file_name, source_file_month, load_type,
+                    rows_read, rows_inserted, status, error_message, completed_at
+                )
+                VALUES (
+                    'yellow_taxi_ingestion', %s, %s, %s,
+                    %s, 0, 'FAILED', %s, CURRENT_TIMESTAMP
+                );
+            """, (file_name, batch_month, load_type, rows_read, error_msg))
+            conn.commit()
+            print(f"[!] Đã rollback stage và ghi log FAILED vào control.etl_batch_log cho batch {batch_month}.")
+        except Exception as log_err:
+            if not conn.closed:
+                conn.rollback()
+            print(f"[!] Không thể ghi log FAILED vào CSDL: {log_err}")
         raise e
     finally:
         cursor.close()

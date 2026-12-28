@@ -26,5 +26,6 @@ dbt/dbt_packages/
 dbt/.user.yml
 logs/
 
-# PostgreSQL binary dump files (>100MB, share externally)
+# PostgreSQL binary dump files & large 24-month PBIX (>100MB, share externally)
 *.dump
+powerbi/*_24M.pbix

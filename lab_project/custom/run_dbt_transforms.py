@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import shutil
@@ -194,44 +195,32 @@ def run_dbt_transforms(*args, **kwargs):
     payload = dict(raw_payload) if isinstance(raw_payload, dict) else {}
     print(f"[✓] Nhận tín hiệu từ load_stage: {payload}")
 
-    dbt_dir = find_dbt_project_dir()
-    dbt_bin = shutil.which('dbt') or 'dbt'
-
-    # Cho phép tùy biến qua runtime variables
-    run_tests = kwargs.get('dbt_run_tests', True)
-    dbt_select = kwargs.get('dbt_select', None)
-    dbt_threads = kwargs.get('dbt_threads', None)
-    load_mode = str(payload.get('load_mode') or kwargs.get('load_mode') or 'incremental').lower()
-    full_refresh = load_mode == 'full' or bool(kwargs.get('dbt_full_refresh', False))
-
-    # 1. dbt run
-    run_cmd = [
-        dbt_bin, 'run',
-        '--project-dir', str(dbt_dir),
-        '--profiles-dir', str(dbt_dir),
-    ]
-    if full_refresh:
-        run_cmd.append('--full-refresh')
-    if dbt_threads:
-        run_cmd.extend(['--threads', str(dbt_threads)])
-    if dbt_select:
-        run_cmd.extend(['--select', str(dbt_select)])
-
     try:
+        dbt_dir = find_dbt_project_dir()
+        dbt_bin = shutil.which('dbt') or 'dbt'
+        load_mode = payload['load_mode']
+        if load_mode not in ('incremental', 'full') or not payload.get('rows_inserted'):
+            raise ValueError('Không có batch Stage hợp lệ để chạy dbt.')
+
+        # Watermark đại diện cho toàn bộ pipeline, không cho phép bỏ qua một phần.
+        if kwargs.get('dbt_select') or kwargs.get('dbt_run_tests', True) is not True:
+            print('[dbt] Luôn chạy toàn bộ model và test trước khi cập nhật watermark.')
+        options = ['--project-dir', str(dbt_dir), '--profiles-dir', str(dbt_dir)]
+        if kwargs.get('dbt_threads'):
+            options.extend(['--threads', str(kwargs['dbt_threads'])])
+        run_cmd = [dbt_bin, 'run', *options]
+        if load_mode == 'full' or kwargs.get('dbt_full_refresh') is True:
+            run_cmd.append('--full-refresh')
+        if load_mode == 'incremental':
+            run_cmd.extend(['--vars', json.dumps({'ingestion_month': payload['batch_month']})])
         execute_dbt_command(run_cmd, dbt_dir)
 
-        # 2. dbt test (nếu được kích hoạt)
-        if run_tests:
-            test_cmd = [
-                dbt_bin, 'test',
-                '--project-dir', str(dbt_dir),
-                '--profiles-dir', str(dbt_dir),
-            ]
-            if dbt_threads:
-                test_cmd.extend(['--threads', str(dbt_threads)])
-            if dbt_select:
-                test_cmd.extend(['--select', str(dbt_select)])
-            execute_dbt_command(test_cmd, dbt_dir)
+        test_cmd = [dbt_bin, 'test', *options]
+        # Nghiệm thu cả khi chạy lại tháng cũ trên kho đã hoàn tất.
+        if (load_mode == 'full' or payload['batch_month'] == '2023-12'
+                or str(payload.get('lset', ''))[:7] == '2023-12'):
+            test_cmd.extend(['--vars', json.dumps({'phase3_acceptance': True})])
+        execute_dbt_command(test_cmd, dbt_dir)
     except Exception as exc:
         log_dbt_failure(payload, str(exc))
         raise
@@ -243,6 +232,7 @@ def run_dbt_transforms(*args, **kwargs):
         **payload,
         'status': 'SUCCESS',
         'dbt_status': 'SUCCESS',
+        'dbt_test_status': 'SUCCESS',
         'dbt_project': str(dbt_dir),
     }
     return result_payload

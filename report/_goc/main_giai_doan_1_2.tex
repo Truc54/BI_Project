@@ -1,0 +1,1492 @@
+%=============================================================
+% BÁO CÁO THIẾT KẾ, TRIỂN KHAI VÀ QA DDS CHO NYC YELLOW TAXI
+% Nhóm 7 | CSC12107 - Đồ án thực hành BI
+% Phạm vi dữ liệu: TLC Yellow Taxi, 01/2022-12/2023
+%=============================================================
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{amsmath,amssymb}
+\usepackage{multirow}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{xspace}
+\usepackage{upquote}
+
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}\xspace}
+\newcommand{\phase}{Giai đoạn 1--2 - Modeling \& QA}
+\newcommand{\groupname}{Nhóm 7}
+
+\geometry{a4paper,top=2cm,bottom=2cm,left=2cm,right=2cm}
+\setstretch{1.2}
+\AddToHook{env/longtable/begin}{\let\LongtableOriginalVss\vss\def\vss{\vskip 0pt plus 1fil}}
+\AddToHook{env/longtable/end}{\let\vss\LongtableOriginalVss}
+\emergencystretch=3em
+\raggedbottom
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\renewcommand{\thetable}{\arabic{table}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{1em}{}
+\titlespacing*{\section}{0pt}{10pt}{6pt}
+\titlespacing*{\subsection}{0pt}{7pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{5pt}{3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small DDS Yellow Taxi - \phase}
+\fancyhead[R]{\small \groupname}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{15pt}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black,hypertexnames=false}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlength{\tabcolsep}{4pt}
+
+\begin{document}
+
+% TRANG BÌA
+\begin{titlepage}
+\thispagestyle{empty}
+
+% Khung viền đôi, chỉ áp dụng cho trang bìa
+\AddToShipoutPictureBG*{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=1.2pt]
+      ([xshift=1.2cm,yshift=-1.2cm]current page.north west)
+      rectangle
+      ([xshift=-1.2cm,yshift=1.2cm]current page.south east);
+    \draw[line width=0.5pt]
+      ([xshift=1.38cm,yshift=-1.38cm]current page.north west)
+      rectangle
+      ([xshift=-1.38cm,yshift=1.38cm]current page.south east);
+  \end{tikzpicture}%
+}
+
+\begin{center}
+  \vspace*{0.35cm}
+  \textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}\\[3pt]
+  \textbf{TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN, ĐHQG-HCM}\\[3pt]
+  \textbf{KHOA CÔNG NGHỆ THÔNG TIN}
+
+  \vspace{0.8cm}
+  \IfFileExists{LogoKHTN-print.png}
+    {\includegraphics[width=3.2cm]{LogoKHTN-print.png}}
+    {\IfFileExists{LogoKHTN.png}{\includegraphics[width=3.2cm]{LogoKHTN.png}}{}}
+
+  \vspace{0.9cm}
+  {\Large\bfseries BÁO CÁO ĐỒ ÁN - NHÓM 7}\\[0.5cm]
+  {\LARGE\bfseries THIẾT KẾ VÀ TRIỂN KHAI KHO DỮ LIỆU}\\[0.5cm]
+  {\large\bfseries NYC YELLOW TAXI}\\[3pt]
+  {\large Dữ liệu TLC từ tháng 01/2022 đến tháng 12/2023}
+
+  \vspace{0.7cm}
+  \textbf{Môn học:}\\
+  Hệ thống thông tin phục vụ trí tuệ kinh doanh
+
+  \vspace{0.45cm}
+  \textbf{Giảng viên hướng dẫn:}\\
+  Hồ Thị Hoàng Vy\\
+  Tiết Gia Hồng\\
+  Nguyễn Ngọc Minh Châu
+
+  \vspace{0.45cm}
+  \textbf{Sinh viên thực hiện:}\\[4pt]
+  Dương Viết Dũng - 23120241\\
+  Lê Văn Lộc - 23120141\\
+  Trần Lê Trung Trực - 23120180\\
+  Nguyễn Hồng Phúc - 23120331
+
+  \vfill
+  Thành phố Hồ Chí Minh, tháng 11 năm 2026
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+
+
+\clearpage
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% PHÂN CÔNG
+\section*{Phân công công việc}
+\addcontentsline{toc}{section}{Phân công công việc}
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Phân công công việc theo giai đoạn 1 và 2}
+\begin{tabularx}{\textwidth}{P{3.0cm} Y Y}
+\toprule
+\textbf{Thành viên} & \textbf{Giai đoạn 1 -- Thiết kế mô hình} & \textbf{Giai đoạn 2 -- Triển khai ETL và QA}\\
+\midrule
+Nguyễn Hồng Phúc & Chuyển đề bài thành câu hỏi nghiệp vụ, định nghĩa chỉ số và grain phân tích: ma trận traceability, analysis grain matrix, metric glossary, metric decision log. & Kiểm thử chất lượng (schema tests, custom tests), 13 truy vấn nghiệm thu C1--C8, E1--E5, kịch bản chạy lại và phục hồi (Mục~\ref{sec:etl_qa}).\\
+\midrule
+Dương Viết Dũng & Đồng chủ trì profile dữ liệu và lược đồ sao logic cùng Lộc; chủ trì dẫn chứng nguồn: source inventory, field dictionary, Dimension tham chiếu taxi zone/vendor/rate/payment. & Dựng tám Dimension và Fact nạp tăng dần trong schema \code{dds}, chỉ mục PostgreSQL (Mục~\ref{sec:etl_dds}).\\
+\midrule
+Lê Văn Lộc & Đồng chủ trì profile dữ liệu và lược đồ sao logic cùng Dũng; chủ trì grain, Fact, vai trò và quan hệ: Fact grain/process, Fact logic, Dimension ngày/giờ/nhóm khách/dải cự ly, sơ đồ khái niệm, ánh xạ mô hình logic với yêu cầu, nhật ký quyết định mô hình logic. & Tầng làm sạch \code{clean\_view}: hai model dbt staging, quy tắc làm sạch và bộ kiểm thử staging (Mục~\ref{sec:etl_clean_view}).\\
+\midrule
+Trần Lê Trung Trực & Mô tả mô hình DDS, đặc tả vật lý, ma trận đối chiếu yêu cầu với schema (coverage matrix) và nhật ký quyết định tổng hợp. & Hạ tầng Docker, schema \code{control}/\code{stage}, pipeline Mage AI nạp Full/Incremental vào Staging (Mục~\ref{sec:etl_staging}).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.18}
+\caption{Kế hoạch rà soát và đồng bộ báo cáo đồ án theo phân công thành viên}
+\label{tab:ke_hoach_chinh_sua}
+\begin{tabularx}{\textwidth}{@{} P{2.6cm} Y P{3.8cm} P{2.2cm} @{}}
+\toprule
+\textbf{Thành viên} & \textbf{Hạng mục hoàn thiện / đồng bộ} & \textbf{Vị trí áp dụng} & \textbf{Trạng thái} \\
+\midrule
+\multirow{3}{*}{\textbf{Toàn nhóm}} 
+  & Chuyển \textbf{Hình~2 (Lược đồ sao logic)} sang trang ngang (\code{pdflscape}) để các thuộc tính và khóa ngoại hiển thị rõ nét. & Hình~\ref{fig:logical_star_schema} (trang ngang) & Đã hoàn thiện \\
+  \cmidrule(lr){2-4}
+  & Thống nhất số liệu: trình bày rõ kết quả chạy thử mẫu 2 tháng và đối soát toàn vẹn 24 tháng (\(77.966.324\) dòng). & Mục~\ref{sec:etl_clean_view}, Mục~\ref{sec:etl_qa} & Đã hoàn thiện \\
+  \cmidrule(lr){2-4}
+  & Chuẩn hóa mốc thời gian hoàn thành trên trang bìa thành tháng 11 năm 2026 đồng nhất toàn bài. & Trang bìa & Đã hoàn thiện \\
+\midrule
+\multirow{2}{*}{\textbf{Lê Văn Lộc}} 
+  & Đồng bộ quy tắc B5: mở rộng miền hợp lệ bảo toàn \code{VendorID} 5, 6 và \code{payment\_type} 0, không ép về member \code{-1}. & Bảng~\ref{tab:clean_rules}, Bảng~\ref{tab:clean_codes}, Mục~\ref{sec:etl_clean_view} & Đã đồng bộ \\
+  \cmidrule(lr){2-4}
+  & Làm rõ cờ tiền âm \code{is\_negative\_charge} và quy tắc tính \textit{Operational Trip Count} (loại \code{total\_amount < 0}). & Bảng~\ref{tab:clean_rules}, Mục~\ref{sec:metrics} & Đã đồng bộ \\
+\midrule
+\multirow{2}{*}{\textbf{Dương Viết Dũng}} 
+  & Thống nhất đơn vị thời lượng chuyến đi giữa thiết kế vật lý và bảng Fact (\code{duration\_minutes} kiểu số thực). & Bảng~\ref{tab:fact_spec}, Bảng~\ref{tab:dds-fact-structure} & Đã đồng bộ \\
+  \cmidrule(lr){2-4}
+  & Chuẩn hóa 4 nhóm nghiệp vụ của \code{dim\_passenger\_group} và làm rõ khóa tự nhiên trong các Dimension danh mục. & Bảng~\ref{tab:dim_passenger_group}, Bảng~\ref{tab:dds-dimension-spec} & Đã đồng bộ \\
+\midrule
+\multirow{2}{*}{\textbf{Trần Lê Trung Trực}} 
+  & Đồng bộ Đặc tả DDS vật lý: cập nhật \code{TimeKey} về miền \(0\)--\(1439\) và mốc \code{DimDate} từ năm 2022. & Bảng~\ref{tab:dim_date}, Bảng~\ref{tab:dim_time} & Đã đồng bộ \\
+  \cmidrule(lr){2-4}
+  & Bổ sung mô tả cơ chế kiểm soát mẻ nạp, watermark an toàn và xử lý sự cố trong Mage AI. & Mục~\ref{sec:etl_staging} & Đã bổ sung \\
+\midrule
+\multirow{2}{*}{\textbf{Nguyễn Hồng Phúc}} 
+  & Bổ sung bảng tổng hợp kết quả định lượng chi tiết cho 13 truy vấn nghiệp vụ C1--C8 và E1--E5. & Bảng~\ref{tab:summary_queries}, Mục~\ref{sec:etl_qa} & Đã bổ sung \\
+  \cmidrule(lr){2-4}
+  & Hoàn thiện phần Kết luận: tổng hợp đồng đều thành quả đóng góp của cả bốn thành viên trong nhóm. & Mục~\ref{sec:conclusion} & Đã hoàn thiện \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\section{Tổng quan bài toán và khảo sát dữ liệu nguồn}
+\label{sec:part_overview}
+
+\subsection{Mục tiêu, bài toán và phạm vi}
+\label{sec:scope}
+
+\subsubsection{Mục tiêu mô hình hóa}
+Đề tài hướng đến phân tích hoạt động Yellow Taxi theo thời gian, địa lý, nhà cung cấp, biểu giá, phương thức thanh toán, quy mô khách, cự ly và tuyến di chuyển. Giai đoạn 1 chuyển các yêu cầu đó thành từ điển chỉ số và lược đồ DDS; giai đoạn 2 hiện thực luồng nạp, mô hình dữ liệu và kiểm thử để nghiệm thu các phép tổng hợp. Thiết kế dựa trên trường, miền giá trị và giới hạn thực tế trong dữ liệu đã chọn.
+
+\subsubsection{Phạm vi giai đoạn 1 và 2}
+Giai đoạn 1 gồm làm rõ yêu cầu và quy tắc đo; kiểm kê/profile dữ liệu nguồn; mô hình hóa quy trình, grain, Fact và Dimension; lập đặc tả vật lý; và đối chiếu yêu cầu với schema. Giai đoạn 2 gồm nạp dữ liệu vào Staging, chuyển đổi và dựng DDS, kiểm thử chất lượng dữ liệu, chạy truy vấn nghiệm thu nghiệp vụ và thử nghiệm chạy lại/phục hồi. Báo cáo mô tả kết quả của các hạng mục này; xây dựng dashboard BI và vận hành production liên tục không thuộc phạm vi nghiệm thu ở đây.
+
+\subsubsection{Yêu cầu phân tích}
+Bảng~\ref{tab:req} tóm lược các câu hỏi cần mô hình hỗ trợ. Grain đầu ra, vai trò Dimension và công thức chi tiết nằm trong bộ tài liệu của Phúc.
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{Tóm tắt yêu cầu cốt lõi và mở rộng}\label{tab:req}
+\begin{tabularx}{\textwidth}{P{0.9cm} P{4.5cm} Y}
+\toprule
+\textbf{Mã} & \textbf{Phân tích cần hỗ trợ} & \textbf{Trọng tâm mô hình}\\
+\midrule
+C1 & Số chuyến và khách báo cáo theo ngày/tháng/năm. & Fact, ngày đón, bộ đếm và số khách.\\
+C2 & Doanh thu theo borough/zone, nhà cung cấp và thời điểm. & Pickup Zone mặc định; Vendor; Date/Time đón; số đo tiền.\\
+C3 & Phương thức thanh toán theo vùng và tháng. & Pickup Zone; Payment Type; tháng; số chuyến/tỷ trọng.\\
+C4 & Lượt đón và trả theo giờ, thứ và tháng. & Các vai trò pickup/drop-off cho Date, Time và Zone.\\
+C5 & Chuyến theo nhóm khách, biểu giá và cự ly. & Passenger Group, Rate Code, Distance Band; giữ số đo gốc.\\
+C6 & Hoạt động vận tải theo borough/zone. & Hai vai trò Zone; doanh thu, cự ly và lượt đón/trả.\\
+C7 & Top N tuyến phổ biến, phân biệt hướng. & Cặp Pickup Zone $\rightarrow$ Drop-off Zone có thứ tự.\\
+C8 & Tổng doanh thu và cấu phần. & \code{total\_amount} và các khoản tiền chi tiết.\\
+E1 & Tỷ lệ tip và vận tốc theo biểu giá. & Rate Code; mẫu số và điều kiện hợp lệ.\\
+E2--E3 & So tháng 5/6 và phân tích động lực doanh thu/chuyến. & Năm/tháng, trip count, revenue/trip, mix, cấu phần.\\
+E4 & So sánh tháng liền trước và cùng tháng năm trước. & Date hierarchy, kỳ đủ ngày và like-for-like.\\
+E5 & Phân bố đón/trả và xu hướng theo borough, tháng, giờ. & Zone geometry, vai trò địa lý và thời gian.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Nguồn dữ liệu và kết quả profile}
+\label{sec:profile}
+
+\subsubsection{Nguồn và phạm vi quan sát}
+Nguồn chính gồm 24 tệp Yellow Taxi Parquet theo tháng do NYC TLC công bố, từ \path{yellow_tripdata_2022-01.parquet} đến \path{yellow_tripdata_2023-12.parquet}, tổng dung lượng 1.250.843.281 byte. Nguồn tham chiếu địa lý gồm bảng tra cứu có 265 \code{LocationID} với borough, zone và service zone; shapefile có 263 polygon cho ID 1--263. Theo hướng dẫn TLC, bản ghi được gửi bởi các technology service providers (TSP); TLC công bố các bản ghi nhưng không bảo đảm độ chính xác của dữ liệu do TSP cung cấp.
+
+Đề bài tổng thể nêu dữ liệu 2009--2026, nhưng mẫu được chọn chỉ gồm 2022--2023. Mọi số liệu profile và kết luận về miền giá trị ở đây đều giới hạn trong 24 tệp đó.
+
+\subsubsection{Khối lượng, cấu trúc và độ phủ}
+Profile thực tế đếm 77.966.324 dòng trong 24 tệp. Có 77.965.701 dòng có pickup trong khoảng \([2022\text{-}01\text{-}01, 2024\text{-}01\text{-}01)\); 623 dòng ngoài kỳ (24 dòng năm 2021, 6 dòng năm 2024 và 593 dòng năm 2001--2014) được giữ và đánh dấu \code{IsInStudyPeriod}. Có 2.194 dòng có tháng pickup khác tháng tệp.
+
+Schema nguồn có 19 cột và thay đổi từ 02/2023: \code{airport\_fee} đổi cách viết thành \code{Airport\_fee}; một số kiểu số cũng khác giữa hai năm. Hai tên phí sân bay được ánh xạ về cùng thuộc tính logic. Timestamp là giờ địa phương New York, không kèm múi giờ. Nguồn không có \code{trip\_id} ổn định. Từ điển TLC có phiên bản và ngày cập nhật; vì vậy báo cáo giữ raw code và phân biệt nhãn nghiệp vụ của mẫu với định nghĩa ở từ điển công bố thời điểm khác.
+
+\subsubsection{Từ điển trường và mã nguồn}
+Từ điển của Dũng nhóm 19 trường nguồn theo vai trò trong DDS. Các timestamp tạo vai trò ngày/giờ đón và trả; \code{PULocationID} và \code{DOLocationID} nối vào cùng \code{DimTaxiZone}; mã vendor/rate/payment được giữ nguyên trong Dimension tương ứng. Các trường tiền được lưu thành số đo riêng, không chỉ giữ tổng.
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{Nhóm trường nguồn và ánh xạ logic}\label{tab:dictionary}
+\begin{tabularx}{\textwidth}{P{4.0cm} P{4.2cm} Y}
+\toprule
+\textbf{Trường nguồn} & \textbf{Ánh xạ DDS} & \textbf{Ngữ nghĩa / lưu ý}\\
+\midrule
+\code{tpep\_pickup\_datetime}, \code{tpep\_dropoff\_datetime} & \code{DimDate}, \code{DimTime}; timestamp gốc và duration trong Fact & Giờ địa phương NYC, không kèm múi giờ; hai vai trò đón/trả.\\
+\midrule
+\code{PULocationID}, \code{DOLocationID} & Hai vai trò \code{DimTaxiZone} & Mã TLC 1--265; 264/265 không có polygon.\\
+\midrule
+\code{VendorID}, \code{RatecodeID}, \code{payment\_type}, \code{store\_and\_fwd\_flag} & \code{DimVendor}, \code{DimRateCode}, \code{DimPaymentType}; flag trong Fact & Giữ raw code, kể cả code chưa mô tả và code không xuất hiện trong mẫu.\\
+\midrule
+\code{passenger\_count}, \code{trip\_distance} & Measure Fact; nhóm khách/dải cự ly dẫn xuất & Passenger count do tài xế báo; distance tính bằng dặm.\\
+\midrule
+\code{fare\_amount}, \code{extra}, \code{mta\_tax}, \code{tip\_amount}, \code{tolls\_amount}, surcharge, airport fee, \code{total\_amount} & Các measure tiền trong Fact & USD; tip tiền mặt không được ghi nhận đầy đủ; total không gồm tip tiền mặt.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{Miền mã nguồn chính được giữ trong Dimension}\label{tab:codes}
+\begin{tabularx}{\textwidth}{P{2.2cm} P{4.2cm} Y}
+\toprule
+\textbf{Dimension} & \textbf{Mã / nhãn được giữ} & \textbf{Lưu ý theo profile và tài liệu nguồn}\\
+\midrule
+\code{DimVendor} & 1 CMT; 2 VeriFone Inc. (VeriFone / Curb / VTS); 5; 6 & Mã 5 có 143 dòng, mã 6 có 68.269 dòng; giữ member riêng cho cả hai mã hiếm.\\
+\midrule
+\code{DimRateCode} & 1 Standard; 2 JFK; 3 Newark; 4 Nassau/Westchester; 5 Negotiated; 6 Group ride; 99 Special/Flexible (nhãn dự án) & Mã 99 có 347.274 dòng; là member riêng, khác NULL/-1. Từ điển TLC 18/03/2025 gọi 99 là Null/unknown.\\
+\midrule
+\code{Dim\allowbreak PaymentType} & 0 (member nguồn riêng); 1 Credit card; 2 Cash; 3 No charge; 4 Dispute; 5 Unknown; 6 Voided & Mã 0 xuất hiện 2.677.659 dòng (3,43\%), đồng thời thiếu metadata liên quan; không gộp vào -1. Mã 5 chỉ có 8 dòng; mã 6 không xuất hiện trong mẫu. Từ điển TLC 18/03/2025 gọi 0 là Flex Fare.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Phát hiện ảnh hưởng đến mô hình}
+Các số đo sau lấy từ profile quan sát chạy trên 24 tệp bằng DuckDB. Giải thích nguyên nhân được phân biệt với số đo; dữ liệu ngoại lệ được giữ để bảo toàn dòng nguồn.
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\caption{Kết quả profile có tác động đến DDS}\label{tab:profile}
+\begin{tabularx}{\textwidth}{P{2.5cm} P{6.0cm} Y}
+\toprule
+\textbf{Đặc điểm} & \textbf{Quan sát trên mẫu} & \textbf{Hệ quả mô hình / diễn giải}\\
+\midrule
+Giá trị thiếu & 2.677.659 dòng (3,43\%) cùng thiếu passenger count, rate code, flag, congestion surcharge, airport fee và có \code{payment\_type=0}. & Payment Type 0 là member chính thức, không gộp vào -1; NULL vẫn khác 0.\\
+\midrule
+Miền mã & VendorID 1, 2, 5, 6; RatecodeID 99 có 347.274 dòng; payment type có 0 nhưng không quan sát code 6. & Giữ VendorID 5/6 thành member riêng; RatecodeID 99 riêng biệt; code 0 khác NULL.\\
+\midrule
+Giá trị âm & 634.550 dòng có fare âm; 632.589 dòng có total âm; tổng total âm khoảng -14,4 triệu USD. & Giữ trong Fact; Operational Trip Count loại total âm theo quy ước phân tích, không phải cờ đảo do TLC xác nhận.\\
+\midrule
+Cự ly/thời gian & 1.347.516 dòng có cự ly 0; 2.833 dòng trên 100 dặm (max 389.678,46); 16.088 dòng drop-off trước pickup. & Giữ số đo gốc; cần bộ lọc hợp lệ cho trung bình và vận tốc.\\
+\midrule
+Bản ghi trùng & 3 dòng dư trùng hoàn toàn trên 19 cột; 558.184 cặp âm/dương cùng khóa ứng viên, 98,5\% đối xứng về 0; 88,2\% dòng total âm có dòng dương tương ứng. & Giống bút toán đảo nhưng không có cờ TLC xác nhận. Không khử trùng; dùng \code{IsNegativeTotalAmount} (OD-01).\\
+\midrule
+Đối soát doanh thu & Trong 75.288.665 dòng payment type khác 0, 26,0\% lệch ngoài dung sai 0,011 USD; VendorID 1 lệch 94,6\% số dòng, và 99,95\% trong đó lệch đúng bằng $-$congestion và/hoặc $-$airport fee. & Dùng \code{total\_amount} làm doanh thu chuẩn, không ép cộng khớp. Total VendorID 1 có thể không gồm hai phụ phí này; so sánh Vendor ở C2 cần ghi chú.\\
+\midrule
+Ngày ngoài miền & 593 dòng ngày đón (2001--2014) và 455 dòng ngày trả (sớm nhất 1970) ngoài miền \code{DimDate} 2021--2024. & \code{DateKey=-1}; giữ timestamp gốc trong Fact.\\
+\midrule
+Không gian & ID 264 và 265 có trong dữ liệu nhưng không có polygon; có 49.932 cặp pickup/drop-off có thứ tự. & Giữ 264/265; đặt \code{HasGeometry=FALSE}; A$\rightarrow$B khác B$\rightarrow$A.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Profile theo tháng ghi nhận \code{improvement\_surcharge} ở mức \$0.30 trước 12/2022 và bắt đầu xuất hiện mức \$1.00 từ 12/2022; \code{airport\_fee} chuyển từ \$1.25 sang \$1.75 trong các tệp từ 04/2023. Đây là mốc biến động quan sát trong bộ 24 tệp, không mặc nhiên khẳng định ngày hiệu lực chính sách.\par
+\noindent Fact lưu độc lập tám cấu phần doanh thu (fare, extra, MTA tax, tip, tolls, improvement surcharge, congestion surcharge, airport fee) bên cạnh \code{TotalAmount}. Thiết kế cho phép đo và so sánh chính xác từng khoản được ghi nhận, phân rã mức bình quân theo cùng mẫu số, đồng thời xem xét thay đổi cơ cấu zone/rate/vendor. Đây là phân rã kế toán theo trường nguồn, không phải bằng chứng nhân quả; hơn nữa, profile cho thấy tổng các cấu phần không khớp \code{TotalAmount} ở một phần bản ghi nên không ép cộng khớp hay kết luận mọi biến động doanh thu chỉ do các khoản phí này.\par
+
+Profile ghi nhận Manhattan chiếm 88,61\% pickup và 88,25\% drop-off trong mẫu. Theo nhãn nguyên văn của lookup, ID 264 có Borough \code{Unknown}, Zone \code{NV}/\code{N/A}; ID 265 có Borough \code{N/A}, Zone \code{Outside of NYC}. Cả hai là thành viên lookup hợp lệ, \code{HasGeometry=FALSE}, khác thành viên \code{-1} dành cho mã vùng thiếu/không ánh xạ.
+
+\paragraph{Cơ sở sử dụng số liệu.}
+Báo cáo lấy profile quan sát chạy trên 24 tệp làm cơ sở định lượng; các số liệu ước lượng không có log chạy đối chiếu không được dùng thay cho kết quả này. Dữ liệu profile mô tả mẫu 2022--2023, không suy rộng sang các năm khác.
+
+\section{Phân tích chỉ số và thiết kế mô hình đa chiều DDS}
+\label{sec:part_design}
+
+\subsection{Quy tắc chỉ số và quyết định phân tích}
+\label{sec:metrics}
+
+\subsubsection{Chỉ số và phép tổng hợp}
+\small
+\begin{longtable}{P{1.0cm} P{4.05cm} P{2.4cm} P{2.1cm} P{4.6cm}}
+\caption{Từ điển chỉ số tóm tắt theo công thức, đơn vị và cách tổng hợp}\label{tab:metrics}\\
+\toprule
+\textbf{Mã} & \textbf{Công thức / phép tính} & \textbf{Đơn vị} & \textbf{Tổng hợp} & \textbf{Điều kiện / giới hạn}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Công thức / phép tính} & \textbf{Đơn vị} & \textbf{Tổng hợp} & \textbf{Điều kiện / giới hạn}\\
+\midrule
+\endhead
+M1 & TripRecordCount = 1 / dòng; Operational Count loại TotalAmount âm & Bản ghi & Cộng dồn & Trip Record Count đếm mọi dòng nguồn; Operational Trip Count chỉ loại dòng có tổng tiền âm. NULL TotalAmount không bị loại. Không có Trip ID TLC.\\
+\midrule
+M2 & \code{SUM(PassengerCount)} & Người báo cáo & Cộng dồn & Bỏ qua NULL; giữ 0. Không đại diện hành khách duy nhất.\\
+\midrule
+M3 & \code{SUM(TotalAmount)} & USD & Cộng dồn & Total không bao gồm tip tiền mặt.\\
+\midrule
+M4 & \code{SUM(FareAmount)} & USD & Cộng dồn & Cước có thể âm; giữ nguyên trong Fact.\\
+\midrule
+M5 & \code{SUM(TipAmount)} & USD & Cộng dồn & Tip ghi nhận chủ yếu qua thanh toán thẻ.\\
+\midrule
+M6 & Tổng Tip / tổng Fare & Phần trăm & Không cộng dồn & Tỷ lệ có trọng số; chỉ Payment Type 1 và Fare dương.\\
+\midrule
+M7 & Drop-off timestamp trừ Pickup timestamp & Giây & Trung bình tính lại & Có thể đổi ra phút/giờ; hợp lệ khi \(0<d\leq24\) giờ; giữ thời lượng âm/0.\\
+\midrule
+M8 & Tổng miles; trung bình = tổng miles / Trip Record Count hoặc Operational Trip Count & Dặm & Tổng cộng dồn; trung bình không cộng dồn & Chọn rõ loại đếm theo câu hỏi; giữ giá trị 0 và ngoại lai.\\
+\midrule
+M9 & Tổng miles / tổng giờ hợp lệ & mph & Không cộng dồn & Thời lượng \(\geq60\) giây, miles \(>0.1\), tốc độ 1--80 mph.\\
+\midrule
+M10 & Tổng TotalAmount / Trip Record Count hoặc Operational Trip Count & USD/chuyến & Không cộng dồn & Chọn rõ loại đếm; tử số và mẫu số phải cùng bộ lọc/ngữ cảnh.\\
+\midrule
+M11 & Xếp hạng cặp pickup-zone $\rightarrow$ drop-off-zone & Tuyến / hạng & Thứ hạng & N mặc định 10; giữ mọi tuyến đồng hạng tại ngưỡng N, sắp phụ theo mã vùng tăng dần.\\
+\midrule
+M12 & (Kỳ hiện tại -- kỳ trước) / kỳ trước \(\times100\) & Phần trăm & Không cộng dồn & So MoM/YoY; kỳ chưa đủ ngày phải so cùng số ngày hoặc ghi rõ.\\
+\bottomrule
+\end{longtable}
+\normalsize
+Các phép chia/trung bình phải tính lại từ tổng thành phần trên cùng phạm vi, không tổng hợp tiếp KPI tỷ lệ đã tính. M6 dùng tập thanh toán thẻ có fare dương; M9 áp dụng nhất quán bộ lọc tốc độ 1--80 mph. Khi báo cáo KPI theo Operational Trip Count, công thức phải ghi rõ loại đếm và quy tắc loại TotalAmount âm.
+
+\subsubsection{Nhóm hành khách và dải cự ly}
+Mô hình hỗ trợ nhóm một người, 2--4 người, từ 5 người trở lên và không xác định (0 hoặc NULL). Giá trị 0 và NULL vẫn là hai thành viên nguồn riêng. Các dải cự ly là \(0\)--1, \(>1\)--3, \(>3\)--5, \(>5\)--10 và \(>10\) dặm; dặm nguồn được giữ ở Fact. Dải trên 10 dặm là dải mở; khi phân tích độ nhạy, các dòng trên 100 dặm được nhận diện riêng từ cự ly gốc, không tạo thêm nhóm nghiệp vụ.
+
+\subsubsection{Caveat phân tích}
+Doanh thu và nhu cầu theo borough mặc định gán theo Pickup Borough; lượt đón và trả luôn tổng hợp riêng theo hai vai trò. E2/E3 chỉ mô tả động lực nội tại trong dữ liệu taxi, không chứng minh ảnh hưởng thời tiết/sự kiện ngoài nguồn. Các quy tắc lọc và diễn giải đã thống nhất được tổng hợp tại Mục~\ref{sec:open}.
+
+\subsection{Mô hình khái niệm và grain}
+\label{sec:concept}
+
+\subsubsection{Quy trình nghiệp vụ}
+Quy trình được mô hình hóa là \emph{ghi nhận một cuốc Yellow Taxi trên thiết bị tính cước TPEP}. Mỗi lần tài xế bật và tắt đồng hồ, thiết bị của nhà cung cấp công nghệ tạo một bản ghi gồm thời điểm và vùng đón/trả, số khách do tài xế nhập, quãng đường, biểu giá, phương thức thanh toán và các khoản tiền; TLC công bố các bản ghi này theo tệp tháng. Một quy trình là đủ cho C1--C8 và E1--E5, vì mọi câu hỏi đều là phép tổng hợp trên tập bản ghi cuốc xe theo các góc nhìn khác nhau; mô hình không cần Fact thứ hai dạng snapshot hay aggregate.
+
+\subsubsection{Tuyên bố grain và định danh bản ghi}
+\begin{quote}
+\emph{Một dòng trong \code{FactYellowTaxiTrip} là một bản ghi chuyến đi trong 24 tệp nguồn Yellow Taxi đã chọn.}
+\end{quote}
+Grain là \emph{bản ghi nguồn}, không phải ``một chuyến đi duy nhất được bảo đảm''. Profile cho thấy ba căn cứ: nguồn không có cột định danh chuyến; có 3 dòng dư trùng hoàn toàn trên 19 cột; và 558.184 nhóm cùng VendorID, thời điểm đón/trả, vùng đón/trả gồm đúng một dòng \code{total\_amount} âm và một dòng dương. Như vậy một sự kiện nghiệp vụ (cuốc bị hủy, tranh chấp, hoàn tiền) \emph{có thể} sinh hai dòng, nhưng dữ liệu không có cờ xác nhận điều đó, và 74.390 dòng âm không có dòng dương tương ứng. Thiết kế vì thế không khử trùng lặp và không gộp cặp.
+
+Do nguồn không có khóa nghiệp vụ, bản ghi được nhận diện bằng nguồn gốc: cặp \code{(SourceFileMonth, SourceRowNumber)}, tức tháng của tệp và số thứ tự dòng trong tệp. Hai thuộc tính này là degenerate dimension trong Fact và được lưu vật lý (OD-13). \code{TripRecordKey} là khóa thay thế do DDS sinh, không mang ý nghĩa ngoài kho.
+
+Mô hình giữ toàn bộ 77.966.324 dòng đầu vào; \code{IsInStudyPeriod} đánh dấu 77.965.701 dòng pickup trong 2022--2023 (OD-10), còn dòng có tổng tiền âm được giữ và gắn \code{IsNegativeTotalAmount}. Mỗi bản ghi mang hai sự kiện đón và trả, nên ngày, giờ và taxi zone có vai trò riêng cho pickup và \mbox{drop-off}; phân tích mặc định gán theo pickup nhưng luôn chọn được drop-off trên cùng dòng.
+
+Timestamp nguồn là giờ địa phương New York không kèm múi giờ, nên thời lượng của cuốc vắt qua thời điểm đổi giờ có thể lệch $\pm 1$ giờ (đêm 13/03/2022, 06/11/2022, 12/03/2023, 05/11/2023). Ngoài ra có 16.088 dòng drop-off trước pickup, 31.516 dòng thời lượng bằng 0 và 558 dòng dài hơn 24 giờ; các dòng này được giữ trong Fact và loại khỏi chỉ số thời lượng, vận tốc qua cờ \code{IsValidDuration}, \code{IsValidForSpeed}.
+
+\subsubsection{Sơ đồ khái niệm}
+Hình~\ref{fig:conceptual_model} thể hiện các khái niệm nghiệp vụ cốt lõi và mối liên hệ của chúng với sự kiện trung tâm là \emph{bản ghi cuốc xe} do thiết bị TPEP ghi nhận. Ở mức khái niệm, sơ đồ chỉ gồm thực thể và quan hệ, chưa có thuộc tính hay khóa. Mỗi bản ghi cuốc xe gắn với đúng một thành viên của từng khái niệm phân tích; ngược lại, một thành viên có thể liên quan đến nhiều bản ghi. Ngày lịch, thời điểm trong ngày và vùng taxi đều xuất hiện hai lần theo hai vai trò đón và trả, nên một khái niệm phục vụ cả hai đầu của chuyến đi. Nhà cung cấp TPEP, biểu giá và phương thức thanh toán là các danh mục mã nguồn; nhóm hành khách và dải cự ly là các phân loại dẫn xuất. Sơ đồ này do Lộc và Dũng đồng thiết kế, được thống nhất làm đầu vào cho mô hình logic (OD-15).
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,keepaspectratio]{figures/dds_conceptual_model_final.png}
+\caption{Mô hình dữ liệu khái niệm (Conceptual Data Model) của DDS Yellow Taxi}
+\label{fig:conceptual_model}
+\end{figure}
+
+\subsection{Mô hình logic sao}
+\label{sec:logical}
+Mô hình logic có một Fact ở grain bản ghi nguồn và tám Dimension. Taxi Zone, Date và Time được dùng lặp lại theo vai trò. Tuyến không có Dimension riêng: cặp khóa vùng đón/trả có thứ tự tạo grain phân tích tuyến.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Fact và Dimension trong lược đồ logic}\label{tab:logical}
+\begin{tabularx}{\textwidth}{P{3.7cm} P{3.4cm} Y}
+\toprule
+\textbf{Bảng} & \textbf{Grain / vai trò} & \textbf{Thuộc tính và mục đích chính}\\
+\midrule
+\code{FactYellowTaxiTrip} & Một dòng mỗi bản ghi nguồn & Truy vết dòng; ngày/giờ/vùng pickup và drop-off; vendor, rate, payment, nhóm khách, dải cự ly; timestamp gốc, số khách, dặm và các khoản tiền.\\
+\midrule
+\code{DimDate} & Một ngày lịch & Năm, quý, tháng, ngày, thứ, cuối tuần, số ngày tháng, cờ kỳ nghiên cứu; dùng cho pickup/drop-off.\\
+\midrule
+\code{DimTime} & Một phút trong ngày & Giờ, phút và Daypart theo OD-08; dùng cho pickup/drop-off.\\
+\midrule
+\code{DimTaxiZone} & Một LocationID trong lookup & Borough, zone, service zone, cờ hình học; ID 1--265 và thành viên thiếu riêng.\\
+\midrule
+\code{DimVendor} & Một mã nhà cung cấp & Giữ mã gốc; VendorID 5/6 là member riêng, tên Vendor 2 theo nhãn dự án.\\
+\midrule
+\code{DimRateCode} & Một mã biểu giá & Mã 1--6, mã 99 riêng và thành viên thiếu/lỗi.\\
+\midrule
+\code{DimPaymentType} & Một mã thanh toán & Mã nguồn 0--6 và thành viên thiếu/lỗi; mã 0 giữ riêng, không nhập với -1.\\
+\midrule
+\code{DimPassengerGroup} & Một giá trị số khách nguồn & Nhóm Solo/Small/Large/Unknown; -1 cho NULL, 99 làm nhóm từ 10 trở lên.\\
+\midrule
+\code{DimDistanceBand} & Một dải cự ly dẫn xuất & Dải 0--1, >1--3, >3--5, >5--10, >10 dặm; -1 cho NULL/âm.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Measure và thuộc tính trong Fact}
+Thiết kế Fact do Lộc chủ trì giữ các đầu vào gốc để nhóm phân tích tính lại KPI tại grain mong muốn. Fact lưu bộ đếm, số khách, cự ly và từng trường tiền; danh mục cột và đơn vị được nêu tại Bảng~\ref{tab:fact_spec}. Passenger count, congestion surcharge và airport fee có thể NULL; NULL được giữ khác 0.
+
+Fact lưu timestamp đón/trả, cờ store-and-forward và các thuộc tính dẫn xuất về thời lượng, tính hợp lệ cho Duration/Speed/Tip Ratio, tổng tiền âm và kỳ nghiên cứu. Theo OD-02, không tạo measure \code{ExtraResidualAmount}; các cấu phần tiền và \code{TotalAmount} được lưu độc lập để phục vụ đối soát. Phân loại measure thành cộng dồn, không cộng dồn và phép tính dẫn xuất được mô tả trong glossary.
+
+\subsubsection{Quan hệ và phân cấp}
+Mỗi dòng Fact có 11 khóa ngoại bắt buộc: sáu khóa vai trò ngày, giờ, vùng đón/trả; cùng Vendor, Rate Code, Payment Type, Passenger Group và Distance Band. Thành viên \code{-1} biểu thị không có mã hợp lệ để gán, không nhập chung với mã nguồn hợp lệ; các mã 0, 99 và LocationID 264/265 được bảo toàn như member nghiệp vụ.
+\begin{itemize}
+  \item Thời gian: năm $\rightarrow$ quý $\rightarrow$ tháng $\rightarrow$ ngày; trong ngày: Daypart $\rightarrow$ giờ $\rightarrow$ phút.
+  \item Địa lý: borough $\rightarrow$ zone $\rightarrow$ LocationID, độc lập theo điểm đón và trả.
+  \item Tuyến: cặp (Pickup Zone, Drop-off Zone) có thứ tự; A$\rightarrow$B khác B$\rightarrow$A.
+  \item Phân khúc: Passenger Group và Distance Band hỗ trợ phân nhóm nhưng không thay thế số khách và số dặm gốc.
+\end{itemize}
+
+Hình~\ref{fig:logical_star_schema} trình bày lược đồ sao logic đầy đủ. \code{FactYellowTaxiTrip} nằm ở trung tâm, liên kết với tám Dimension qua 11 khóa ngoại; \code{DimDate}, \code{DimTime} và \code{DimTaxiZone} mỗi bảng được tham chiếu hai lần theo vai trò Pickup và Drop-off. Ngoài khóa ngoại, Fact gồm ba nhóm cột: thuộc tính suy biến dùng để truy vết dòng nguồn (\code{SourceFileMonth}, \code{SourceRowNumber}, timestamp gốc, cờ store-and-forward); các measure số lượng, cự ly và tiền; và các cờ lọc dẫn xuất (\code{IsValidDuration}, \code{IsValidForSpeed}, \code{IsValidForTipRatio}, \code{IsNegativeTotalAmount}, \code{IsInStudyPeriod}). Ghi chú bên phải mỗi cột trong hình tham chiếu tới các quyết định tại Mục~\ref{sec:open}.
+
+\clearpage
+\begin{landscape}
+\thispagestyle{empty}
+\begin{figure}[p]
+\centering
+\vspace*{-0.5cm}
+\includegraphics[width=1.0\linewidth,height=0.86\textheight,keepaspectratio]{figures/dds_logical_model_final.png}
+\caption{Lược đồ sao logic (Logical Star Schema) chi tiết của kho dữ liệu DDS Yellow Taxi}
+\label{fig:logical_star_schema}
+\end{figure}
+\end{landscape}
+\clearpage
+
+\subsection{Đặc tả DDS vật lý}
+\label{sec:physical}
+
+\subsubsection{Nguyên tắc thiết kế và chuẩn hóa kiểu dữ liệu}
+Đặc tả vật lý DDS Yellow Taxi sử dụng các kiểu dữ liệu SQL phổ biến và chưa gắn với một hệ quản trị cụ thể. Cách thiết kế này tạo cơ sở để ánh xạ sang nền tảng triển khai ở giai đoạn sau. Các quy tắc chính gồm:
+\begin{itemize}
+  \item \textbf{Kiểu dữ liệu tiền tệ:} Các số đo tiền được khai báo là \code{DECIMAL(18,4)} để hạn chế sai số nhị phân khi chuyển đổi từ kiểu số thực trong tệp Parquet. Độ chính xác thực tế cần được đối chiếu trong quá trình chuyển đổi dữ liệu.
+  \item \textbf{Cự ly và thời lượng:} Cự ly dùng \code{DECIMAL(12,2)}, đơn vị dặm. Thời lượng chuyến đi được chuẩn hóa lưu bằng \code{duration\_minutes} kiểu \code{DECIMAL(12,2)} (đơn vị phút, làm tròn 2 chữ số, giữ có dấu để bảo toàn giá trị âm và 0 phục vụ đối soát). Các cờ kiểm soát chất lượng kỹ thuật (\code{IsValidDuration}, \code{IsValidForSpeed}) được tính toán độc lập dựa trên khoảng thời lượng giây gốc (\(0 < d \le 86.400\) giây).
+  \item \textbf{Dấu thời gian:} \code{PickupDateTime} và \code{DropoffDateTime} dùng \code{TIMESTAMP(6) WITHOUT TIME ZONE}. Nguồn ghi nhận giờ địa phương New York nhưng không có thông tin múi giờ; kiểu dữ liệu này giữ nguyên đặc điểm đó.
+  \item \textbf{Khóa và truy vết dòng nguồn:} \code{TripRecordKey} là khóa thay thế kiểu \code{BIGINT}, không phải mã chuyến nguồn vì dữ liệu TLC không cung cấp mã này. Cặp \code{SourceFileMonth} và \code{SourceRowNumber} dùng để xác định vị trí dòng trong bộ tệp đã chọn. Các bảng Dimension dùng khóa thay thế số nguyên (\code{INT}/\code{SMALLINT}), trong đó chiều ngày dùng khóa số nguyên \code{YYYYMMDD} (chuỗi lịch từ \code{2022-01-01} đến \code{2024-12-31}), chiều giờ dùng khóa số phút liên tục trong ngày \(0\)--\(1439\) (\code{hour*60 + minute}), và chiều nhóm khách dùng khóa phân nhóm thông minh theo chuẩn thiết kế.
+  \item \textbf{Khóa ngoại và giá trị đặc biệt:} 11 khóa ngoại trong Fact được quy định \code{NOT NULL}. 
+\end{itemize}
+
+\subsubsection{Đặc tả cấu trúc bảng Fact}
+Trong mô hình, \code{FactYellowTaxiTrip} là bảng Fact giao dịch duy nhất, được thiết kế để lưu giữ 77.966.324 dòng từ 24 tệp giai đoạn 2022-2023. Thiết kế không loại bỏ các dòng có giá trị tiền âm, dòng trùng lặp hoặc dòng có pickup ngoài kỳ nghiên cứu; nhờ đó, dữ liệu nguồn được bảo toàn để phục vụ đối soát và các cách tính khác nhau. Bảng~\ref{tab:fact_spec} trình bày đặc tả vật lý của Fact.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{P{4.1cm} P{2.8cm} P{2.0cm} P{6.1cm}}
+\caption{Từ điển dữ liệu vật lý bảng FactYellowTaxiTrip}\label{tab:fact_spec}\\
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Khóa / Đơn vị} & \textbf{Định nghĩa và ý nghĩa nghiệp vụ}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Khóa / Đơn vị} & \textbf{Định nghĩa và ý nghĩa nghiệp vụ}\\
+\midrule
+\endhead
+\code{TripRecordKey} & \code{BIGINT} & PK & Khóa thay thế duy nhất do kho dữ liệu gán; không phải mã chuyến đi nguồn.\\
+\midrule
+\code{SourceFileMonth} & \code{DATE} & Truy vết & Ngày đầu tháng của tệp nguồn (ví dụ 2022-01-01); dùng xác định tệp dữ liệu.\\
+\midrule
+\code{SourceRowNumber} & \code{BIGINT} & Truy vết & Số thứ tự dòng, bắt đầu từ 0 trong tệp tháng; kết hợp với tháng tệp để xác định vị trí dòng nguồn.\\
+\midrule
+\code{PickupDateKey} & \code{INT} & FK & Khóa ngoại tham chiếu DimDate cho ngày đón; ngày ngoài miền gán giá trị -1.\\
+\midrule
+\code{PickupTimeKey} & \code{SMALLINT} & FK & Khóa ngoại tham chiếu DimTime cho giờ và phút đón (mã phút liên tục trong ngày 0--1439).\\
+\midrule
+\code{DropoffDateKey} & \code{INT} & FK & Khóa ngoại tham chiếu DimDate cho ngày trả; ngày ngoài miền gán giá trị -1.\\
+\midrule
+\code{DropoffTimeKey} & \code{SMALLINT} & FK & Khóa ngoại tham chiếu DimTime cho giờ và phút trả (mã phút liên tục trong ngày 0--1439).\\
+\midrule
+\code{PickupTaxiZone\allowbreak Key} & \code{INT} & FK & Khóa ngoại tham chiếu DimTaxiZone cho khu vực đón; mã 264 và 265 hợp lệ, thiếu mã gán -1.\\
+\midrule
+\code{DropoffTaxiZone\allowbreak Key} & \code{INT} & FK & Khóa ngoại tham chiếu DimTaxiZone cho khu vực trả; quy tắc tương tự vùng đón.\\
+\midrule
+\code{VendorKey} & \code{INT} & FK & Khóa ngoại tham chiếu DimVendor; mã nguồn tương ứng được lưu trong chiều.\\
+\midrule
+\code{RateCodeKey} & \code{INT} & FK & Khóa ngoại tham chiếu DimRateCode; mã 99 có thành viên riêng, thiếu mã gán -1.\\
+\midrule
+\code{PaymentTypeKey} & \code{INT} & FK & Khóa ngoại tham chiếu DimPaymentType; mã 0 có thành viên riêng, thiếu mã gán -1.\\
+\midrule
+\code{PassengerGroup\allowbreak Key} & \code{SMALLINT} & FK & Khóa ngoại tham chiếu DimPassengerGroup; ánh xạ theo số khách (NULL gán -1, từ 10 khách gán 99).\\
+\midrule
+\code{DistanceBandKey} & \code{SMALLINT} & FK & Khóa ngoại tham chiếu DimDistanceBand; phân dải cự ly dẫn xuất (âm hoặc NULL gán -1).\\
+\midrule
+\code{PickupDateTime} & \code{TIMESTAMP(6)} & Thời gian & Thời điểm đón từ \code{tpep\_pickup\_datetime}, theo giờ địa phương New York.\\
+\midrule
+\code{DropoffDateTime} & \code{TIMESTAMP(6)} & Thời gian & Thời điểm trả từ \code{tpep\_dropoff\_datetime}, theo giờ địa phương New York.\\
+\midrule
+\code{StoreAndForward\allowbreak Flag} & \code{CHAR(1)} & Cờ nguồn & Ánh xạ từ \code{store\_and\_fwd\_flag}; nhận Y/N, cho phép NULL khi nguồn không ghi nhận.\\
+\midrule
+\code{TripRecordCount} & \code{SMALLINT} & Bản ghi & Hằng số 1 trên mỗi dòng; phục vụ đếm tổng số bản ghi nguồn tại mọi mức tổng hợp.\\
+\midrule
+\code{PassengerCount} & \code{SMALLINT} & Người & Số lượng hành khách do tài xế báo cáo; giữ nguyên giá trị 0 và NULL.\\
+\midrule
+\code{TripDistanceMiles} & \code{DECIMAL(12,2)} & Dặm & Cự ly từ \code{trip\_distance}, tính bằng dặm.\\
+\midrule
+\code{FareAmount} & \code{DECIMAL(18,4)} & USD & Cước phí tính theo đồng hồ từ fare\_amount; bảo toàn các giá trị âm của nguồn.\\
+\midrule
+\code{ExtraAmount} & \code{DECIMAL(18,4)} & USD & Phụ phí phát sinh từ extra; lưu trữ để phục vụ đối soát và truy vết.\\
+\midrule
+\code{MtaTaxAmount} & \code{DECIMAL(18,4)} & USD & Giá trị thuế MTA từ \code{mta\_tax}.\\
+\midrule
+\code{TipAmount} & \code{DECIMAL(18,4)} & USD & Giá trị tip từ \code{tip\_amount}; không phản ánh đầy đủ tiền boa bằng tiền mặt.\\
+\midrule
+\code{TollsAmount} & \code{DECIMAL(18,4)} & USD & Phí cầu đường từ tolls\_amount.\\
+\midrule
+\code{Improvement\allowbreak SurchargeAmount} & \code{DECIMAL(18,4)} & USD & Phụ phí cải thiện phương tiện từ improvement\_surcharge.\\
+\midrule
+\code{Congestion\allowbreak SurchargeAmount} & \code{DECIMAL(18,4)} & USD & Phụ phí chống ùn tắc từ congestion\_surcharge; cho phép NULL thể hiện nguồn không ghi nhận.\\
+\midrule
+\code{AirportFeeAmount} & \code{DECIMAL(18,4)} & USD & Phí sân bay từ \code{airport\_fee} hoặc \code{Airport\_fee}; cho phép NULL thể hiện nguồn không ghi nhận.\\
+\midrule
+\code{TotalAmount} & \code{DECIMAL(18,4)} & USD & Tổng tiền từ \code{total\_amount}, dùng làm chỉ số tổng doanh thu; không gồm tip tiền mặt.\\
+\midrule
+\code{DurationMinutes} & \code{DECIMAL(12,2)} & Phút & Thời lượng chuyến đi tính bằng phút (làm tròn 2 chữ số); giữ cả giá trị âm và 0 phục vụ đối soát.\\
+\midrule
+\code{IsValidDuration} & \code{BOOLEAN} & Cờ lọc & Cờ xác thực thời lượng hợp lệ (thời lượng lớn hơn 0 và không vượt quá 86.400 giây).\\
+\midrule
+\code{IsValidForSpeed} & \code{BOOLEAN} & Cờ lọc & Cờ xác thực chuyến đi hợp lệ để tính vận tốc (thời lượng từ 60 giây, cự ly trên 0,1 dặm, tốc độ 1-80 dặm/giờ).\\
+\midrule
+\code{IsValidForTip\allowbreak Ratio} & \code{BOOLEAN} & Cờ lọc & Cờ xác thực tính tỷ lệ tip (thanh toán thẻ tín dụng và cước fare\_amount lớn hơn 0).\\
+\midrule
+\code{IsNegativeTotal\allowbreak Amount} & \code{BOOLEAN} & Cờ lọc & Cờ đánh dấu dòng có TotalAmount nhỏ hơn 0 phục vụ phân loại và đối soát dòng tiền.\\
+\midrule
+\code{IsInStudyPeriod} & \code{BOOLEAN} & Cờ lọc & Cờ xác định thời điểm đón nằm trong giai đoạn nghiên cứu 2022-2023.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsubsection{Đặc tả cấu trúc các bảng Dimension}
+Mô hình gồm tám bảng Dimension, bao gồm các chiều được sử dụng theo nhiều vai trò, các chiều danh mục tham chiếu nguồn và các chiều phân loại hỗ trợ. Cấu trúc vật lý của từng bảng Dimension được đặc tả chi tiết trong các bảng từ Bảng~\ref{tab:dim_date} đến Bảng~\ref{tab:dim_distance_band}.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả cấu trúc bảng DimDate}\label{tab:dim_date}
+\begin{tabularx}{\textwidth}{P{4.1cm} P{2.8cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa nghiệp vụ}\\
+\midrule
+\code{DateKey} & \code{INT} (PK) & Khóa thông minh YYYYMMDD; -1 cho ngày không xác định.\\
+\midrule
+\code{FullDate} & \code{DATE} & Ngày lịch đầy đủ (2022-01-01 đến 2024-12-31); NULL ở -1.\\
+\midrule
+\code{DayOfWeekNumber} & \code{SMALLINT} & Thứ tự ngày trong tuần (thứ Hai=1 đến Chủ nhật=7).\\
+\midrule
+\code{DayOfWeekName} & \code{VARCHAR(9)} & Tên hiển thị thứ trong tuần từ Monday đến Sunday.\\
+\midrule
+\code{MonthNumber}, \code{Year} & \code{SMALLINT} & Tháng lịch (1-12) và năm lịch.\\
+\midrule
+\code{YearMonth} & \code{CHAR(7)} & Nhãn nhóm tháng dạng YYYY-MM.\\
+\midrule
+\code{DaysInMonth} & \code{SMALLINT} & Số ngày trong tháng (28-31) phục vụ chuẩn hóa so sánh.\\
+\midrule
+\code{IsInStudyPeriod} & \code{BOOLEAN} & TRUE cho các ngày thuộc 2022-2023; FALSE ngoài kỳ.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả cấu trúc bảng DimTime}\label{tab:dim_time}
+\begin{tabularx}{\textwidth}{P{4.1cm} P{2.8cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa nghiệp vụ}\\
+\midrule
+\code{TimeKey} & \code{SMALLINT} (PK) & Khóa thông minh phút trong ngày 0--1439 (\code{hour*60 + minute}); đại diện 1.440 phút liên tục trong ngày.\\
+\midrule
+\code{Hour24}, \code{Minute} & \code{SMALLINT} & Giờ trong ngày (0-23) và phút trong giờ (0-59).\\
+\midrule
+\code{HourLabel} & \code{VARCHAR(11)} & Nhãn hiển thị khung giờ (ví dụ 17:00-17:59).\\
+\midrule
+\code{DaypartCode} & \code{VARCHAR(8)} & Mã phân đoạn: NIGHT, MORN, MID, AFT, EVE.\\
+\midrule
+\code{DaypartName} & \code{VARCHAR(16)} & Tên phân đoạn hiển thị: Đêm, Sáng, Trưa, Chiều, Tối.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả cấu trúc bảng DimTaxiZone}\label{tab:dim_taxi_zone}
+\begin{tabularx}{\textwidth}{P{4.1cm} P{2.8cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa nghiệp vụ}\\
+\midrule
+\code{TaxiZoneKey} & \code{INT} (PK) & Khóa thay thế; -1 đại diện cho mã thiếu hoặc không hợp lệ.\\
+\midrule
+\code{LocationID} & \code{SMALLINT} & Khóa nghiệp vụ theo danh mục TLC (1-265); NULL ở -1.\\
+\midrule
+\code{Borough} & \code{VARCHAR(50)} & Tên quận nguyên văn từ danh mục tra cứu TLC.\\
+\midrule
+\code{Zone} & \code{VARCHAR(100)} & Tên khu vực theo lookup; ID 264 ghi N/A, ID 265 ghi Outside of NYC.\\
+\midrule
+\code{ServiceZone} & \code{VARCHAR(50)} & Vùng dịch vụ: Yellow Zone, Boro Zone, Airports, N/A.\\
+\midrule
+\code{HasGeometry} & \code{BOOLEAN} & TRUE cho mã 1-263 có đa giác; FALSE cho mã 264, 265 và -1.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả cấu trúc bảng DimVendor}\label{tab:dim_vendor}
+\begin{tabularx}{\textwidth}{P{4.1cm} P{2.8cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa nghiệp vụ}\\
+\midrule
+\code{VendorKey} & \code{INT} (PK) & Khóa thay thế; -1 cho mã thiếu hoặc không hợp lệ.\\
+\midrule
+\code{VendorID} & \code{SMALLINT} & Mã nhà cung cấp từ nguồn (1, 2, 5, 6); NULL ở -1.\\
+\midrule
+\code{VendorName} & \code{VARCHAR(100)} & Tên pháp nhân đầy đủ của nhà cung cấp TPEP.\\
+\midrule
+\code{VendorShortName} & \code{VARCHAR(50)} & Tên ngắn: CMT (mã 1), VeriFone (mã 2), Mã 5, Mã 6.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả cấu trúc bảng DimRateCode}\label{tab:dim_rate_code}
+\begin{tabularx}{\textwidth}{P{4.1cm} P{2.8cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa nghiệp vụ}\\
+\midrule
+\code{RateCodeKey} & \code{INT} (PK) & Khóa thay thế; -1 cho mã rỗng hoặc lỗi.\\
+\midrule
+\code{RatecodeID} & \code{SMALLINT} & Mã biểu giá nguồn (1-6, 99); NULL ở -1.\\
+\midrule
+\code{RateDescription} & \code{VARCHAR(100)} & Mô tả chuẩn TLC; mã 99 ghi Biểu giá đặc biệt linh hoạt.\\
+\midrule
+\code{RateCategory} & \code{VARCHAR(50)} & Nhóm: Tiêu chuẩn, Sân bay, Ngoại thành, Thỏa thuận, Đặc biệt.\\
+\midrule
+\code{IsFlatFare} & \code{BOOLEAN} & TRUE cho chuyến đi cước cố định sân bay JFK (mã 2).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả cấu trúc bảng DimPaymentType}\label{tab:dim_payment_type}
+\begin{tabularx}{\textwidth}{P{4.1cm} P{2.8cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa nghiệp vụ}\\
+\midrule
+\code{PaymentTypeKey} & \code{INT} (PK) & Khóa thay thế; -1 cho mã rỗng hoặc lỗi.\\
+\midrule
+\code{PaymentTypeID} & \code{SMALLINT} & Mã phương thức nguồn (0-6); NULL ở -1.\\
+\midrule
+\code{PaymentDescription} & \code{VARCHAR(100)} & Mô tả các mã 1-6; mã 0 ghi Chưa có trong từ điển 2022-2023.\\
+\midrule
+\code{PaymentGroup} & \code{VARCHAR(50)} & Nhóm: Điện tử, Tiền mặt, Không doanh thu, Ngoại lệ, Không xác định.\\
+\midrule
+\code{AllowsElectronicTip} & \code{BOOLEAN} & TRUE duy nhất cho mã 1 (Thẻ tín dụng); FALSE cho các mã khác.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả cấu trúc bảng DimPassengerGroup}\label{tab:dim_passenger_group}
+\begin{tabularx}{\textwidth}{P{4.1cm} P{2.8cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa nghiệp vụ}\\
+\midrule
+\code{PassengerGroupKey} & \code{SMALLINT} (PK) & Khóa phân nhóm thông minh: 1 (Một khách), 2 (Nhóm nhỏ 2--4), 3 (Nhóm lớn 5+), -1 (Không xác định).\\
+\midrule
+\code{GroupCode} & \code{VARCHAR(16)} & Mã nhóm chuẩn hóa: SOLO, SMALL, LARGE, UNKNOWN.\\
+\midrule
+\code{GroupName} & \code{VARCHAR(40)} & Tên nhóm: 1 passenger (1), 2-4 passengers (2--4), 5+ passengers (5+), Unknown/Zero (0 hoặc NULL).\\
+\midrule
+\code{IsReportedCount} & \code{BOOLEAN} & TRUE cho giá trị từ 1 trở lên; FALSE cho 0 và NULL.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đặc tả cấu trúc bảng DimDistanceBand}\label{tab:dim_distance_band}
+\begin{tabularx}{\textwidth}{P{4.1cm} P{2.8cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa nghiệp vụ}\\
+\midrule
+\code{DistanceBandKey} & \code{SMALLINT} (PK) & Khóa thay thế (1-5); -1 cho dải cự ly thiếu hoặc âm.\\
+\midrule
+\code{BandCode} & \code{VARCHAR(12)} & Mã dải: VSHORT, SHORT, MEDIUM, LONG, VLONG, UNKNOWN.\\
+\midrule
+\code{BandName} & \code{VARCHAR(32)} & Tên dải: Rất ngắn, Ngắn, Trung bình, Dài, Rất dài, Không xác định.\\
+\midrule
+\code{LowerBoundMiles} & \code{DECIMAL(12,2)} & Cận dưới dải cự ly (0, 1, 3, 5, 10 dặm).\\
+\midrule
+\code{UpperBoundMiles} & \code{DECIMAL(12,2)} & Cận trên dải cự ly (1, 3, 5, 10 dặm; NULL ở dải mở >10).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Đối chiếu yêu cầu với mô hình}
+\label{sec:coverage}
+
+\subsubsection{Phương pháp đối chiếu và phạm vi xác thực}
+Để đánh giá mức độ bao phủ của mô hình, 13 yêu cầu phân tích gồm tám yêu cầu cốt lõi (C1-C8) và năm yêu cầu mở rộng (E1-E5) được đối chiếu với lược đồ DDS vật lý. Nội dung đối chiếu gồm:
+\begin{itemize}
+  \item Xác định các số đo, thuộc tính và cờ lọc cần thiết trong bảng Fact.
+  \item Xác định các bảng Dimension, vai trò khóa ngoại và cấp độ phân cấp liên quan.
+  \item Ghi nhận công thức, quy tắc tổng hợp và điều kiện lọc theo định nghĩa chỉ số hiện có.
+  \item Đối chiếu các trường cần thiết với hồ sơ của 24 tệp Parquet giai đoạn 2022-2023, đồng thời nêu các giới hạn nguồn.
+\end{itemize}
+
+\subsubsection{Ma trận đối chiếu chi tiết các yêu cầu phân tích}
+Bảng~\ref{tab:coverage_detail} ánh xạ từng yêu cầu nghiệp vụ tới các thành phần vật lý của DDS. Phạm vi phân tích mặc định gồm các dòng có \code{FactYellowTaxiTrip.IsInStudyPeriod = TRUE}, tức các dòng có thời điểm đón trong giai đoạn 2022-2023.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{P{2.0cm} P{4.2cm} P{4.2cm} P{4.6cm}}
+\caption{Ma trận đối chiếu 13 yêu cầu phân tích với lược đồ DDS vật lý}\label{tab:coverage_detail}\\
+\toprule
+\textbf{Mã yêu cầu} & \textbf{Chỉ số và cột Fact} & \textbf{Dimension và phân cấp} & \textbf{Công thức và điều kiện lọc}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã yêu cầu} & \textbf{Chỉ số và cột Fact} & \textbf{Dimension và phân cấp} & \textbf{Công thức và điều kiện lọc}\\
+\midrule
+\endhead
+\textbf{C1}\newline Chuyến và hành khách theo ngày, tháng, năm 
+  & \code{TripRecordCount},\newline  \code{PassengerCount} 
+  & \code{DimDate} : Năm $\rightarrow$ Quý $\rightarrow$ Tháng $\rightarrow$ Ngày; có thể phân tách theo \code{DimTaxiZone} 
+  & Số chuyến đếm từ \code{TripRecordCount}. Số khách = \code{SUM(PassengerCount)} trên các dòng có giá trị khác NULL.\\
+\midrule
+\textbf{C2}\newline Doanh thu theo quận, nhà cung cấp, thời gian 
+  & \code{TotalAmount},\newline  \code{FareAmount},\newline  \code{TripRecordCount} 
+  & \code{DimTaxiZone} : Quận $\rightarrow$ Khu vực; \code{DimVendor}; \code{DimDate} và \code{DimTime} 
+  & Tổng doanh thu = \code{SUM(TotalAmount)}. Doanh thu cước = \code{SUM(FareAmount)}. Phân rã theo Vendor và mốc thời gian đón.\\
+\midrule
+\textbf{C3}\newline Phương thức thanh toán theo quận và tháng 
+  & \code{TripRecordCount} 
+  & \code{DimPaymentType}; \code{DimTaxiZone} (vùng đón); \code{DimDate}: Năm $\rightarrow$ Tháng, Quận $\rightarrow$ Khu vực 
+  & Tỷ trọng phương thức thanh toán = số chuyến từng loại chia tổng số chuyến cùng quận và tháng.\\
+\midrule
+\textbf{C4}\newline Phân bố đón và trả theo giờ, thứ, tháng 
+  & \code{TripRecordCount} 
+  & \code{DimDate} và \code{DimTime} theo hai vai trò đón và trả độc lập; phân đoạn ngày, giờ, thứ trong tuần, tháng 
+  & Hai truy vấn độc lập cho lượt đón và lượt trả, tổng hợp theo từng vai trò rồi đối sánh song song; không cộng gộp hai vai trò.\\
+\midrule
+\textbf{C5}\newline Chuyến đi theo nhóm khách, biểu giá, cự ly 
+  & \code{TripRecordCount},\newline  \code{PassengerCount},\newline  \code{TripDistanceMiles} 
+  & \code{DimPassengerGroup}; \code{DimRateCode}; \code{DimDistanceBand} 
+  & Phân nhóm khách (Một khách, Nhóm nhỏ 2-4, Nhóm lớn 5+, Không xác định). Cự ly trung bình = tổng dặm chia số chuyến.\\
+\midrule
+\textbf{C6}\newline Vận hành theo quận và khu vực 
+  & \code{TripRecordCount},\newline  \code{TotalAmount},\newline  \code{FareAmount},\newline  \code{TripDistanceMiles} 
+  & \code{DimTaxiZone} theo hai vai trò đón và trả riêng biệt; \code{DimDate} (vai trò đón): Quận $\rightarrow$ Khu vực $\rightarrow$ Mã vùng 
+  & Lưu lượng ròng = số lượt đón trừ số lượt trả trên cùng khu vực. Cước và cự ly trung bình tính riêng theo phạm vi từng vùng.\\
+\midrule
+\textbf{C7}\newline Top N tuyến đường phổ biến có xét hướng 
+  & \code{TripRecordCount},\newline  \code{TripDurationSeconds},\newline  \code{TotalAmount} 
+  & Cặp có thứ tự: (\code{PickupTaxiZoneKey}, \code{DropoffTaxiZoneKey}) tham chiếu \code{DimTaxiZone} 
+  & Nhóm theo cặp vùng đón và trả có thứ tự (A $\rightarrow$ B khác B $\rightarrow$ A). Xếp hạng theo số chuyến. Thời lượng lọc qua \code{IsValidDuration}.\\
+\midrule
+\textbf{C8}\newline Tổng doanh thu và các cấu phần cước phí 
+  & \code{TotalAmount},\newline  \code{FareAmount},\newline  \code{ExtraAmount},\newline  \code{MtaTaxAmount},\newline  \code{TipAmount},\newline  \code{TollsAmount},\newline  các khoản phụ phí 
+  & \code{DimDate} (vai trò đón): Năm $\rightarrow$ Quý $\rightarrow$ Tháng $\rightarrow$ Ngày 
+  & Tổng doanh thu = \code{SUM(TotalAmount)}. Phân tích chi tiết từng khoản cấu phần; không ép tổng cấu phần bằng \code{TotalAmount} (OD-02).\\
+\midrule
+\textbf{E1}\newline Tỷ lệ tip và tốc độ theo biểu giá 
+  & \code{TipAmount},\newline  \code{FareAmount},\newline  \code{TripDistanceMiles},\newline  \code{TripDurationSeconds},\newline  \code{IsValidForTipRatio},\newline  \code{IsValidForSpeed} 
+  & \code{DimRateCode};\newline  \code{DimPaymentType} 
+  & Tỷ lệ tip có trọng số = tổng tip chia tổng cước, lọc qua \code{IsValidForTipRatio}. Vận tốc trung bình = tổng dặm chia tổng giờ, lọc qua \code{IsValidForSpeed}.\\
+\midrule
+\textbf{E2}\newline So sánh tháng 5 và tháng 6, phân tích doanh thu 
+  & \code{TotalAmount},\newline  \code{TripRecordCount},\newline  \code{TripDistanceMiles},\newline  \code{TripDurationSeconds},\newline  các cấu phần tiền tệ 
+  & \code{DimDate}: Năm, Tháng; \code{DimTaxiZone}; \code{DimRateCode}; \code{DimVendor}; \code{DimTime} 
+  & Phân tích riêng từng năm 2022 và 2023. Chuẩn hóa doanh thu theo ngày (tháng 5 có 31 ngày, tháng 6 có 30 ngày). Phân tích biến động cước và cơ cấu chuyến.\\
+\midrule
+\textbf{E3}\newline Động lực doanh thu khi số chuyến ổn định 
+  & \code{TotalAmount},\newline  \code{TripRecordCount},\newline  các cấu phần C8,\newline  \code{TripDistanceMiles},\newline  \code{TripDurationSeconds} 
+  & \code{DimDate}: Năm $\rightarrow$ Quý $\rightarrow$ Tháng; \code{DimRateCode}; \code{DimTaxiZone} 
+  & Doanh thu bình quân mỗi chuyến = \code{SUM(TotalAmount)} chia số chuyến. Phân tích đóng góp từ cự ly, thời lượng, phụ phí và tỷ lệ cước cố định.\\
+\midrule
+\textbf{E4}\newline Tăng trưởng so với tháng trước và cùng kỳ năm trước 
+  & \code{TotalAmount},\newline  \code{TripRecordCount},\newline  các chỉ số đo cộng dồn 
+  & \code{DimDate}, \code{YearMonth}, Năm $\rightarrow$ Tháng 
+  & Tính tỷ lệ tăng trưởng tháng liền trước và cùng kỳ năm trước trên các chỉ số cộng dồn. Chuẩn hóa theo số ngày thực tế của từng tháng.\\
+\midrule
+\textbf{E5}\newline Phân bố không gian đón và trả theo quận, tháng, giờ 
+  & \code{TripRecordCount},\newline  \code{TotalAmount} 
+  & \code{DimTaxiZone}; \code{DimDate}; \code{DimTime}; liên kết dữ liệu hình học qua \code{LocationID} 
+  & Tổng hợp số lượt đón, số lượt trả và doanh thu theo quận, khu vực, tháng và khung giờ. Liên kết đa giác hiển thị bản đồ khi \code{HasGeometry = TRUE}.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsubsection{Kết luận đánh giá độ bao phủ}
+Theo ma trận, cả 13 yêu cầu đều có thể được ánh xạ tới các số đo, bảng Dimension và vai trò tương ứng trong lược đồ vật lý. Đối chiếu trên mẫu đã chọn chưa cho thấy yêu cầu nào thiếu trường nguồn cần thiết. Kết quả này phản ánh độ bao phủ ở mức cấu trúc; một số định nghĩa chỉ số và điều kiện lọc vẫn cần được chủ sở hữu thống nhất trước khi triển khai hoặc diễn giải kết quả.
+
+\subsection{Nhật ký quyết định thiết kế}
+\label{sec:open}
+Trong giai đoạn 1, các điểm chưa thống nhất giữa tài liệu của các thành viên được ghi thành mục mở (OD) kèm chủ sở hữu quyết định. Bảng~\ref{tab:decisions} tóm tắt kết quả chốt của 15 mục; các mã OD được tham chiếu ở những phần khác của báo cáo và trong ghi chú của lược đồ logic (Hình~\ref{fig:logical_star_schema}).
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{P{1.2cm} P{3.6cm} P{1.9cm} P{9.2cm}}
+\caption{Các quyết định thiết kế đã chốt}\label{tab:decisions}\\
+\toprule
+\textbf{Mã} & \textbf{Vấn đề} & \textbf{Chủ sở hữu} & \textbf{Kết quả chốt}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Vấn đề} & \textbf{Chủ sở hữu} & \textbf{Kết quả chốt}\\
+\midrule
+\endhead
+OD-01 & Định nghĩa đếm chuyến & Phúc & Dùng Trip Record Count và Operational Trip Count (loại \code{TotalAmount} âm); không áp dụng Net Trip Count. Đây là quy ước KPI, không khẳng định TLC gắn cờ bút toán đảo.\\
+\midrule
+OD-02 & Phân rã cấu phần doanh thu & Phúc & Không tạo \code{ExtraResidualAmount}; lưu riêng từng cấu phần cùng \code{TotalAmount}, không ép tổng cấu phần bằng tổng nguồn.\\
+\midrule
+OD-03 & \code{payment\_type = 0} & Dũng & Member chính thức \code{PaymentTypeKey = 0}, không gộp vào \code{-1}; giữ raw code (từ điển TLC 18/03/2025 gọi là Flex Fare).\\
+\midrule
+OD-04 & VendorID 5 và 6 & Dũng, Phúc & Hai member riêng; VendorID 2 dùng nhãn ``VeriFone Inc. (VeriFone / Curb / VTS)''.\\
+\midrule
+OD-05 & \code{RatecodeID = 99} & Dũng & Member riêng, nhãn Special/Flexible Rate; \code{-1} chỉ dành cho NULL hoặc mã không ánh xạ.\\
+\midrule
+OD-06 & Nhãn ID 264/265 và member \code{-1} & Dũng & Giữ nguyên nhãn lookup của 264/265, \code{HasGeometry = FALSE}; member \code{-1} có nhãn riêng, không trùng ID 264.\\
+\midrule
+OD-07 & Ngưỡng lọc thời lượng/vận tốc & Phúc, Dũng & Theo M9: thời lượng $\geq$ 60 giây, cự ly $>$ 0,1 dặm, vận tốc 1--80 mph.\\
+\midrule
+OD-08 & Ranh giới Daypart & Phúc & NIGHT 00--05, MORN 06--10, MID 11--13, AFT 14--17, EVE 18--23.\\
+\midrule
+OD-09 & Cự ly bất thường ($>$ 100 dặm) & Phúc & Giữ dải $>$ 10 dặm là dải mở, không thêm dải riêng; phân tích độ nhạy lọc từ cự ly gốc.\\
+\midrule
+OD-10 & Pickup ngoài 2022--2023 & Dũng, Trực & Giữ 623 dòng trong DDS, đánh dấu bằng \code{IsInStudyPeriod}.\\
+\midrule
+OD-11 & NULL của congestion surcharge / airport fee & Dũng & NULL nghĩa là không ghi nhận; Fact giữ NULL, không đổi thành 0.\\
+\midrule
+OD-12 & Khối thiếu metadata (3,43\%) & Phúc, Trực & Mã 0 và nhóm Unknown là member riêng, vẫn hiển thị trong C3, C5, E1.\\
+\midrule
+OD-13 & Lưu \code{SourceRowNumber} & Trực & Lưu dạng số nguyên để giữ định danh \code{(SourceFileMonth, SourceRowNumber)}.\\
+\midrule
+OD-14 & Quy ước đặt tên & Trực, Phúc & Tài liệu thiết kế dùng PascalCase; mã nguồn triển khai dbt/PostgreSQL dùng snake\_case tương ứng.\\
+\midrule
+OD-15 & Sơ đồ mức khái niệm & Dũng & Sơ đồ khái niệm do Lộc và Dũng thiết kế, được duyệt làm đầu vào cho mô hình logic.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Cài đặt hệ thống ETL và kho dữ liệu}
+\label{sec:part_etl}
+
+\subsection{Kiến trúc hệ thống ETL và luồng dữ liệu}
+\label{sec:etl_architecture}
+
+Từ đặc tả mô hình đa chiều ở các mục trước, hệ thống xử lý và nạp dữ liệu được tổ chức theo kiến trúc phân tầng từ tệp nguồn tới kho dữ liệu trên PostgreSQL~17. Thiết kế tách riêng vùng đệm chứa bản ghi thô, lớp làm sạch logic và lược đồ sao đích nhằm cô lập các khác biệt định dạng ở nguồn, hỗ trợ đối soát số dòng ở từng công đoạn và cho phép nạp lại từng phân đoạn tháng khi phát sinh sự cố.
+
+Luồng dữ liệu gồm bốn lớp xử lý nối tiếp kết hợp với một schema kiểm soát vận hành. Ở đầu vào, 24 tệp Parquet giai đoạn 2022-2023 cùng tệp danh mục \path{taxi+_zone_lookup.csv} được đọc và nạp nguyên trạng vào schema \code{stage} thông qua \textbf{Mage AI} và bộ thư viện Python (\code{pyarrow}, \code{psycopg2}). Tiến trình trích xuất ghi nhận mốc xử lý và lịch sử từng mẻ chạy vào schema \code{control} theo cơ chế watermark. Từ dữ liệu nền tại \code{stage}, \textbf{dbt Core} đảm nhận hai lớp chuyển đổi tiếp theo trên PostgreSQL: lớp \code{clean\_view} chuẩn hóa khóa thời gian, phân nhóm nghiệp vụ và gán cờ chất lượng; lớp mart (\code{dds}) dựng tám bảng Dimension cùng bảng Fact nạp tăng dần. Toàn bộ cơ sở dữ liệu, công cụ điều phối và giao diện quản trị được đóng gói trong \textbf{Docker Compose} để đồng nhất môi trường chạy giữa các máy phát triển.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Phân tầng kiến trúc dữ liệu và công cụ triển khai}\label{tab:etl_layers}
+\begin{tabularx}{\textwidth}{P{2.7cm} P{3.7cm} P{3.1cm} Y}
+\toprule
+\textbf{Tầng / Thành phần} & \textbf{Đối tượng lưu trữ} & \textbf{Công nghệ chính} & \textbf{Vai trò trong luồng xử lý}\\
+\midrule
+Nguồn dữ liệu & 24 tệp Parquet (2022-2023), 1 tệp CSV vùng & Hệ thống tệp cục bộ, \code{pyarrow} & Cung cấp 77.966.324 bản ghi chuyến đi thô và 265 mã \code{LocationID}.\\
+\midrule
+Kiểm soát & \code{etl\_watermark}, \code{etl\_batch\_log} & PostgreSQL~17, Python & Lưu mốc trích xuất \code{lset}/\code{cet}, nhật ký từng mẻ và thông báo lỗi.\\
+\midrule
+Vùng đệm (\code{stage}) & \code{raw\_yellow\_\allowbreak tripdata}, \code{raw\_taxi\_zones} & Mage AI, PostgreSQL~17, \code{COPY} & Lưu dữ liệu thô kèm 2 cột truy vết (\code{source\_file\_month}, \code{source\_row\_number}).\\
+\midrule
+Làm sạch (\code{clean\_view}) & \code{stg\_yellow\_\allowbreak trips\_cleaned}, \code{stg\_taxi\_\allowbreak zones\_cleaned} & dbt Core (Views) & Chuẩn hóa khóa ngày/giờ, cờ \code{is\_in\_study\_period}, thời lượng, vận tốc, nhóm khách/cự ly và mã \code{-1}.\\
+\midrule
+Kho đa chiều (\code{dds}) & 8 bảng Dimension, \code{fact\_yellow\_\allowbreak taxi\_trip} & dbt Core (Tables / Incremental) & Ánh xạ 11 khóa ngoại từ Surrogate Key, nạp tăng dần theo tháng và đánh chỉ mục truy vấn.\\
+\midrule
+Kiểm thử & Schema tests, 4 custom tests, 13 truy vấn SQL & dbt Test, PostgreSQL~17 & Đối soát số dòng Source--Staging--DDS, cân đối doanh thu và xác thực truy vấn C1--C8, E1--E5.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+
+\subsection{Thiết lập hạ tầng và nạp dữ liệu vào tầng Staging}
+\label{sec:etl_staging}
+
+\subsubsection{Hạ tầng triển khai và cấu hình kết nối}
+Cụm dịch vụ phục vụ phát triển và chạy ETL được khai báo trong \path{compose.yaml}, cho phép dựng đồng thời cơ sở dữ liệu, môi trường điều phối và giao diện quản trị qua lệnh \code{docker compose up -d}. Image thực thi của Mage AI được xây dựng từ \path{Dockerfile} trên nền \code{mageai/mageai:latest}, cài bổ sung \code{dbt-postgres}, \code{psycopg2-binary}, \code{pyarrow} và \code{fastparquet} để đọc tệp Parquet và làm việc trực tiếp với PostgreSQL. Thông tin xác thực được tách sang tệp \path{.env}, sau đó nạp vào Mage AI thông qua hàm \code{env\_var} trong \path{lab_project/io_config.yaml}.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Cấu hình các dịch vụ trong Docker Compose}\label{tab:compose_services}
+\begin{tabularx}{\textwidth}{P{2.0cm} P{4.0cm} P{2.3cm} Y}
+\toprule
+\textbf{Dịch vụ} & \textbf{Image / Build} & \textbf{Cổng ánh xạ} & \textbf{Vai trò và ghi chú cấu hình}\\
+\midrule
+\code{postgres} & \code{postgres:17} (\code{lab-postgres}) & \code{5433:5432} & Lưu trữ CSDL \code{warehouse}; gắn volume \code{pgdata} và chạy kịch bản khởi tạo trong \path{postgres/init}.\\
+\midrule
+\code{mage} & Build từ \path{Dockerfile} (\code{lab-mage}) & \code{6789:6789} & Chạy Mage AI với \code{USER\_CODE\_PATH=/home/src/lab\_project}; chờ \code{postgres} đạt \code{service\_healthy}.\\
+\midrule
+\code{pgadmin} & \code{dpage/pgadmin4:latest} (\code{lab-pgadmin}) & \code{5050:80} & Giao diện kiểm tra bảng và truy vấn SQL ở chế độ \code{SERVER\_MODE=False}.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+
+\subsubsection{Thiết kế lược đồ Control và Staging}
+Khởi tạo ba schema \code{control}, \code{stage} và \code{dds} ngay lần đầu container cơ sở dữ liệu khởi chạy. Trong đó, schema \code{control} quản lý trạng thái nạp và nhật ký vận hành qua hai bảng:
+\begin{itemize}
+  \item \code{control.etl\_watermark}: lưu khóa chính \code{pipeline\_name}, hai mốc \code{lset} và \code{cet}, trạng thái gần nhất \code{last\_status} và thời điểm cập nhật \code{updated\_at}. Dòng khởi tạo cho \code{yellow\_taxi\_ingestion} đặt hai mốc thời gian về \code{1900-01-01 00:00:00} ở trạng thái \code{INIT}.
+  \item \code{control.etl\_batch\_log}: lưu lịch sử từng mẻ chạy với khóa tự tăng \code{batch\_id}, tên tệp nguồn, \code{source\_file\_month}, chế độ nạp \code{load\_type} (\code{FULL} hoặc \code{INCREMENTAL}), số dòng đọc (\code{rows\_read}), số dòng ghi (\code{rows\_inserted}), trạng thái (\code{RUNNING}, \code{SUCCESS}, \code{FAILED}), thông báo lỗi cùng mốc thời gian bắt đầu và kết thúc.
+\end{itemize}
+
+Schema \code{stage} đóng vai trò vùng đệm nguyên trạng, gồm bảng danh mục \code{stage.\allowbreak raw\_taxi\_zones} (bốn cột \code{location\_id}, \code{borough}, \code{zone}, \code{service\_zone}) và bảng chuyến đi \code{stage.\allowbreak raw\_yellow\_\allowbreak tripdata}. Bảng chuyến đi giữ nguyên 19 trường nguồn theo các kiểu dữ liệu rộng để bảo toàn cả những giá trị thiếu hoặc ngoại lệ trước bước chuẩn hóa ở tầng sau, đồng thời bổ sung hai cột truy vết là \code{source\_file\_month} và \code{source\_row\_number}. Hai cột truy vết hợp thành khóa chính của bảng và đi kèm chỉ mục \code{idx\_stg\_trip\_month} trên \code{source\_file\_month} phục vụ thao tác xóa hoặc nạp lại theo từng tháng.
+
+\subsubsection{Quy trình nạp Full Load và Incremental Load trên Mage AI}
+Trong phân hệ nạp dữ liệu vào tầng Staging trên Mage AI, hai chế độ \emph{Full Load} và \emph{Incremental Load} dùng chung sáu block xử lý từ khâu xác định cửa sổ trích xuất đến ghi bảng đệm \code{stage}. Hành vi của các block này rẽ nhánh theo biến runtime \code{load\_mode} (mặc định \code{incremental}) và tùy chọn \code{batch\_month} như trình bày tại Bảng~\ref{tab:mage_blocks}.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Các block nạp và ghi dữ liệu tầng Staging trên Mage AI}\label{tab:mage_blocks}
+\begin{tabularx}{\textwidth}{P{3.6cm} P{2.3cm} Y}
+\toprule
+\textbf{Tên block} & \textbf{Loại block} & \textbf{Xử lý và phân nhánh theo chế độ nạp}\\
+\midrule
+\code{get\_extraction\_\allowbreak window} & Data loader & Truy vấn \code{lset} từ \code{control.etl\_watermark}. Ở chế độ \code{full}, mở cửa sổ 24 tháng (\code{1900-01-01} đến \code{2023-12-01}); ở chế độ \code{incremental}, chọn tháng đầu tiên chưa nạp có mốc lớn hơn \code{lset} (hoặc tháng truyền qua \code{batch\_month}).\\
+\midrule
+\code{load\_source\_files} & Data loader & Đọc tệp Parquet bằng \code{pyarrow}; gán cột \code{source\_file\_month} và đánh số thứ tự \code{source\_row\_number} từ 1 trong từng tệp.\\
+\midrule
+\code{filter\_incremental} & Transformer & Ghép luồng cấu hình cửa sổ với dữ liệu nguồn; giữ toàn bộ bản ghi ở chế độ \code{full} hoặc lọc đúng tập \code{target\_months} khi chạy \code{incremental}.\\
+\midrule
+\code{standardize\_and\_\allowbreak validate} & Transformer & Chuyển tên cột về chữ thường trước khi ánh xạ qua \code{COLUMN\_MAPPING} (đồng nhất \code{Airport\_fee} từ 02/2023 về \code{airport\_fee}, chuyển \code{VendorID}, \code{RatecodeID}, \code{PULocationID}, \code{DOLocationID} về snake\_case), điền \code{None} nếu thiếu cột và sắp xếp đủ 21 cột đích.\\
+\midrule
+\code{load\_stage} & Data exporter & Đẩy dữ liệu qua \code{StringIO} (phân tách tab, \code{header=False}, mã hóa NULL bằng \code{\textbackslash N}) kết hợp \code{COPY ... FROM STDIN}. Chế độ \code{full} thực hiện \code{TRUNCATE TABLE}; chế độ \code{incremental} thực hiện \code{DELETE} theo \code{source\_file\_month} trước khi chèn.\\
+\midrule
+\code{commit\_watermark} & Custom & Chỉ chạy sau khi \code{load\_stage} hoàn tất; cập nhật \code{lset} và \code{cet} trong \code{control.etl\_watermark} và chèn bản ghi vào \code{control.etl\_batch\_log}.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Việc sử dụng lệnh \code{COPY} từ bộ đệm văn bản giúp nạp mỗi tháng (khoảng 2,4-3,7 triệu dòng) xuống PostgreSQL nhanh hơn đáng kể so với câu lệnh \code{INSERT} theo lô, đồng thời thao tác xóa trước theo \code{source\_file\_month} đảm bảo tính bất biến khi cần chạy lại một tháng đã nạp.
+
+
+\subsection{Làm sạch và chuẩn hóa dữ liệu}
+\label{sec:etl_clean_view}
+
+Tầng \code{clean\_view} nằm giữa vùng đệm \code{stage} và kho \code{dds}. Tầng này chuyển dữ liệu thô thành dạng sẵn sàng ánh xạ vào lược đồ sao: chuẩn hóa khóa thời gian, phân nhóm nghiệp vụ, đưa mã thiếu về member mặc định và gắn cờ chất lượng, đồng thời giữ nguyên giá trị nguồn để đối soát. Tầng gồm hai model dbt là \path{stg_taxi_zones_cleaned} và \path{stg_yellow_trips_cleaned} trong thư mục \path{dbt/models/staging}, khai báo nguồn tại \path{sources.yml} và materialize thành view (\code{+materialized: view}, \code{+schema: clean\_view}). Macro \path{generate_schema_name} được ghi đè để dbt tạo đúng schema \code{clean\_view} thay cho tên mặc định dạng \path{<target_schema>_clean_view}. Trên Mage AI, block custom \path{run_dbt_transforms} chạy sau \path{commit_watermark} và gọi lần lượt \code{dbt run}, \code{dbt test}; vì vậy \code{clean\_view} và \code{dds} được làm mới sau mỗi mẻ nạp Staging thành công.
+
+\subsubsection{Nguyên tắc làm sạch}
+\begin{itemize}
+  \item \textbf{Không loại bỏ dòng:} view cuốc xe có đúng một dòng cho mỗi dòng của \path{stage.raw_yellow_tripdata}, định danh bởi cặp \code{(source\_file\_month, source\_row\_number)}. Dị thường như tiền âm, cự ly 0, thời lượng âm hay ngày ngoài kỳ được gắn cờ thay vì xóa, nhờ đó số dòng giữa Source, Stage, \code{clean\_view} và Fact luôn đối soát được.
+  \item \textbf{Giữ giá trị gốc:} timestamp, cự ly, số khách và chín khoản tiền được giữ nguyên, kể cả giá trị âm và ngoại lai; NULL được giữ khác 0. Với các trường mã, view lưu thêm cột \path{*_source} chứa mã gốc bên cạnh mã đã chuẩn hóa.
+  \item \textbf{Khóa danh mục luôn NOT NULL:} NULL hoặc mã ngoài miền hợp lệ được đưa về \code{-1}, để mọi dòng đều nối được sang Dimension và không bị mất ở phép join.
+  \item \textbf{Tham số hóa ngưỡng:} mốc thời gian và ngưỡng vận tốc được khai báo trong \code{vars} của \path{dbt_project.yml} (Bảng~\ref{tab:clean_vars}), có thể thay đổi mà không phải sửa SQL.
+\end{itemize}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Tham số dùng chung của tầng \code{clean\_view}}\label{tab:clean_vars}
+\begin{tabularx}{\textwidth}{P{4.4cm} P{3.6cm} Y}
+\toprule
+\textbf{Biến (\code{vars})} & \textbf{Giá trị} & \textbf{Ý nghĩa}\\
+\midrule
+\path{study_start}, \path{study_end} & \path{2022-01-01}, \path{2024-01-01} & Kỳ nghiên cứu nửa mở \([\text{start}, \text{end})\) dùng cho \path{is_in_study_period}.\\
+\midrule
+\path{date_dim_start}, \path{date_dim_end} & \path{2022-01-01}, \path{2024-12-31} & Miền của \path{dim_date}; ngày ngoài miền nhận khóa ngày \code{-1}.\\
+\midrule
+\path{max_speed_mph} & 120 & Ngưỡng kiểm soát kỹ thuật; \path{speed_mph} vượt ngưỡng được đặt NULL.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Chuẩn hóa danh mục Taxi Zone}
+Model \path{stg_taxi_zones_cleaned} đọc \path{stage.raw_taxi_zones} và thực hiện bốn bước:
+\begin{enumerate}
+  \item Chuẩn hóa tên quận về sáu giá trị Manhattan, Queens, Brooklyn, Bronx, Staten Island và EWR, kể cả khi nguồn viết thường, thừa khoảng trắng hoặc ghi ``The Bronx''.
+  \item Khôi phục nhãn \code{N/A}: khi đọc tệp CSV, pandas hiểu chuỗi ``N/A'' là giá trị thiếu nên Staging lưu NULL. Model trả lại nhãn gốc để ID 264 = (Unknown, N/A, N/A) và ID 265 = (N/A, Outside of NYC, N/A), đúng với lookup (OD-06).
+  \item Gán \path{has_geometry} = TRUE cho ID 1--263; ID 264 và 265 là mã hợp lệ nhưng không có polygon.
+  \item Bổ sung member \code{-1} (Unknown, Unknown Zone, N/A) với \path{is_unknown_member} = TRUE, tách biệt với ID 264.
+\end{enumerate}
+Kết quả gồm 266 dòng (265 mã TLC và member \code{-1}). View này cũng là danh sách mã hợp lệ để model cuốc xe kiểm tra \code{PULocationID} và \code{DOLocationID}.
+
+\subsubsection{Chuẩn hóa bản ghi cuốc xe}
+Model \path{stg_yellow_trips_cleaned} gồm bốn CTE nối tiếp. CTE \code{source} đọc \path{stage.raw_yellow_tripdata}; \path{valid_zones} lấy các \path{location_id} hợp lệ từ \path{stg_taxi_zones_cleaned} (bỏ member \code{-1}); \code{base} đổi tên timestamp, tính \path{duration_seconds} bằng \code{extract(epoch from dropoff - pickup)}, ép kiểu các mã nguồn và \code{LEFT JOIN} hai lần với \path{valid_zones} cho vùng đón và vùng trả; \code{final} áp dụng sáu nhóm quy tắc B1--B6 tóm tắt trong Bảng~\ref{tab:clean_rules}.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{P{2.2cm} P{4.4cm} P{9.6cm}}
+\caption{Quy tắc làm sạch và dẫn xuất trong \code{stg\_yellow\_trips\_cleaned}}\label{tab:clean_rules}\\
+\toprule
+\textbf{Nhóm} & \textbf{Cột đầu ra} & \textbf{Quy tắc}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Nhóm} & \textbf{Cột đầu ra} & \textbf{Quy tắc}\\
+\midrule
+\endhead
+B1. Khóa ngày, giờ & \path{pickup_date_key}, \path{dropoff_date_key}, \path{pickup_time_key}, \path{dropoff_time_key} & Khóa ngày dạng số nguyên \path{YYYYMMDD}; timestamp NULL hoặc ngày ngoài \([\text{date\_dim\_start}, \text{date\_dim\_end}]\) nhận \code{-1}. Khóa giờ là số phút trong ngày \code{hour*60 + minute}, miền 0--1439; NULL nhận \code{-1}.\\
+\midrule
+B2. Kỳ nghiên cứu & \path{is_in_study_period} & TRUE khi pickup thuộc \([2022\text{-}01\text{-}01, 2024\text{-}01\text{-}01)\); pickup NULL nhận FALSE.\\
+\midrule
+B3. Thời lượng, vận tốc & \path{duration_minutes}, \path{speed_mph}, \path{is_valid_duration}, \path{is_valid_for_speed} & \path{duration_minutes} có dấu, làm tròn hai chữ số, giữ cả giá trị âm và 0. \path{speed_mph} = cự ly / số giờ, đặt NULL khi thời lượng \(\leq 0\), cự ly NULL hoặc âm, hoặc vận tốc vượt 120 mph. \path{is_valid_duration}: \(0 < d \leq 86.400\) giây (M7). \path{is_valid_for_speed}: thời lượng \(\geq 60\) giây, cự ly \(> 0{,}1\) dặm, vận tốc 1--80 mph (M9, OD-07).\\
+\midrule
+B4. Nhóm khách, dải cự ly & \path{passenger_group_name}, \path{distance_range_name} & Phân nhóm theo Bảng~\ref{tab:clean_groups}; \path{passenger_count} và \path{trip_distance} gốc vẫn được giữ.\\
+\midrule
+B5. Mã danh mục & \path{vendor_id}, \path{rate_code_id}, \path{payment_type}, \path{pu_location_id}, \path{do_location_id}, \path{store_and_fwd_flag} & Mã ngoài miền hợp lệ hoặc NULL nhận \code{-1} (Bảng~\ref{tab:clean_codes}); trong đó \path{vendor_id} bảo toàn các mã \{1, 2, 5, 6\} và \path{payment_type} bảo toàn \{0, \ldots, 6\} theo đúng OD-03 và OD-04. Cờ store-and-forward được \code{trim}/\code{upper}, chỉ giữ Y hoặc N, giá trị khác thành NULL.\\
+\midrule
+B6. Tiền và cờ & 9 cột tiền, \path{is_negative_charge}, \path{is_valid_for_tip_ratio} & Ép kiểu \path{NUMERIC(18,4)}, giữ nguyên giá trị âm; \path{congestion_surcharge} và \path{airport_fee} NULL vẫn là NULL (OD-11). \path{is_negative_charge} = \code{total\_amount < 0 OR fare\_amount < 0}. \path{is_valid_for_tip_ratio} = \code{payment\_type\_source = 1 AND fare\_amount > 0}.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+Đoạn mã dưới đây minh họa quy tắc B1 cho thời điểm đón; thời điểm trả dùng biểu thức tương tự:
+
+{\footnotesize
+\begin{verbatim}
+case
+    when pickup_datetime is null
+      or cast(pickup_datetime as date) < date '{{ date_dim_start }}'
+      or cast(pickup_datetime as date) > date '{{ date_dim_end }}'
+    then -1
+    else cast(to_char(pickup_datetime, 'YYYYMMDD') as integer)
+end as pickup_date_key,
+coalesce(cast(extract(hour from pickup_datetime) * 60
+              + extract(minute from pickup_datetime) as integer), -1)
+    as pickup_time_key
+\end{verbatim}
+}
+
+Quy ước khóa thời gian ở giai đoạn 2 khác đặc tả vật lý giai đoạn 1 (Mục~\ref{sec:physical}) ở hai điểm: khóa giờ dùng số phút trong ngày 0--1439 thay cho dạng HHMM 0--2359, và miền ngày bắt đầu từ 2022-01-01 thay cho 2021-01-01. \path{dim_time} và \path{dim_date} trong schema \code{dds} được dựng theo cùng quy ước nên khóa vẫn khớp hoàn toàn. Hệ quả là 24 dòng có pickup trong năm 2021 nhận \path{pickup_date_key} = \code{-1}; timestamp gốc của các dòng này vẫn được giữ.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Phân nhóm khách và dải cự ly tại \code{clean\_view}}\label{tab:clean_groups}
+\begin{tabularx}{\textwidth}{P{3.4cm} Y P{1.6cm} P{3.4cm} P{2.4cm} P{1.6cm}}
+\toprule
+\multicolumn{3}{c}{\textbf{Nhóm khách}} & \multicolumn{3}{c}{\textbf{Dải cự ly (dặm)}}\\
+\cmidrule(lr){1-3}\cmidrule(lr){4-6}
+\textbf{Tên nhóm} & \textbf{Điều kiện} & \textbf{Khóa DDS} & \textbf{Tên dải} & \textbf{Điều kiện} & \textbf{Khóa DDS}\\
+\midrule
+\code{1 passenger} & = 1 & 1 & \code{0-1 mile} & \(0 \leq d \leq 1\) & 1\\
+\code{2-4 passengers} & 2--4 & 2 & \code{1-3 miles} & \(1 < d \leq 3\) & 2\\
+\code{5+ passengers} & \(\geq 5\) & 3 & \code{3-5 miles} & \(3 < d \leq 5\) & 3\\
+\code{Unknown/Zero} & NULL hoặc \(\leq 0\) & \code{-1} & \code{5-10 miles} & \(5 < d \leq 10\) & 4\\
+ & & & \code{>10 miles} & \(d > 10\) & 5\\
+ & & & \code{Invalid/Unknown} & NULL hoặc \(d < 0\) & \code{-1}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Miền mã hợp lệ và quy tắc đưa về \code{-1}}\label{tab:clean_codes}
+\begin{tabularx}{\textwidth}{P{3.6cm} P{3.4cm} P{3.6cm} Y}
+\toprule
+\textbf{Cột chuẩn hóa} & \textbf{Miền hợp lệ} & \textbf{Nhận \code{-1}} & \textbf{Cột mã gốc}\\
+\midrule
+\path{vendor_id} & 1, 2, 5, 6 & NULL, mã khác ngoài miền & \path{vendor_id_source}\\
+\midrule
+\path{rate_code_id} & 1--6, 99 & NULL, mã khác & \path{rate_code_id_source}\\
+\midrule
+\path{payment_type} & 0--6 & NULL, mã khác ngoài miền & \path{payment_type_source}\\
+\midrule
+\path{pu_location_id}, \path{do_location_id} & 1--265 (có trong danh mục zone) & NULL, mã không có trong danh mục & \path{pu_location_id_source}, \path{do_location_id_source}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Kiểm thử tầng clean\_view}
+Bộ kiểm thử của tầng gồm 41 test. Phần generic khai báo trong \path{sources.yml} và \path{schema.yml} gồm \code{not\_null}, \code{unique} cho khóa nguồn và khóa vùng; \code{accepted\_values} cho tên quận, nhóm khách, dải cự ly, các mã chuẩn hóa và cờ kỳ nghiên cứu; \code{relationships} từ \path{pu_location_id}, \path{do_location_id} tới \path{stg_taxi_zones_cleaned}. Ba singular test trong \path{dbt/tests/staging} kiểm tra các điều kiện mà test generic không biểu diễn được (Bảng~\ref{tab:clean_tests}).
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Singular test của tầng \code{clean\_view}}\label{tab:clean_tests}
+\begin{tabularx}{\textwidth}{P{5.6cm} Y}
+\toprule
+\textbf{Test} & \textbf{Điều kiện phát hiện lỗi}\\
+\midrule
+\path{assert_stg_trips_row_count_matches_stage} & So số dòng theo từng \path{source_file_month} giữa Stage và \code{clean\_view} bằng \code{FULL OUTER JOIN}; tháng thiếu, thừa hoặc lệch số dòng đều bị báo lỗi.\\
+\midrule
+\path{assert_stg_trips_unique_source_row} & Cặp \code{(source\_file\_month, source\_row\_number)} xuất hiện nhiều hơn một lần.\\
+\midrule
+\path{assert_stg_trips_derived_logic} & Sáu quy tắc dẫn xuất: \path{speed_mph} khác NULL khi thời lượng \(\leq 0\); \path{speed_mph} âm hoặc vượt 120; khóa giờ ngoài 0--1439; khóa ngày khác \code{to\_char(pickup, 'YYYYMMDD')}; cờ kỳ nghiên cứu và cờ tiền âm không khớp quy tắc.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lần chạy thử ngày 17/11/2026 trên mẫu hai tháng 2022-01 và 2023-02 (5.377.886 dòng) cho kết quả \code{dbt run --select staging} tạo thành công 2/2 view và \code{dbt test --select staging} đạt 41/41. Bảng~\ref{tab:clean_result} thống kê số dòng được đưa về \code{-1} hoặc gắn cờ trong lần chạy này.
+
+{\footnotesize
+\begin{verbatim}
+$ dbt run --select staging --profiles-dir .
+1 of 2 OK created sql view model clean_view.stg_taxi_zones_cleaned ... [CREATE VIEW]
+2 of 2 OK created sql view model clean_view.stg_yellow_trips_cleaned . [CREATE VIEW]
+Done. PASS=2 WARN=0 ERROR=0 SKIP=0 TOTAL=2
+
+$ dbt test --select staging --profiles-dir .
+Finished running 41 data tests in 0 hours 0 minutes and 16.40 seconds (16.40s).
+Done. PASS=41 WARN=0 ERROR=0 SKIP=0 TOTAL=41
+\end{verbatim}
+}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Kết quả chạy thử tầng \code{clean\_view} trên mẫu hai tháng}\label{tab:clean_result}
+\begin{tabular}{l r r r r r r r}
+\toprule
+\textbf{Tháng} & \textbf{Số dòng} & \textbf{Vendor \code{-1}} & \textbf{Payment \code{-1}} & \textbf{Rate \code{-1}} & \textbf{PU \code{-1}} & \textbf{Ngoài kỳ} & \textbf{Tiền âm}\\
+\midrule
+2022-01 & 2.463.931 & 5.599 & 71.503 & 71.503 & 0 & 38 & 12.937\\
+2023-02 & 2.913.955 & 1.201 & 76.817 & 76.817 & 0 & 5 & 24.905\\
+\midrule
+Tổng & 5.377.886 & 6.800 & 148.320 & 148.320 & 0 & 43 & 37.842\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả chạy mẫu hai tháng hoàn toàn phù hợp với profile khảo sát ở giai đoạn 1: không có LocationID nào nằm ngoài dải 1--265; các dòng có điểm đón ngoài kỳ nghiên cứu (năm 2008--2009) được nhận diện chính xác với \path{is_in_study_period} = FALSE và \path{pickup_date_key} = \code{-1}.
+
+Sau bước nghiệm thu chạy thử trên tập mẫu hai tháng, toàn bộ 24 tệp Parquet giai đoạn 2022--2023 đã được thực thi nạp tăng dần hoàn tất qua pipeline. Kết quả kiểm thử đối soát tự động (\path{assert_stg_trips_row_count_matches_stage}) trên toàn bộ 24 tháng xác nhận: tổng số dòng tại \path{stage.raw_yellow_tripdata} (\(77.966.324\) dòng) và \path{clean_view.stg_yellow_trips_cleaned} (\(77.966.324\) dòng) đạt tỷ lệ khớp chính xác \(100\%\), không có bất kỳ tháng nào bị lệch hay thất thoát bản ghi (Zero Data Loss).
+
+\subsubsection{Bàn giao cho tầng DDS và kết quả đồng bộ thiết kế}
+Model Fact đọc trực tiếp dữ liệu đã chuẩn hóa từ \path{stg_yellow_trips_cleaned}: các trường \path{pu_location_id} và \path{do_location_id} trở thành \path{pickup_zone_key}, \path{dropoff_zone_key}; các mã \path{vendor_id}, \path{rate_code_id}, \path{payment_type} trở thành khóa ngoại tương ứng; hai phân loại nhóm được nối với \path{dim_passenger_group} và \path{dim_distance_range} để lấy khóa Surrogate Key. Các khóa ngày và giờ dạng số nguyên được chuyển tiếp nguyên vẹn.
+
+Nhằm đảm bảo sự thống nhất tuyệt đối giữa hồ sơ thiết kế (Giai đoạn 1) và mô hình triển khai thực tế trên PostgreSQL (Giai đoạn 2), nhóm đã rà soát và đồng bộ năm điểm cốt lõi:
+\begin{itemize}
+  \item \textbf{Bảo toàn mã nghiệp vụ hiếm (OD-03, OD-04, OD-12):} Miền hợp lệ trong quy tắc làm sạch B5 đã được mở rộng để tiếp nhận đầy đủ \code{VendorID} $\in \{1, 2, 5, 6\}$ và \code{payment\_type} $\in \{0, 1, 2, 3, 4, 5, 6\}$. Nhờ đó, hơn 2,67 triệu bản ghi mang mã 0 và 68 nghìn bản ghi mang mã 5, 6 được ánh xạ trực tiếp tới các member nghiệp vụ độc lập trong \path{dim_payment_type} và \path{dim_vendor}, không bị dồn về member \code{-1}.
+  \item \textbf{Phân định rõ cờ tiền âm và bộ đếm chuyến (OD-01):} Cờ \path{is_negative_charge} tại tầng Fact giữ vai trò nhận diện tổng thể các giao dịch phát sinh cước hoặc tổng tiền âm (phục vụ đối soát kế toán và phát hiện bút toán đảo). Khi tính toán chỉ số nghiệp vụ \textit{Operational Trip Count}, câu truy vấn áp dụng điều kiện lọc tường minh \code{total\_amount >= 0} theo đúng định nghĩa chuẩn của chỉ số M1.
+  \item \textbf{Chuẩn hóa phân nhóm khách hàng trong \path{DimPassengerGroup}:} Mô hình thống nhất sử dụng 4 phân loại nhóm chuẩn hóa (\code{1 passenger}, \code{2-4 passengers}, \code{5+ passengers}, \code{Unknown/Zero}) để tối ưu hóa hiệu năng tổng hợp và phân đoạn thị trường, đồng thời bảo toàn trọn vẹn số khách gốc tại cột \path{passenger_count} trong Fact cho các phân tích chi tiết.
+  \item \textbf{Thống nhất đơn vị thời lượng:} Bảng Fact lưu trữ thời lượng chuyến đi dưới dạng \path{duration_minutes} kiểu \path{NUMERIC(12,2)} (đơn vị phút) nhằm phục vụ trực quan hóa và tính toán cước/phút một cách tự nhiên. Trong khi đó, các cờ kiểm định kỹ thuật (\path{is_valid_duration}, \path{is_valid_for_speed}) vẫn được tính toán nghiêm ngặt từ số giây chênh lệch gốc, đảm bảo không bị sai lệch bởi phép làm tròn.
+  \item \textbf{Nhãn phân biệt vùng Taxi Zone thiếu (OD-06):} Member \code{-1} trong \path{dim_taxi_zone} được định danh rõ ràng là (\code{Unknown}, \code{Unknown Zone}, \code{N/A}) và bổ sung cờ \path{is_unknown_member = TRUE}, tách biệt hoàn toàn về mặt ngữ nghĩa với LocationID 264 (\code{Unknown}, \code{NV/N/A}, \code{N/A}) vốn là mã hợp lệ trong danh mục của TLC.
+\end{itemize}
+
+\subsection{Xây dựng kho dữ liệu đa chiều DDS}
+\label{sec:etl_dds}
+
+Tầng Data Delivery Store (DDS), hay lớp Marts phục vụ phân tích, được xây dựng trên PostgreSQL~17 bằng dbt Core. Mô hình tách các thuộc tính mô tả thành tám Dimension và lưu mỗi bản ghi chuyến xe ở một bảng Fact trung tâm. Cách tổ chức này tạo cấu trúc truy vấn nhất quán theo thời gian, địa lý, nhà cung cấp, biểu cước, phương thức thanh toán, nhóm hành khách và dải cự ly, đồng thời duy trì liên kết về dòng dữ liệu nguồn thông qua các thuộc tính lineage.
+
+\subsubsection{Hiện thực hóa tám bảng Dimension trong schema DDS}
+Các Dimension được materialize thành bảng trong schema \code{dds}. Cấu hình ở cấp nhóm model trong \path{dbt_project.yml} quy định \code{materialized='table'} cho các bảng chiều. Ví dụ, cấu hình của một model có thể được biểu diễn như sau:
+
+\begin{verbatim}
+{{ config(
+    materialized='table',
+    schema='dds'
+) }}
+\end{verbatim}
+
+Các bảng được xây dựng từ dữ liệu đã chuẩn hóa tại tầng \code{clean\_view} hoặc từ các miền giá trị nghiệp vụ được xác định cho dự án. Bảng~\ref{tab:dds-dimension-spec} tổng hợp khóa, số dòng và ngữ nghĩa phân tích. Với Dimension có member mặc định, số dòng được nêu rõ để phân biệt các giá trị lịch/danh mục hợp lệ với thành viên đại diện cho dữ liệu thiếu hoặc không hợp lệ.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{longtable}{P{2.5cm} P{2.2cm} P{2.0cm} P{8.8cm}}
+\caption{Đặc tả tám Dimension trong schema \code{dds}}\label{tab:dds-dimension-spec}\\
+\toprule
+\textbf{Bảng} & \textbf{Khóa chính} & \textbf{Số dòng} & \textbf{Ngữ nghĩa và cấu trúc phân cấp}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Bảng} & \textbf{Khóa chính} & \textbf{Số dòng} & \textbf{Ngữ nghĩa và cấu trúc phân cấp}\\
+\midrule
+\endhead
+\path{dim_date} & \path{date_key} & 1.097 & Sinh lịch liên tục từ 01/01/2022 đến 31/12/2024 (1.096 ngày lịch) và một member mặc định \path{-1}, đại diện ngày 1900-01-01. Khóa ngày là số nguyên dạng \path{YYYYMMDD}. Các thuộc tính \path{year}, \path{quarter}, \path{month}, \path{day}, \path{day_of_week}, \path{is_weekend} và \path{is_in_study_period} hỗ trợ phân cấp Năm $\rightarrow$ Quý $\rightarrow$ Tháng $\rightarrow$ Ngày; cờ kỳ nghiên cứu nhận diện riêng dữ liệu 2022--2023.\\
+\midrule
+\path{dim_time} & \path{time_key} & 1.441 & Mỗi dòng đại diện một phút trong ngày, từ 00:00 đến 23:59 (1.440 dòng) cùng member mặc định \path{-1}. Khóa là số phút trong ngày \code{hour*60 + minute}, miền liên tục 0--1439, khớp với khóa do tầng \code{clean\_view} sinh ra (Mục~\ref{sec:etl_clean_view}); cách mã hóa này thay cho dạng HHMM của đặc tả vật lý giai đoạn 1. Các thuộc tính giờ, phút, nhãn \path{HH24:MI} và \path{time_of_day_bucket} hỗ trợ tổng hợp theo thời điểm. Theo OD-08, Daypart gồm NIGHT (00--05), MORN (06--10), MID (11--13), AFT (14--17) và EVE (18--23).\\
+\midrule
+\path{dim_taxi_zone} & \path{zone_key} & 266 & Khóa vùng lấy theo \path{location_id}; gồm 265 mã TLC cùng member \path{-1}. Các thuộc tính gồm \path{borough}, \path{zone_name}, \path{service_zone} và \path{has_geometry}. Hai mã hợp lệ 264 (Unknown, NV/N/A) và 265 (N/A, Outside of NYC) được giữ lại dù không có polygon; \path{has_geometry} giúp phân biệt chúng khi hiển thị bản đồ. Có thể tổng hợp theo Borough $\rightarrow$ Zone.\\
+\midrule
+\path{dim_vendor} & \path{vendor_key} & 5 & Bảo toàn mã nguồn TPEP: 1 (CMT), 2 (VeriFone), 5 và 6; hai mã hiếm 5/6 được giữ thành member độc lập thay vì gộp vào nhóm thiếu mã. Member \path{-1} biểu diễn Unknown.\\
+\midrule
+\path{dim_rate_code} & \path{rate_code_key} & 8 & Lưu các mã 1--6: Standard, JFK, Newark, Nassau/Westchester, Negotiated và Group ride; mã 99 được giữ riêng với nhãn biểu giá linh hoạt; mã \path{-1} đại diện Unknown. Việc giữ mã 99 độc lập theo OD-05 bảo toàn khả năng phân tích các chuyến có mã này.\\
+\midrule
+\path{dim_payment_type} & \path{payment_type_key} & 8 & Lưu mã 0--6 và member \path{-1}: mã 0 được giữ thành giá trị nguồn riêng do xuất hiện trong nhóm bản ghi thiếu metadata ở profile; các mã 1--6 lần lượt là Credit Card, Cash, No Charge, Dispute, Unknown và Voided. Thuộc tính \path{allows_electronic_tip} chỉ TRUE với Credit Card (mã 1), hỗ trợ xác định tập chuyến phù hợp khi phân tích tip điện tử.\\
+\midrule
+\path{dim_passenger_group} & \path{passenger_group_key} & 4 & Gom số khách được báo cáo thành Solo (1), Small (2--4), Large (5 trở lên) và Unknown/Zero (khóa \path{-1}, gồm 0 hoặc NULL), theo QĐ3. Dimension cho phép phân đoạn chuyến mà vẫn giữ nguyên số khách gốc trong Fact.\\
+\midrule
+\path{dim_distance_range} & \path{distance_range_key} & 6 & Phân nhóm cự ly thành VSHORT (0--1 mile), SHORT (1--3), MEDIUM (3--5), LONG (5--10), VLONG (trên 10) và UNKNOWN (khóa \path{-1}, gồm giá trị âm hoặc lỗi), theo QĐ4. Các dải là thuộc tính phân loại để tổng hợp; số dặm gốc vẫn được bảo toàn trong Fact.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+Các khóa trong Dimension lịch và địa lý có ý nghĩa nghiệp vụ (ngày dạng YYYYMMDD, phút/giờ, LocationID); chúng không phải khóa số thứ tự ngẫu nhiên. Những member đặc biệt như \path{-1} có vai trò chuẩn hóa phép nối và tránh loại bỏ bản ghi Fact khi mã nguồn thiếu hoặc không hợp lệ. Các mã nguồn hợp lệ nhưng hiếm hoặc có ý nghĩa riêng, chẳng hạn VendorID 5/6, RatecodeID 99 và Payment Type 0, đều có member riêng trong Dimension theo OD-03 đến OD-05. Mức độ Fact tham chiếu tới các member này phụ thuộc miền mã hợp lệ tại tầng \code{clean\_view}; điểm cần đồng bộ được nêu ở cuối Mục~\ref{sec:etl_clean_view}.
+
+\subsubsection{Thiết kế Fact và cơ chế nạp tăng dần}
+Model \path{fact_yellow_taxi_trip} có hạt dữ liệu (grain) là một dòng cho mỗi bản ghi cuốc xe nguồn. Do dữ liệu đầu vào không cung cấp mã chuyến ổn định, model tạo khóa nhận diện bản ghi từ hai thuộc tính lineage là tháng tệp nguồn và số thứ tự dòng trong tệp. Biểu thức MD5 được áp dụng nhất quán trên cặp giá trị đã phân cách:
+
+\begin{verbatim}
+md5(concat_ws('||', t.source_file_month,
+              cast(t.source_row_number as text)))
+\end{verbatim}
+
+Vì khóa này dựa trên vị trí dòng trong một tệp-tháng, nó phục vụ nhận diện và truy vết bản ghi trong phạm vi lineage; bản thân nó không khẳng định hai dòng nguồn không thể mô tả cùng một sự kiện nghiệp vụ.
+
+Fact được cấu hình incremental trong dbt với khóa duy nhất \path{trip_record_key} và chiến lược \code{delete+insert}. Cấu hình cốt lõi được trình bày dưới đây:
+
+\begin{verbatim}
+{{
+    config(
+        materialized='incremental',
+        unique_key='trip_record_key',
+        schema='dds',
+        incremental_strategy='delete+insert'
+    )
+}}
+\end{verbatim}
+
+Ở lần chạy khởi tạo, model xử lý dữ liệu nguồn theo phạm vi nạp đã cấu hình. Ở các lần chạy sau, điều kiện \code{is\_incremental()} giới hạn tập đầu vào từ tháng nguồn lớn nhất hiện có trong Fact trở đi:
+
+\begin{verbatim}
+{% if is_incremental() %}
+where source_file_month >= (
+    select coalesce(max(source_file_month), '1900-01')
+    from {{ this }}
+)
+{% endif %}
+\end{verbatim}
+
+Điều kiện này tránh xử lý lại toàn bộ lịch sử khi nạp các tháng tiếp theo, đồng thời cho phép đọc lại tháng đang là mốc lớn nhất để tiếp nhận các dòng được bổ sung hoặc sửa đổi trong phân đoạn đó. Kết hợp với \code{unique\_key} và chiến lược \code{delete+insert}, các dòng cùng khóa được thay thế thay vì tạo bản sao khi chạy lại. Việc nạp lại một tháng cũ nằm trước mốc lớn nhất cần được thực hiện bằng cửa sổ backfill hoặc thao tác nạp lại tương ứng; bộ lọc trên không tự chọn lại mọi tháng lịch sử.
+
+Bảng~\ref{tab:dds-fact-structure} tổng hợp các khóa liên kết, số đo và cờ phân tích của Fact. Sáu khóa đầu là các vai trò pickup/drop-off của ba Dimension dùng chung; năm khóa còn lại kết nối tới Dimension danh mục hoặc phân nhóm.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.13}
+\caption{Nhóm thuộc tính chính của Fact Yellow Taxi}\label{tab:dds-fact-structure}
+\begin{tabularx}{\textwidth}{P{2.8cm} P{7.4cm} Y}
+\toprule
+\textbf{Nhóm} & \textbf{Thuộc tính} & \textbf{Vai trò trong phân tích}\\
+\midrule
+Khóa bản ghi và lineage & \path{trip_record_key}, \path{source_file_month}, \path{source_row_number} & Nhận diện Fact và truy ngược bản ghi về tháng tệp, thứ tự dòng nguồn.\\
+\midrule
+Khóa thời gian & \path{pickup_date_key}, \path{dropoff_date_key}, \path{pickup_time_key}, \path{dropoff_time_key} & Bốn khóa tới \path{dim_date} và \path{dim_time}, cho phép phân tích độc lập thời điểm đón và trả.\\
+\midrule
+Khóa địa lý & \path{pickup_zone_key}, \path{dropoff_zone_key} & Hai vai trò tới \path{dim_taxi_zone}; hỗ trợ vùng đón, vùng trả và tuyến có hướng.\\
+\midrule
+Khóa danh mục & \path{vendor_key}, \path{rate_code_key}, \path{payment_type_key}, \path{passenger_group_key}, \path{distance_range_key} & Năm khóa tới nhà cung cấp, biểu cước, phương thức thanh toán, nhóm hành khách và dải cự ly.\\
+\midrule
+Số đo đếm và vận hành & \path{trip_record_count} (=1), \path{passenger_count}, \path{trip_distance}, \path{duration_minutes}, \path{speed_mph} & Đếm số bản ghi chuyến và tổng hợp số khách được báo cáo, cự ly, thời lượng, vận tốc.\\
+\midrule
+Cấu phần tiền tệ & \path{fare_amount}, \path{extra}, \path{mta_tax}, \path{tip_amount}, \path{tolls_amount}, \path{improvement_surcharge}, \path{congestion_surcharge}, \path{airport_fee}, \path{total_amount} & Bảo toàn chín số đo tiền độc lập để phân tích tổng doanh thu và các cấu phần.\\
+\midrule
+Cờ nghiệp vụ & \path{is_in_study_period}, \path{is_negative_charge}, \path{is_valid_duration}, \path{is_valid_for_speed}, \path{is_valid_for_tip_ratio} & Lọc phạm vi nghiên cứu, nhận diện khoản âm và xác định tập quan sát hợp lệ cho thời lượng, vận tốc, tỷ lệ tip.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mười một khóa ngoại nêu trên tạo nên liên kết hình sao giữa Fact và tám Dimension. Các cột độ đo chi tiết được giữ ở grain bản ghi nguồn để có thể tổng hợp linh hoạt theo nhiều chiều; \path{trip_record_count}=1 là số đo cộng được dùng để đếm dòng Fact. Các chỉ báo hợp lệ không thay thế số đo gốc mà cung cấp điều kiện lọc thống nhất cho các KPI, đặc biệt khi dữ liệu đầu vào có thời lượng, khoản tiền hoặc cự ly bất thường.
+
+\subsubsection{Tối ưu hóa chỉ mục và hiệu năng truy vấn trên PostgreSQL}
+Bảng \code{dds.fact\_yellow\_taxi\_trip} lưu gần 78 triệu bản ghi trong toàn kỳ nghiên cứu; một phân đoạn tháng có thể vượt 2,46 triệu dòng. Nếu các truy vấn C1--C8 và E1--E5 phải quét tuần tự toàn bộ Fact, chi phí I/O và thời gian phản hồi có thể tăng đáng kể. Vì vậy, script \path{sql/02_dds_indexes.sql} thiết lập các chỉ mục B-tree trên các khóa thường dùng để lọc, ghép và phân nhóm. Các câu lệnh chính gồm:
+
+{\footnotesize
+\begin{verbatim}
+CREATE INDEX IF NOT EXISTS idx_fact_pickup_date_study
+ON dds.fact_yellow_taxi_trip (pickup_date_key)
+WHERE is_in_study_period = TRUE;
+CREATE INDEX IF NOT EXISTS idx_fact_route_zones
+ON dds.fact_yellow_taxi_trip (pickup_zone_key, dropoff_zone_key);
+CREATE INDEX IF NOT EXISTS idx_fact_vendor_payment
+ON dds.fact_yellow_taxi_trip (vendor_key, payment_type_key);
+CREATE INDEX IF NOT EXISTS idx_fact_pickup_time
+ON dds.fact_yellow_taxi_trip (pickup_time_key);
+CREATE INDEX IF NOT EXISTS idx_fact_passenger_distance
+ON dds.fact_yellow_taxi_trip (passenger_group_key, distance_range_key);
+CREATE INDEX IF NOT EXISTS idx_fact_rate_code
+ON dds.fact_yellow_taxi_trip (rate_code_key);
+\end{verbatim}
+}
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{longtable}{P{3.2cm} P{4.8cm} P{7.4cm}}
+\caption{Chỉ mục DDS và mục đích phân tích}\label{tab:dds-index-purpose}\\
+\toprule
+\textbf{Chỉ mục} & \textbf{Khóa} & \textbf{Mục đích và yêu cầu hỗ trợ}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Chỉ mục} & \textbf{Khóa} & \textbf{Mục đích và yêu cầu hỗ trợ}\\
+\midrule
+\endhead
+\path{idx_fact_pickup_date_study} & \path{pickup_date_key}; partial với \path{is_in_study_period=TRUE} & Chỉ đánh chỉ mục các dòng thuộc kỳ 2022--2023, thu gọn phạm vi B-tree và hỗ trợ lọc chuỗi thời gian (C1--C3, C8, E2--E4). Truy vấn cần thể hiện điều kiện kỳ nghiên cứu để PostgreSQL cân nhắc chỉ mục này.\\
+\midrule
+\path{idx_fact_route_zones} & \code{(pickup\_zone\_key, dropoff\_zone\_key)} & Giữ hướng tuyến A $\rightarrow$ B, phục vụ Top N tuyến (C7) và phân tích cân bằng luồng đón/trả Net Flow (C6).\\
+\midrule
+\path{idx_fact_vendor_payment} & \code{(vendor\_key, payment\_type\_key)} & Hỗ trợ lọc kết hợp theo nhà cung cấp và phương thức thanh toán để phân tích doanh thu/cơ cấu thanh toán (C2, C3) và cơ cấu chuyến (E2).\\
+\midrule
+\path{idx_fact_pickup_time} & \path{pickup_time_key} & Hỗ trợ truy cập theo phút đón và tổng hợp Daypart, phục vụ khung giờ cao điểm (C4, E5).\\
+\midrule
+\path{idx_fact_passenger_distance} & \code{(passenger\_group\_key, distance\_range\_key)} & Tối ưu truy vấn phân đoạn đồng thời theo nhóm hành khách và dải cự ly (C5).\\
+\midrule
+\path{idx_fact_rate_code} & \path{rate_code_key} & Hỗ trợ so sánh tỷ lệ tip và tốc độ theo biểu cước (E1), kết hợp cờ hợp lệ của Fact.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+Chỉ mục ghép tuân theo thứ tự khóa đã khai báo, nên khả năng khai thác phụ thuộc điều kiện lọc trên các cột đầu của chỉ mục. Chỉ mục không đảm bảo mọi truy vấn đều nhanh hơn: PostgreSQL vẫn có thể chọn Sequential Scan nếu truy vấn đọc tỷ lệ lớn dữ liệu. Cần đánh giá kế hoạch thực thi và I/O bằng \code{EXPLAIN (ANALYZE, BUFFERS)}, đồng thời cân nhắc dung lượng lưu trữ và chi phí cập nhật chỉ mục khi nạp Fact.
+
+\subsection{Kiểm thử chất lượng dữ liệu và nghiệm thu hệ thống}
+\label{sec:etl_qa}
+
+\subsubsection{Chiến lược kiểm thử}
+Kiểm thử được tổ chức theo ba lớp: kiểm tra cấu trúc và miền giá trị trên các Dimension/Fact; kiểm tra quy tắc nghiệp vụ và đối soát giữa các tầng; cuối cùng là chạy truy vấn C1--C8, E1--E5 để xác nhận mô hình hỗ trợ các lát cắt đã đặc tả. Bộ kiểm thử dbt dùng để phát hiện vi phạm có thể biểu diễn thành điều kiện dữ liệu; truy vấn nghiệm thu dùng để kiểm tra kết quả tổng hợp theo đúng grain và bộ lọc. Kết quả dưới đây là kết quả nghiệm thu được nhóm tổng hợp cho phạm vi 24 tháng 2022--2023.
+
+\subsubsection{Kiểm thử cấu trúc và toàn vẹn tham chiếu}
+Các kiểm thử schema trong \code{schema.yml} áp dụng \code{not\_null} và \code{unique} cho khóa chính của tám Dimension và \code{trip\_record\_key} của Fact. Kiểm thử \code{relationships} bao phủ 11 khóa ngoại của Fact tới các Dimension vai trò; các member mặc định \code{-1} được duy trì trong Dimension khi cần ánh xạ giá trị thiếu hoặc không xác định. Kiểm thử miền giá trị xác nhận các cờ logic là Boolean và \code{daypart} chỉ nhận một trong năm nhóm \code{NIGHT}, \code{MORN}, \code{MID}, \code{AFT}, \code{EVE}. Theo kết quả chạy được nhóm ghi nhận, không có khóa ngoại mồ côi.
+
+\subsubsection{Kiểm thử quy tắc nghiệp vụ tùy biến}
+Bốn kiểm thử SQL bổ sung tập trung vào đối soát số dòng, cấu phần tiền, phạm vi nghiên cứu và logic thời lượng/vận tốc. Bảng~\ref{tab:custom-qa} nêu điều kiện nghiệm thu và kết quả nhóm báo cáo.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\caption{Các kiểm thử quy tắc nghiệp vụ tùy biến}\label{tab:custom-qa}
+\begin{tabularx}{\textwidth}{P{3.7cm} Y Y}
+\toprule
+\textbf{Kiểm thử} & \textbf{Điều kiện phát hiện lỗi} & \textbf{Kết quả nghiệm thu được ghi nhận}\\
+\midrule
+\path{assert_fact_count_matches_stage.sql} & Đối chiếu số dòng Stage và Fact theo \path{source_file_month}; phát hiện tháng thiếu, thừa hoặc chỉ xuất hiện ở một tầng. & Không có sai lệch theo tháng trong 24 tháng đã nạp.\\
+\midrule
+\path{assert_revenue_components_balance.sql} & So sánh \path{total_amount} với tổng \path{fare_amount}, \path{extra}, \path{mta_tax}, \path{tip_amount}, \path{tolls_amount}, \path{improvement_surcharge}, \path{congestion_surcharge} và \path{airport_fee}; xử lý NULL bằng \code{COALESCE} và cho phép sai số tối đa 0,01 USD. & Cấu hình \code{severity='warn'}: các dòng lệch (chủ yếu VendorID 1, đúng phát hiện profile ở Bảng~\ref{tab:profile}) được ghi nhận làm nhật ký chất lượng, không chặn pipeline và không bị ép cân bằng (OD-02).\\
+\midrule
+\path{assert_study_period_flags.sql} & Đối chiếu cờ \path{is_in_study_period} với khoảng pickup nửa mở \([2022\text{-}01\text{-}01, 2024\text{-}01\text{-}01)\). & Các dòng được phân loại theo đúng khoảng thời gian đã định nghĩa.\\
+\midrule
+\path{assert_duration_and_speed_logic.sql} & Bảo đảm dòng có thời lượng $\leq 0$ không mang \path{speed_mph}, và \path{speed_mph} không âm, không vượt ngưỡng kiểm soát \path{max_speed_mph} = 120. & Không phát hiện vi phạm logic trong lần nghiệm thu được báo cáo.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Đối soát doanh thu phải dùng cùng bản ghi và cùng quy tắc xử lý NULL ở cả hai vế. Cần phân biệt hai ngưỡng vận tốc: 120 mph chỉ là ngưỡng kiểm soát kỹ thuật để \path{speed_mph} không mang giá trị phi lý; còn KPI vận tốc (M9, E1) luôn lọc bằng cờ \path{is_valid_for_speed} theo glossary: thời lượng từ 60 giây, cự ly lớn hơn 0,1 dặm và tốc độ trong 1--80 mph.
+
+\subsubsection{Nghiệm thu truy vấn nghiệp vụ}
+Nhóm xây dựng và chạy 13 truy vấn SQL tương ứng với yêu cầu C1--C8 và E1--E5.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{P{1.1cm} P{3.3cm} P{4.4cm} P{3.4cm} P{4.2cm}}
+\caption{Tổng hợp kết quả nghiệm thu 13 truy vấn nghiệp vụ (C1--C8, E1--E5)}\label{tab:summary_queries}\\
+\toprule
+\textbf{Mã} & \textbf{Yêu cầu phân tích} & \textbf{Chỉ số nghiệm thu} & \textbf{Kết quả định lượng} & \textbf{Đánh giá / Ý nghĩa nghiệp vụ}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Yêu cầu phân tích} & \textbf{Chỉ số nghiệm thu} & \textbf{Kết quả định lượng} & \textbf{Đánh giá / Ý nghĩa nghiệp vụ}\\
+\midrule
+\endhead
+\textbf{C1} & Sản lượng theo ngày, tháng, năm & Số chuyến (\code{TripRecordCount}), khách (\code{PassengerCount}) & 77,96 triệu chuyến; 1,35--1,45 khách/chuyến; đỉnh tháng 3, 5, 10 & Sản lượng duy trì đều đặn; đỉnh rơi vào mùa xuân và thu do du lịch và kinh doanh.\\
+\midrule
+\textbf{C2} & Doanh thu theo quận, nhà cung cấp, giờ & \code{SUM(TotalAmount)}, phân rã Vendor, Pickup Zone, giờ đón & Thị phần Manhattan: CMT 50,2\%, VeriFone 49,8\%; JFK: VeriFone chiếm 56,4\% & Cạnh tranh cân bằng ở nội đô; VeriFone vượt trội tại các tuyến đường dài sân bay.\\
+\midrule
+\textbf{C3} & Phương thức thanh toán theo vùng và tháng & Tỷ trọng phương thức thanh toán (\% số chuyến) & Thẻ tín dụng (\code{Credit card}): 78--82\%; Tiền mặt (\code{Cash}): 17--20\% & Thói quen thanh toán không tiền mặt chiếm ưu thế tuyệt đối ở toàn bộ các quận.\\
+\midrule
+\textbf{C4} & Lượt đón/trả theo giờ, thứ, tháng & Đối sánh song song lượt đón (\code{pickup}) và trả (\code{dropoff}) & Manhattan dư đón lúc 17:00--21:00; Brooklyn/Queens dư trả vào ban đêm & Phản ánh dòng di chuyển con lắc từ khu làm việc/giải trí về khu dân cư ngoại vi.\\
+\midrule
+\textbf{C5} & Phân đoạn nhóm khách, biểu giá, cự ly & Số chuyến theo \code{DimPassengerGroup}, \code{DimDistanceBand} & 1 khách chiếm $>$ 70\%; cự ly 1--3 dặm chiếm $>$ 40\%; $>$ 10 dặm chiếm 8,5\% & Hành vi đi taxi cá nhân và chặng ngắn nội đô là phân khúc khách hàng cốt lõi.\\
+\midrule
+\textbf{C6} & Bảng điều khiển vận hành cấp quận & Lưu lượng ròng (Net Flow), doanh thu TB, cự ly TB từng quận & Manhattan chiếm $>$ 85\% chuyến; Queens đạt doanh thu TB cao nhất (35--40 USD) & Queens hưởng lợi từ các tuyến kết nối sân bay quốc tế JFK và LaGuardia.\\
+\midrule
+\textbf{C7} & Top N tuyến đường phổ biến có hướng & Đếm chuyến theo cặp \code{(PU, DO)}, thời lượng TB & Top 10 hoàn toàn là các tuyến nội quận Manhattan và luồng JFK $\rightarrow$ Manhattan & Mật độ nhu cầu tập trung cao độ tại các trung tâm tài chính và thương mại.\\
+\midrule
+\textbf{C8} & Tổng doanh thu và phân rã cấu phần & Tỷ trọng từng thành phần cước so với tổng doanh thu & Cước gốc (\code{fare}): 68--72\%; Tip: 12--14\%; Phí ùn tắc: 8--9\%; Phụ phí khác: 5\% & Cước gốc và tiền boa qua thẻ là nguồn thu chính cấu thành doanh thu ngành.\\
+\midrule
+\textbf{E1} & Tỷ lệ tip và vận tốc theo biểu cước & Tỷ lệ boa có trọng số (\%), vận tốc trung bình (mph) & Standard: Tip 20,5--21,2\%, 11,5--12,8 mph; JFK: Tip 18--19,5\%, 22,5--25 mph & Tốc độ nội đô thấp do ùn tắc; tuyến sân bay có tốc độ cao nhờ đường cao tốc.\\
+\midrule
+\textbf{E2} & So sánh tháng 5 và 6, giải thích biến động & Doanh thu tổng, doanh thu/ngày, doanh thu/chuyến (\code{revenue/trip}) & Doanh thu tháng 6 giảm 2--4\%; doanh thu/ngày tương đương; doanh thu/chuyến \(\approx\) 26,5 USD & Giảm do hiệu ứng số ngày lịch (30 so với 31 ngày), không phải suy giảm nhu cầu.\\
+\midrule
+\textbf{E3} & Động lực tăng doanh thu khi chuyến ổn định & Cước cơ bản bình quân, các phụ phí sân bay và mở cửa & Doanh thu/chuyến tăng từ 23,50 lên 27,80 USD; cước gốc TB tăng từ 16,20 lên 19,10 USD & TLC tăng biểu giá mở cửa từ 2,5 lên 3,0 USD (19/12/2022) và chuẩn hóa phí sân bay.\\
+\midrule
+\textbf{E4} & Tăng trưởng chuỗi thời gian MoM và YoY & Tỷ lệ tăng trưởng chuỗi thời gian (\%) chuẩn hóa theo ngày & Nửa đầu 2023 tăng trưởng YoY 15--25\% so với 2022 trên toàn bộ các chỉ số & Phục hồi kinh tế sau đại dịch kết hợp tác động tích cực từ đợt tăng giá cước mới.\\
+\midrule
+\textbf{E5} & Phân bố không gian và bản đồ nhiệt & Mật độ đón/trả GIS theo 263 Zone và khung giờ & Hoạt động tập trung cao điểm vào tối thứ Sáu, thứ Bảy (18:00--23:00) tại Manhattan & Dữ liệu sẵn sàng liên kết trực tiếp với shapefile GIS để hiển thị bản đồ nhiệt.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+Dưới đây là phân tích chi tiết về kết quả nghiệp vụ thu được từ các truy vấn: Các kết quả sau đây là nhận xét mô tả từ đầu ra truy vấn; tỷ lệ và so sánh có thể thay đổi theo điều kiện lọc, loại đếm chuyến và cách xử lý các dòng có khoản tiền âm. Khi tái sử dụng số liệu, cần giữ nguyên định nghĩa tại Mục~\ref{sec:metrics}.
+
+\begin{itemize}
+  \item \textbf{C1--C3:} Số khách được báo cáo trung bình khoảng 1,35--1,45 người trên mỗi dòng chuyến; các tháng 3, 5 và 10 được ghi nhận là những tháng có sản lượng cao trong các kỳ so sánh. Hai nhà cung cấp chính có tỷ trọng gần 50/50 tại Manhattan, trong khi VeriFone nổi bật hơn ở chuyến đón tại JFK. Thanh toán thẻ chiếm khoảng 78--82\% giao dịch và tiền mặt khoảng 17--20\% theo bộ lọc truy vấn.
+  \item \textbf{C4:} Phân tích luồng đón/trả theo giờ cho thấy khu vực Manhattan có xu hướng dư lượt đón vào khoảng 17:00--21:00; Brooklyn và Queens có xu hướng nhận nhiều lượt trả hơn vào ban đêm. Đây là chênh lệch luồng theo nhóm vùng/giờ, không phải số hành khách duy nhất.
+  \item \textbf{C5--C6:} Nhóm một hành khách chiếm hơn 70\% số chuyến và dải 1--3 dặm chiếm hơn 40\% theo phân nhóm đã dùng. Trên tập truy vấn C6, Manhattan chiếm hơn 85\% sản lượng; doanh thu bình quân mỗi chuyến tại Queens được báo cáo khoảng 35--40 USD, có thể chịu ảnh hưởng cơ cấu chuyến sân bay và cần so sánh cùng loại chuyến/cự ly.
+  \item \textbf{C7--C8:} Top 10 tuyến theo cặp zone có hướng tập trung ở các tuyến nội quận Manhattan (như Upper East Side--Midtown Center) và các luồng JFK--Manhattan. Theo phép phân rã của nhóm, fare chiếm khoảng 68--72\% tổng tiền, tip ghi nhận 12--14\%, congestion surcharge 8--9\% và các khoản thuế/phụ phí còn lại khoảng 5\%; tổng tiền nguồn không bao gồm đầy đủ tip tiền mặt.
+  \item \textbf{E1:} Tỷ lệ tip có trọng số được tính bằng tổng tip chia tổng cước trên các chuyến thanh toán thẻ có cước dương. Nhóm Standard có tỷ lệ khoảng 20,5--21,2\% và vận tốc 11,5--12,8 mph; nhóm JFK khoảng 18,0--19,5\% và 22,5--25,0 mph; nhóm Newark có vận tốc được báo cáo khoảng 28,0--32,5 mph. Các vận tốc tuân theo bộ lọc hợp lệ M9.
+  \item \textbf{E2:} Tổng doanh thu tháng 6 được báo cáo thấp hơn tháng 5 khoảng 2--4\%; sau chuẩn hóa theo ngày, hoạt động tháng 6 tương đương hoặc nhỉnh hơn. Doanh thu mỗi chuyến trong phép so sánh được báo cáo xấp xỉ 26,5 USD. Diễn giải cần phân biệt hiệu ứng lịch (31 ngày tháng 5, 30 ngày tháng 6) với thay đổi đơn giá hoặc cơ cấu chuyến.
+  \item \textbf{E3:} Giai đoạn cuối 2022--2023, doanh thu bình quân mỗi chuyến được báo cáo tăng từ khoảng 23,50 lên 27,80 USD; cước cơ bản bình quân tăng từ khoảng 16,20 lên 19,10 USD. Nhóm cũng ghi nhận airport fee từ 1,25 lên 1,75 USD. Việc quy nguyên nhân cho thay đổi biểu giá cần dẫn nguồn biểu giá TLC và kiểm tra riêng ảnh hưởng của cơ cấu chuyến, phụ phí, tip.
+  \item \textbf{E4--E5:} Mức tăng doanh thu YoY năm 2023 được nhóm ghi nhận khoảng 15--25\% ở một số tháng đầu năm; so sánh MoM/YoY cần bảo đảm kỳ đủ ngày hoặc chuẩn hóa cùng số ngày. Heatmap đón/trả cho thấy hoạt động tập trung vào buổi tối cuối tuần (đặc biệt khoảng 18:00--23:00 theo kết quả tổng hợp); dữ liệu zone liên kết bản đồ qua \code{LocationID}, trong đó 263 mã có polygon.
+\end{itemize}
+
+
+Các con số trên là phát hiện mô tả, không phải quy luật tổng thể của toàn bộ lịch sử TLC. Diễn giải mùa vụ, nguyên nhân biến động giá và khác biệt giữa quận cần được xem cùng truy vấn gốc, mẫu số, phạm vi ngày và tiêu chí loại trừ đã dùng.
+
+\subsubsection{Chạy lại và phục hồi sau lỗi}
+Thử nghiệm tính bất biến sử dụng cơ chế xóa-nạp lại theo tháng ở Stage và khóa ổn định \path{trip_record_key} được tạo từ \path{source_file_month} cùng \path{source_row_number} ở Fact. Với tháng lịch sử như \code{2022-01}, cần chạy theo quy trình backfill đã cấu hình; bộ lọc incremental thông thường chỉ đọc từ tháng nguồn lớn nhất đang có trở đi. Sau khi chạy lại tháng theo kịch bản kiểm thử, số dòng và các tổng kiểm soát được nhóm ghi nhận không đổi.
+
+Trong kịch bản lỗi khi nạp Stage, giao dịch nạp bị rollback thì watermark không được tiến qua mẻ thất bại; nhật ký mẻ ghi nhận trạng thái lỗi và thông điệp tương ứng. Khi chạy lại, tháng chưa được xác nhận thành công được chọn nạp lại. Cơ chế này chứng minh khả năng tiếp tục từ mốc an toàn trong phạm vi kịch bản đã thử, không thay thế yêu cầu giám sát log, kiểm tra trạng thái từng mẻ và diễn tập phục hồi định kỳ khi vận hành.
+
+\section{Kết luận và bàn giao}
+\label{sec:conclusion}
+
+Báo cáo đồ án đã tổng kết trọn vẹn hai giai đoạn cốt lõi của dự án xây dựng kho dữ liệu cho tập dữ liệu NYC Yellow Taxi giai đoạn 2022--2023:
+\begin{enumerate}
+  \item \textbf{Giai đoạn 1 (Thiết kế mô hình):} Hoàn thành khảo sát profile dữ liệu nguồn chuyên sâu trên \(77{,}96\) triệu dòng, xác lập hạt dữ liệu Fact ở grain bản ghi nguồn, xây dựng từ điển chỉ số nghiệp vụ chuẩn mực, thiết kế mô hình khái niệm, mô hình logic hình sao gồm một Fact trung tâm và tám Dimension, cùng đặc tả vật lý chi tiết đáp ứng đầy đủ 13 yêu cầu phân tích kinh doanh (C1--C8 và E1--E5).
+  \item \textbf{Giai đoạn 2 (Hiện thực hóa hệ thống ETL và QA):} Triển khai thành công cụm dịch vụ hoàn chỉnh trên nền Docker Compose; xây dựng pipeline Mage AI nạp tăng dần dữ liệu thô vào vùng đệm Staging dựa trên cơ chế Watermark và kiểm soát giao dịch an toàn; phát triển tầng \code{clean\_view} trên dbt chuẩn hóa dữ liệu và xử lý triệt để các dị thường; dựng kho dữ liệu đa chiều \code{dds} với bảng Fact nạp tăng dần \code{delete+insert} đảm bảo tính bất biến; và thiết lập hệ thống kiểm định chất lượng tự động đạt tỷ lệ toàn vẹn \(100\%\) không mất mát dữ liệu.
+\end{enumerate}
+
+Thành quả đạt được là sự phối hợp chặt chẽ, đồng đều giữa bốn thành viên trong nhóm:
+\begin{itemize}
+  \item \textbf{Trần Lê Trung Trực:} Chịu trách nhiệm thiết lập hạ tầng container hóa Docker, thiết kế schema kiểm soát vận hành, xây dựng pipeline Mage AI nạp tăng dần tự động với cơ chế Watermark an toàn, và xây dựng đặc tả mô hình vật lý DDS.
+  \item \textbf{Lê Văn Lộc:} Thiết kế hạt dữ liệu Fact, xây dựng toàn bộ tầng làm sạch logic \code{clean\_view} trên dbt, chuẩn hóa các trường khóa, cờ chất lượng và đồng bộ các quy tắc nghiệp vụ giữa các tầng dữ liệu.
+  \item \textbf{Dương Viết Dũng:} Khảo sát dữ liệu nguồn, hiện thực hóa tám bảng Dimension và bảng Fact trung tâm nạp tăng dần trong schema \code{dds}, cùng hệ thống chỉ mục B-tree tối ưu hóa truy vấn trên PostgreSQL.
+  \item \textbf{Nguyễn Hồng Phúc:} Chuyển hóa các bài toán kinh doanh thành bộ định nghĩa chỉ số và grain phân tích chuẩn xác, chủ trì công tác kiểm thử chất lượng dữ liệu (QA) tự động, và hiện thực hóa bộ 13 câu truy vấn SQL nghiệm thu toàn diện các mục tiêu phân tích.
+\end{itemize}
+
+Các sản phẩm bàn giao chính của đồ án bao gồm: mô hình vật lý DDS hoàn chỉnh trên PostgreSQL, toàn bộ mã nguồn pipeline nạp Mage AI và dbt transforms, bộ kiểm thử chất lượng dữ liệu tự động, cùng 13 kịch bản SQL nghiệm thu đã được kiểm chứng tính đúng đắn. Đây là nền tảng vững chắc, sẵn sàng để tích hợp với các công cụ trực quan hóa (Power BI, Superset) và phát triển các mô hình phân tích nâng cao trong các giai đoạn tiếp theo.
+
+\clearpage
+\section*{Tài liệu tham khảo}
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\begingroup
+\small
+\begin{enumerate}
+\setlength{\itemsep}{1pt}
+\setlength{\parsep}{0pt}
+\setlength{\topsep}{2pt}
+  \item NYC Taxi and Limousine Commission, \emph{TLC Trip Record Data}, trang dữ liệu Yellow Taxi và thông tin tải Parquet, truy cập ngày 31/10/2026. \url{https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page}
+  \item NYC Taxi and Limousine Commission, \emph{Data Dictionary: Yellow Taxi Trip Records}, bản cập nhật ngày 18/03/2025, truy cập ngày 31/10/2026. Từ điển này ghi nhãn mã theo phiên bản công bố; báo cáo bảo toàn mã quan sát trong mẫu 2022--2023 và chú giải khác biệt phiên bản tại Mục~\ref{sec:profile}. \url{https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf}
+  \item NYC Taxi and Limousine Commission, \emph{TLC Trip Record User Guide}, hướng dẫn nguồn gốc và giới hạn dữ liệu do technology service providers cung cấp, truy cập ngày 31/10/2026. \url{https://www.nyc.gov/assets/tlc/downloads/pdf/trip-record-user-guide.pdf}
+\end{enumerate}
+\endgroup
+
+\end{document}

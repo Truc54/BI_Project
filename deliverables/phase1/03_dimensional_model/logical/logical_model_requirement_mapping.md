@@ -1,5 +1,7 @@
 # Logical Model → Requirement Mapping (Phase 1)
 
+> **Cập nhật Phase 3:** tài liệu này giữ nguyên thiết kế gốc Phase 1. Một số tên và quy tắc đã đổi khi triển khai (ví dụ `DimDistanceBand` thành `DimDistanceRange`, `TripRecordCount` thay bằng `COUNT(*)`). Bảng quy đổi đầy đủ nằm ở mục "Cập nhật Phase 3" trong [fact_yellow_taxi_trip_logical.md](fact_yellow_taxi_trip_logical.md); mô hình hiện hành là `dbt/models/marts/`.
+
 **Tác giả:** Lộc
 **Người nhận:** Trực, để đối chiếu với physical spec trong `physical_model_coverage.md`
 **Nguồn yêu cầu:** đề bài CSC12107 (yêu cầu cơ bản 1–8, mở rộng 1–5), [requirements_traceability.md (Phúc)](../phuc/requirements_traceability.md), [analysis_grain_matrix.md (Phúc)](../phuc/analysis_grain_matrix.md)

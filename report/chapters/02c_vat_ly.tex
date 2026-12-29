@@ -1,0 +1,280 @@
+% Mục 2.4. Đặc tả DDS vật lý
+% Phụ trách: Trực (Lộc đồng bộ theo dbt/models/marts ngày 29/12/2026)
+
+\subsection{Đặc tả DDS vật lý}
+\label{sec:physical}
+
+\subsubsection{Nguyên tắc thiết kế và chuẩn hóa kiểu dữ liệu}
+Đặc tả vật lý mô tả đúng các bảng đang chạy trong schema \code{dds} trên PostgreSQL~17. Tên cột trong tài liệu viết theo PascalCase, tương ứng một-một với snake\_case trong cơ sở dữ liệu (OD-14), ví dụ \code{PickupDateKey} là \path{pickup_date_key}. Các quy tắc chính gồm:
+\begin{itemize}
+  \item \textbf{Tiền tệ:} dùng \code{NUMERIC(18,4)} để tránh sai số nhị phân khi chuyển từ kiểu số thực trong tệp Parquet.
+  \item \textbf{Cự ly và thời lượng:} dùng \code{NUMERIC(12,2)}, đơn vị dặm và phút. Thời lượng giữ dấu; các cờ hợp lệ được tính từ số giây gốc nên không chịu ảnh hưởng của phép làm tròn.
+  \item \textbf{Dấu thời gian:} dùng \code{TIMESTAMP} không kèm múi giờ, vì nguồn ghi giờ địa phương New York và không cung cấp múi giờ.
+  \item \textbf{Khóa Dimension:} dùng số nguyên có ý nghĩa. Khóa ngày dạng \code{YYYYMMDD} (2021-01-01 đến 2024-12-31), khóa giờ là số phút trong ngày (0--1439), khóa vùng trùng \code{LocationId}. Khóa \code{-1} dành cho giá trị thiếu hoặc ngoài miền.
+  \item \textbf{Khóa ngoại:} mọi dòng Fact đều có đủ 11 khóa ngoại. Toàn vẹn tham chiếu được kiểm tra bằng test \code{relationships} của dbt thay vì ràng buộc vật lý, để không làm chậm bước nạp.
+\end{itemize}
+
+\subsubsection{Đặc tả cấu trúc bảng Fact}
+\code{FactYellowTaxiTrip} là bảng Fact giao dịch duy nhất, gồm 34 cột và lưu 77.966.324 dòng từ 24 tệp. Các dòng có tiền âm, dòng trùng hoặc dòng có pickup ngoài kỳ nghiên cứu đều được giữ để đối soát với nguồn (Bảng~\ref{tab:fact_spec}).
+
+\begingroup
+\small
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{P{4.3cm} P{2.9cm} P{1.9cm} P{6.6cm}}
+\caption{Từ điển dữ liệu vật lý bảng FactYellowTaxiTrip}\label{tab:fact_spec}\\
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Khóa / Đơn vị} & \textbf{Định nghĩa}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Khóa / Đơn vị} & \textbf{Định nghĩa}\\
+\midrule
+\endhead
+\code{TripRecordKey} & \code{TEXT} & PK & Khóa thay thế, MD5 của cặp tháng tệp và số dòng nguồn; không phải mã chuyến của TLC.\\
+\midrule
+\code{SourceFileMonth} & \code{VARCHAR(7)} & Truy vết & Tháng của tệp nguồn, dạng YYYY-MM.\\
+\midrule
+\code{SourceRowNumber} & \code{BIGINT} & Truy vết & Số thứ tự dòng trong tệp, bắt đầu từ 1.\\
+\midrule
+\code{PickupDateKey} & \code{INTEGER} & FK & Ngày đón, tham chiếu DimDate; ngoài miền 2021--2024 nhận -1.\\
+\midrule
+\code{DropoffDateKey} & \code{INTEGER} & FK & Ngày trả, tham chiếu DimDate; quy tắc như ngày đón.\\
+\midrule
+\code{PickupTimeKey} & \code{INTEGER} & FK & Phút đón trong ngày (0--1439), tham chiếu DimTime.\\
+\midrule
+\code{DropoffTimeKey} & \code{INTEGER} & FK & Phút trả trong ngày (0--1439), tham chiếu DimTime.\\
+\midrule
+\code{PickupZoneKey} & \code{INTEGER} & FK & Vùng đón, tham chiếu DimTaxiZone; 264 và 265 là mã hợp lệ.\\
+\midrule
+\code{DropoffZoneKey} & \code{INTEGER} & FK & Vùng trả, tham chiếu DimTaxiZone.\\
+\midrule
+\code{VendorKey} & \code{INTEGER} & FK & Nhà cung cấp, tham chiếu DimVendor.\\
+\midrule
+\code{RateCodeKey} & \code{INTEGER} & FK & Biểu giá, tham chiếu DimRateCode; mã 99 có thành viên riêng, NULL nhận -1.\\
+\midrule
+\code{PaymentTypeKey} & \code{INTEGER} & FK & Hình thức thanh toán, tham chiếu DimPaymentType; mã 0 có thành viên riêng.\\
+\midrule
+\code{PassengerGroupKey} & \code{INTEGER} & FK & Nhóm khách (1, 2, 3 hoặc -1), tham chiếu DimPassengerGroup.\\
+\midrule
+\code{DistanceRangeKey} & \code{INTEGER} & FK & Dải cự ly (1--5 hoặc -1), tham chiếu DimDistanceRange.\\
+\midrule
+\code{PickupDatetime} & \code{TIMESTAMP} & Thời gian & Thời điểm đón, giờ địa phương New York.\\
+\midrule
+\code{DropoffDatetime} & \code{TIMESTAMP} & Thời gian & Thời điểm trả, giờ địa phương New York.\\
+\midrule
+\code{StoreAndFwdFlag} & \code{TEXT} & Cờ nguồn & Y, N hoặc NULL khi nguồn không ghi nhận.\\
+\midrule
+\code{PassengerCount} & \code{INTEGER} & Người & Số khách do tài xế nhập; giữ nguyên 0 và NULL.\\
+\midrule
+\code{TripDistance} & \code{NUMERIC(12,2)} & Dặm & Cự ly theo đồng hồ; giữ cả giá trị ngoại lai.\\
+\midrule
+\code{DurationMinutes} & \code{NUMERIC(12,2)} & Phút & Thời điểm trả trừ thời điểm đón; giữ cả giá trị âm và 0.\\
+\midrule
+\code{FareAmount} & \code{NUMERIC(18,4)} & USD & Cước theo đồng hồ; giữ giá trị âm.\\
+\midrule
+\code{Extra} & \code{NUMERIC(18,4)} & USD & Phụ phí khác theo trường nguồn extra.\\
+\midrule
+\code{MtaTax} & \code{NUMERIC(18,4)} & USD & Thuế MTA.\\
+\midrule
+\code{TipAmount} & \code{NUMERIC(18,4)} & USD & Tip ghi nhận qua thẻ; không gồm tip tiền mặt.\\
+\midrule
+\code{TollsAmount} & \code{NUMERIC(18,4)} & USD & Phí cầu đường.\\
+\midrule
+\code{ImprovementSurcharge} & \code{NUMERIC(18,4)} & USD & Phụ phí cải thiện dịch vụ.\\
+\midrule
+\code{CongestionSurcharge} & \code{NUMERIC(18,4)} & USD & Phụ phí ùn tắc; NULL là không ghi nhận.\\
+\midrule
+\code{AirportFee} & \code{NUMERIC(18,4)} & USD & Phí sân bay; NULL là không ghi nhận.\\
+\midrule
+\code{TotalAmount} & \code{NUMERIC(18,4)} & USD & Tổng tiền, dùng làm doanh thu chuẩn (OD-02).\\
+\midrule
+\code{IsInStudyPeriod} & \code{BOOLEAN} & Cờ lọc & Thời điểm đón thuộc 2022--2023 (OD-10).\\
+\midrule
+\code{IsNegativeCharge} & \code{BOOLEAN} & Cờ lọc & TotalAmount hoặc FareAmount nhỏ hơn 0 (OD-01).\\
+\midrule
+\code{IsValidDuration} & \code{BOOLEAN} & Cờ lọc & Thời lượng lớn hơn 0 và không quá 24 giờ (M7).\\
+\midrule
+\code{IsValidForTipRatio} & \code{BOOLEAN} & Cờ lọc & Thanh toán thẻ (mã 1) và FareAmount dương (M6).\\
+\midrule
+\code{IsValidForSpeed} & \code{BOOLEAN} & Cờ lọc & Thời lượng từ 60 giây, cự ly trên 0,1 dặm, vận tốc 1--80 mph (M9, OD-07).\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsubsection{Đặc tả cấu trúc các bảng Dimension}
+Tám bảng Dimension được đặc tả từ Bảng~\ref{tab:dim_date} đến Bảng~\ref{tab:dim_distance_range}. Mỗi bảng có một thành viên \code{-1} cho giá trị thiếu hoặc không ánh xạ được.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả cấu trúc bảng DimDate (1.462 dòng)}\label{tab:dim_date}
+\begin{tabularx}{\textwidth}{P{4.3cm} P{3.0cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa}\\
+\midrule
+\code{DateKey} & \code{INTEGER} (PK) & YYYYMMDD; -1 cho ngày thiếu hoặc ngoài miền.\\
+\midrule
+\code{FullDate} & \code{DATE} & Ngày lịch, 2021-01-01 đến 2024-12-31; thành viên -1 mang giá trị 1900-01-01.\\
+\midrule
+\code{Year}, \code{Quarter}, \code{Month}, \code{Day} & \code{INTEGER} & Các cấp của phân cấp Năm, Quý, Tháng, Ngày.\\
+\midrule
+\code{MonthName} & \code{TEXT} & Tên tháng, sắp xếp theo Month.\\
+\midrule
+\code{YearMonth} & \code{TEXT} & Nhãn YYYY-MM.\\
+\midrule
+\code{DayOfWeek} & \code{INTEGER} & Thứ trong tuần theo ISO, 1 là thứ Hai.\\
+\midrule
+\code{DayName} & \code{TEXT} & Tên thứ, sắp xếp theo DayOfWeek.\\
+\midrule
+\code{IsWeekend} & \code{BOOLEAN} & TRUE cho thứ Bảy và Chủ nhật.\\
+\midrule
+\code{DaysInMonth} & \code{INTEGER} & Số ngày trong tháng, dùng để chuẩn hóa theo ngày.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả cấu trúc bảng DimTime (1.441 dòng)}\label{tab:dim_time}
+\begin{tabularx}{\textwidth}{P{4.3cm} P{3.0cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa}\\
+\midrule
+\code{TimeKey} & \code{INTEGER} (PK) & Số phút trong ngày, \code{hour*60 + minute}, từ 0 đến 1439; -1 khi thiếu.\\
+\midrule
+\code{Hour24}, \code{Minute} & \code{INTEGER} & Giờ (0--23) và phút (0--59).\\
+\midrule
+\code{TimeLabel24} & \code{TEXT} & Nhãn HH:MM.\\
+\midrule
+\code{TimeOfDayBucket} & \code{TEXT} & Khung giờ NIGHT, MORN, MID, AFT, EVE theo OD-08; UNKNOWN cho -1.\\
+\midrule
+\code{DaypartSortOrder} & \code{INTEGER} & Thứ tự hiển thị khung giờ, 1 đến 5; 9 cho UNKNOWN.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả cấu trúc bảng DimTaxiZone (266 dòng)}\label{tab:dim_taxi_zone}
+\begin{tabularx}{\textwidth}{P{4.3cm} P{3.0cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa}\\
+\midrule
+\code{ZoneKey} & \code{INTEGER} (PK) & Trùng LocationId; -1 cho mã thiếu.\\
+\midrule
+\code{LocationId} & \code{INTEGER} & Mã vùng của TLC, 1 đến 265.\\
+\midrule
+\code{Borough} & \code{TEXT} & Quận theo danh mục TLC.\\
+\midrule
+\code{ZoneName} & \code{TEXT} & Tên khu vực; ID 264 ghi N/A, ID 265 ghi Outside of NYC.\\
+\midrule
+\code{ServiceZone} & \code{TEXT} & Yellow Zone, Boro Zone, Airports, EWR hoặc N/A.\\
+\midrule
+\code{HasGeometry} & \code{BOOLEAN} & TRUE cho mã 1--263 có đa giác.\\
+\midrule
+\code{IsUnknownMember} & \code{BOOLEAN} & TRUE chỉ với thành viên -1.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả cấu trúc bảng DimVendor (5 dòng)}\label{tab:dim_vendor}
+\begin{tabularx}{\textwidth}{P{4.3cm} P{3.0cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa}\\
+\midrule
+\code{VendorKey} & \code{INTEGER} (PK) & 1, 2, 5, 6 hoặc -1.\\
+\midrule
+\code{VendorId} & \code{INTEGER} & Mã nhà cung cấp từ nguồn (OD-04).\\
+\midrule
+\code{VendorName} & \code{TEXT} & Tên đầy đủ.\\
+\midrule
+\code{VendorShortName} & \code{TEXT} & CMT, VeriFone / Curb / VTS, Code 5, Code 6, Unknown.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả cấu trúc bảng DimRateCode (8 dòng)}\label{tab:dim_rate_code}
+\begin{tabularx}{\textwidth}{P{4.3cm} P{3.0cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa}\\
+\midrule
+\code{RateCodeKey} & \code{INTEGER} (PK) & 1--6, 99 hoặc -1.\\
+\midrule
+\code{RateCodeId} & \code{INTEGER} & Mã biểu giá từ nguồn; 99 là thành viên riêng (OD-05).\\
+\midrule
+\code{RateDescription} & \code{TEXT} & Standard rate, JFK, Newark, Nassau or Westchester, Negotiated fare, Group ride, Special / Flexible Rate (99).\\
+\midrule
+\code{RateCategory} & \code{TEXT} & Standard, Airport, Out of Town, Negotiated, Special, Unknown.\\
+\midrule
+\code{IsFlatFare} & \code{BOOLEAN} & TRUE cho biểu giá JFK (cước cố định).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả cấu trúc bảng DimPaymentType (8 dòng)}\label{tab:dim_payment_type}
+\begin{tabularx}{\textwidth}{P{4.3cm} P{3.0cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa}\\
+\midrule
+\code{PaymentTypeKey} & \code{INTEGER} (PK) & 0--6 hoặc -1.\\
+\midrule
+\code{PaymentTypeId} & \code{INTEGER} & Mã thanh toán từ nguồn; 0 là thành viên riêng (OD-03).\\
+\midrule
+\code{PaymentDescription} & \code{TEXT} & Credit card, Cash, No charge, Dispute, Unknown, Voided trip; mã 0 ghi Code 0 (Chưa có từ điển TLC).\\
+\midrule
+\code{PaymentGroup} & \code{TEXT} & Electronic, Cash, Non-Revenue, Exception, Unknown.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả cấu trúc bảng DimPassengerGroup (4 dòng)}\label{tab:dim_passenger_group}
+\begin{tabularx}{\textwidth}{P{4.3cm} P{3.0cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa}\\
+\midrule
+\code{PassengerGroupKey} & \code{INTEGER} (PK) & 1, 2, 3 hoặc -1.\\
+\midrule
+\code{PassengerGroupName} & \code{TEXT} & 1 passenger, 2-4 passengers, 5+ passengers, Unknown/Zero.\\
+\midrule
+\code{PassengerGroupDesc} & \code{TEXT} & Mô tả nhóm.\\
+\midrule
+\code{MinPassengers}, \code{MaxPassengers} & \code{INTEGER} & Cận dưới và cận trên của nhóm.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đặc tả cấu trúc bảng DimDistanceRange (6 dòng)}\label{tab:dim_distance_range}
+\begin{tabularx}{\textwidth}{P{4.3cm} P{3.0cm} Y}
+\toprule
+\textbf{Tên cột} & \textbf{Kiểu vật lý} & \textbf{Quy tắc giá trị và ngữ nghĩa}\\
+\midrule
+\code{DistanceRangeKey} & \code{INTEGER} (PK) & 1--5; -1 cho cự ly âm hoặc NULL.\\
+\midrule
+\code{DistanceRangeName} & \code{TEXT} & 0-1 mile, 1-3 miles, 3-5 miles, 5-10 miles, \code{>10 miles}, Invalid/Unknown.\\
+\midrule
+\code{DistanceRangeDesc} & \code{TEXT} & Mô tả dải.\\
+\midrule
+\code{MinMiles}, \code{MaxMiles} & \code{NUMERIC(12,2)} & Cận dưới và cận trên của dải (dặm).\\
+\midrule
+\code{SortOrder} & \code{INTEGER} & Thứ tự hiển thị.\\
+\bottomrule
+\end{tabularx}
+\end{table}

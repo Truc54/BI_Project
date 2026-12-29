@@ -1,5 +1,7 @@
 # Fact Grain & Business Process (Phase 1)
 
+> **Cập nhật Phase 3:** tài liệu này giữ nguyên thiết kế gốc Phase 1. Một số tên và quy tắc đã đổi khi triển khai (ví dụ `DimDistanceBand` thành `DimDistanceRange`, `TripRecordCount` thay bằng `COUNT(*)`). Bảng quy đổi đầy đủ nằm ở mục "Cập nhật Phase 3" trong [fact_yellow_taxi_trip_logical.md](fact_yellow_taxi_trip_logical.md); mô hình hiện hành là `dbt/models/marts/`.
+
 **Tác giả:** Lộc (chủ trì grain & Fact, đồng chủ trì star schema cùng Dũng)
 **Phạm vi dữ liệu:** 24 tệp Yellow Taxi Parquet 01/2022 – 12/2023, gồm 77.966.324 bản ghi, trong đó 77.965.701 bản ghi có pickup thuộc 2022–2023
 **Tài liệu liên quan:** [Fact logic](fact_yellow_taxi_trip_logical.md), [Chiều hỗ trợ](supporting_dimensions_logical.md), [Profile quan sát](selected_data_profile_observed.md), [Quyết định mô hình](logical_model_decisions.md), [Reference dimensions (Dũng)](../dung/reference_dimensions_logical.md), [Requirements (Phúc)](../phuc/requirements_traceability.md)

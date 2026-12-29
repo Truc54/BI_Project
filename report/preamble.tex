@@ -1,0 +1,78 @@
+% Gói lệnh và định dạng dùng chung cho toàn báo cáo
+% Chạy được với cả pdfLaTeX (Overleaf) và XeLaTeX/tectonic
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[vietnamese]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{amsmath,amssymb}
+\usepackage{multirow}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{xspace}
+\usepackage{upquote}
+
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}\xspace}
+\newcommand{\phase}{Báo cáo tổng kết}
+\newcommand{\groupname}{Nhóm 7}
+
+\geometry{a4paper,top=2cm,bottom=2cm,left=2cm,right=2cm}
+\setstretch{1.2}
+\AddToHook{env/longtable/begin}{\let\LongtableOriginalVss\vss\def\vss{\vskip 0pt plus 1fil}}
+\AddToHook{env/longtable/end}{\let\vss\LongtableOriginalVss}
+\emergencystretch=3em
+\raggedbottom
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\renewcommand{\thetable}{\arabic{table}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{1em}{}
+\titlespacing*{\section}{0pt}{10pt}{6pt}
+\titlespacing*{\subsection}{0pt}{7pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{5pt}{3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small DDS Yellow Taxi - \phase}
+\fancyhead[R]{\small \groupname}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{15pt}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black,hypertexnames=false}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlength{\tabcolsep}{4pt}
+
+% Ảnh chụp dashboard: khi có file thì chèn ảnh, chưa có thì hiện khung nhắc.
+% Cách dùng: \anhdashboard{ten_file.png}{Chú thích}{fig:nhan}
+\newcommand{\anhdashboard}[3]{%
+  \begin{figure}[H]\centering
+  \IfFileExists{figures/#1}%
+    {\includegraphics[width=\linewidth,keepaspectratio]{figures/#1}}%
+    {\fbox{\parbox[c][3.2cm][c]{0.96\linewidth}{\centering\small Chờ ảnh chụp dashboard\\ \path{figures/#1}}}}%
+  \caption{#2}\label{#3}\end{figure}}
+% Mục chưa có nội dung từ người phụ trách
+\newcommand{\phancho}[2]{\par\noindent\fbox{\parbox{0.96\linewidth}{\small\textbf{Phần của #1.} #2}}\par}

@@ -130,6 +130,10 @@ createOrReplace
 			formatString: $#,0.00
 			displayFolder: 05. Hourly Mobility & Spatial Flow
 
+		measure 'Borough Total Revenue' = CALCULATE([Hourly Revenue], REMOVEFILTERS('dim_vendor'))
+			formatString: $#,0.00
+			displayFolder: 05. Hourly Mobility & Spatial Flow
+
 		measure 'Route Trips' = SUM('agg_route_monthly'[trip_count])
 			formatString: #,0
 			displayFolder: 06. Popular Routes (O-D)

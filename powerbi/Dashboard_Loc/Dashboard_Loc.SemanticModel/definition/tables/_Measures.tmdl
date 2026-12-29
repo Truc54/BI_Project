@@ -1,0 +1,195 @@
+table _Measures
+	lineageTag: 6d341742-a243-42a2-90cf-96861247200f
+
+	measure 'Total Trips' = SUM('agg_trips_daily_core'[trip_count])
+		formatString: #,0
+		displayFolder: 01. Trips & Passengers
+		lineageTag: ef542b43-22b1-484c-a429-bdfea77e497e
+
+	measure 'Payment Share %' = DIVIDE([Total Trips], CALCULATE([Total Trips], REMOVEFILTERS('dim_payment_type')))
+		formatString: 0.00%
+		displayFolder: 01. Trips & Passengers
+		lineageTag: 05454095-fada-4554-8c45-d7d963563cda
+
+	measure 'Reported Passengers' = SUM('agg_trips_daily_core'[passenger_sum])
+		formatString: #,0
+		displayFolder: 01. Trips & Passengers
+		lineageTag: 5f06d471-abba-4564-9178-925ee85ac9af
+
+	measure 'Avg Passengers per Trip' = DIVIDE(SUM('agg_trips_daily_core'[passenger_sum]), SUM('agg_trips_daily_core'[reported_passenger_trips]))
+		formatString: 0.00
+		displayFolder: 01. Trips & Passengers
+		lineageTag: 210c0357-9e1e-4788-87b7-43af33c37ef6
+
+	measure 'Total Revenue' = SUM('agg_trips_daily_core'[total_amount_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 76068109-b765-4b96-b21e-75bbb18bfdd4
+
+	measure 'Revenue per Trip' = DIVIDE([Total Revenue], [Total Trips])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 17189ab9-3ec3-4f7f-b1be-ee022565eb5a
+
+	measure 'Daily Avg Revenue' = VAR DaysInPeriod = SUMX(VALUES('dim_date'[year_month]), CALCULATE(MAX('dim_date'[days_in_month]))) RETURN DIVIDE([Total Revenue], DaysInPeriod)
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: a84312ba-2630-46bc-9938-588b2029b1aa
+
+	measure 'Base Fare' = SUM('agg_trips_daily_core'[fare_amount_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: eefa3dd0-86dc-4a8a-bcaf-180ef573f888
+
+	measure 'Recorded Tips' = SUM('agg_trips_daily_core'[tip_amount_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: e40a4e05-c31b-493b-9211-46344d17228b
+
+	measure 'Tolls Amount' = SUM('agg_trips_daily_core'[tolls_amount_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 7ec4706d-3fe3-4fd8-b09c-184aaecffa83
+
+	measure 'Airport Fee' = SUM('agg_trips_daily_core'[airport_fee_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 1bf0d220-e10c-4a24-ae83-1f926ca995e8
+
+	measure 'Congestion Surcharge' = SUM('agg_trips_daily_core'[congestion_surcharge_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 58423404-d26b-4365-b389-d2084a8677d0
+
+	measure 'Improvement Surcharge' = SUM('agg_trips_daily_core'[improvement_surcharge_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: e32bda5f-bd72-4c93-a1f5-57abf2343c72
+
+	measure 'MTA Tax' = SUM('agg_trips_daily_core'[mta_tax_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 0e254f6e-0284-43fe-946a-226cf3f737d5
+
+	measure 'Extra Surcharge' = SUM('agg_trips_daily_core'[extra_sum])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 48899728-c196-4e1c-8d2b-24b3df095ec0
+
+	measure 'Avg Base Fare per Trip' = DIVIDE([Base Fare], [Total Trips])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 3fe8a8ce-a967-449b-bc57-68ced32ccbf9
+
+	measure 'Avg Tip per Trip' = DIVIDE([Recorded Tips], [Total Trips])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: a2a8e41b-1675-4530-88c2-cfdaa2a695b9
+
+	measure 'Avg Surcharges per Trip' = DIVIDE([Extra Surcharge] + [MTA Tax] + [Improvement Surcharge] + [Congestion Surcharge], [Total Trips])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 3fe68afa-5fb1-49f4-a4f8-7ebd53ba1f31
+
+	measure 'Avg Tolls per Trip' = DIVIDE([Tolls Amount], [Total Trips])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: 2fcfcd30-c184-41b4-96b7-504626e178f0
+
+	measure 'Avg Airport Fee per Trip' = DIVIDE([Airport Fee], [Total Trips])
+		formatString: $#,0.00
+		displayFolder: 02. Revenue & Fee Breakdown
+		lineageTag: a79f077f-4597-4614-a414-7ddac09506d0
+
+	measure 'Avg Distance (Miles)' = DIVIDE(SUM('agg_trips_daily_core'[trip_distance_sum]), [Total Trips])
+		formatString: 0.00
+		displayFolder: 03. Trip Efficiency & Tip Ratio
+		lineageTag: 256fc363-b735-4e85-a33a-e5c80d492a2a
+
+	measure 'Avg Duration (Min)' = DIVIDE(SUM('agg_trips_daily_core'[valid_duration_minutes_sum]), SUM('agg_trips_daily_core'[valid_duration_trips]))
+		formatString: 0.00
+		displayFolder: 03. Trip Efficiency & Tip Ratio
+		lineageTag: e735e69a-fd0f-464c-9fb4-cbf38619baeb
+
+	measure 'Weighted Tip Ratio %' = DIVIDE(SUM('agg_trips_daily_core'[valid_tip_amount_sum]), SUM('agg_trips_daily_core'[valid_tip_fare_sum]))
+		formatString: 0.00%
+		displayFolder: 03. Trip Efficiency & Tip Ratio
+		lineageTag: e368cee2-3cee-4e52-8c5f-193f4cbc5ee3
+
+	measure 'Avg Speed (mph)' = DIVIDE(SUM('agg_trips_daily_core'[valid_speed_distance_sum]), DIVIDE(SUM('agg_trips_daily_core'[valid_speed_minutes_sum]), 60))
+		formatString: 0.00
+		displayFolder: 03. Trip Efficiency & Tip Ratio
+		lineageTag: 0f1771b0-5b6f-41eb-a44f-797eee10bd5a
+
+	measure 'Revenue MoM %' = VAR PriorMonthRev = CALCULATE([Total Revenue], DATEADD('dim_date'[full_date], -1, MONTH)) RETURN DIVIDE([Total Revenue] - PriorMonthRev, PriorMonthRev)
+		formatString: 0.00%
+		displayFolder: 04. Time Intelligence (MoM & YoY)
+		lineageTag: 6b1bec9a-67d3-424a-a738-ba5aeb81ef42
+
+	measure 'Revenue YoY %' = VAR PriorYearRev = CALCULATE([Total Revenue], DATEADD('dim_date'[full_date], -1, YEAR)) RETURN DIVIDE([Total Revenue] - PriorYearRev, PriorYearRev)
+		formatString: 0.00%
+		displayFolder: 04. Time Intelligence (MoM & YoY)
+		lineageTag: 48cc7d33-440a-469f-8da0-1678d991e0f5
+
+	measure 'Trips MoM %' = VAR PriorMonthTrips = CALCULATE([Total Trips], DATEADD('dim_date'[full_date], -1, MONTH)) RETURN DIVIDE([Total Trips] - PriorMonthTrips, PriorMonthTrips)
+		formatString: 0.00%
+		displayFolder: 04. Time Intelligence (MoM & YoY)
+		lineageTag: 763d2a12-ad5f-4d91-9622-fe0176ebbb2e
+
+	measure 'Trips YoY %' = VAR PriorYearTrips = CALCULATE([Total Trips], DATEADD('dim_date'[full_date], -1, YEAR)) RETURN DIVIDE([Total Trips] - PriorYearTrips, PriorYearTrips)
+		formatString: 0.00%
+		displayFolder: 04. Time Intelligence (MoM & YoY)
+		lineageTag: 4b6b7577-91a5-47d2-8932-58a21d33f706
+
+	measure 'Pickup Trips' = SUM('agg_mobility_hourly'[pickup_trips])
+		formatString: #,0
+		displayFolder: 05. Hourly Mobility & Spatial Flow
+		lineageTag: ec934222-5283-470b-aeb1-ad61ecbecb4a
+
+	measure 'Dropoff Trips' = SUM('agg_mobility_hourly'[dropoff_trips])
+		formatString: #,0
+		displayFolder: 05. Hourly Mobility & Spatial Flow
+		lineageTag: 282b2720-55ce-4cfd-9dfc-6764b2aba5f9
+
+	measure 'Net Mobility Flow' = [Pickup Trips] - [Dropoff Trips]
+		formatString: +#,0;-#,0;0
+		displayFolder: 05. Hourly Mobility & Spatial Flow
+		lineageTag: ea4dc1b2-ad63-49b7-b17c-08521b9aee5d
+
+	measure 'Hourly Revenue' = SUM('agg_mobility_hourly'[pickup_revenue])
+		formatString: $#,0.00
+		displayFolder: 05. Hourly Mobility & Spatial Flow
+		lineageTag: 95199af6-0579-4b72-999d-37ac32e2b0cb
+
+	measure 'Route Trips' = SUM('agg_route_monthly'[trip_count])
+		formatString: #,0
+		displayFolder: 06. Popular Routes (O-D)
+		lineageTag: 46af7b94-46bd-49aa-9fee-5beee433e11d
+
+	measure 'Route Revenue' = SUM('agg_route_monthly'[total_amount_sum])
+		formatString: $#,0.00
+		displayFolder: 06. Popular Routes (O-D)
+		lineageTag: cd5610a0-8523-49fb-81ca-958ef27af0df
+
+	measure 'Route Avg Distance' = DIVIDE(SUM('agg_route_monthly'[trip_distance_sum]), [Route Trips])
+		formatString: 0.00
+		displayFolder: 06. Popular Routes (O-D)
+		lineageTag: 00b24ac4-13b1-47bd-bdfd-e6c67f6cfd1e
+
+	measure 'Route Avg Duration (Min)' = DIVIDE(SUM('agg_route_monthly'[valid_duration_minutes_sum]), SUM('agg_route_monthly'[valid_duration_trips]))
+		formatString: 0.00
+		displayFolder: 06. Popular Routes (O-D)
+		lineageTag: 691ba7ca-e1f0-4427-a9da-09d8214e0b2e
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Measures = _t]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Measures", type text}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"Measures"})
+				in
+				    #"Removed Columns"
+
+	annotation PBI_ResultType = Table
+

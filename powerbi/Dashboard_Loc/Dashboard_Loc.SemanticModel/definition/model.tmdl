@@ -1,0 +1,30 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["agg_mobility_hourly","agg_route_monthly","agg_trips_daily_core","dim_date","dim_distance_range","dim_passenger_group","dim_payment_type","dim_rate_code","dim_taxi_zone","dim_time","dim_vendor","_Measures"]
+
+annotation PBI_ProTooling = ["TMDLView_Desktop","DevMode"]
+
+ref table agg_mobility_hourly
+ref table agg_route_monthly
+ref table agg_trips_daily_core
+ref table dim_date
+ref table dim_distance_range
+ref table dim_passenger_group
+ref table dim_payment_type
+ref table dim_rate_code
+ref table dim_taxi_zone
+ref table dim_time
+ref table dim_vendor
+ref table _Measures
+
+ref cultureInfo en-US
+

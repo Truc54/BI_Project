@@ -1,0 +1,62 @@
+table dim_passenger_group
+	lineageTag: c45a4a8a-6b7e-4722-8d06-53b0f3025f77
+
+	column passenger_group_key
+		dataType: int64
+		formatString: 0
+		lineageTag: abcf8864-97da-4bc8-8bea-6bffc617fce8
+		summarizeBy: none
+		sourceColumn: passenger_group_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column passenger_group_name
+		dataType: string
+		lineageTag: 746686c9-4e0d-4bc5-8421-5dc666f2b566
+		summarizeBy: none
+		sourceColumn: passenger_group_name
+		sortByColumn: passenger_group_key
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column passenger_group_desc
+		dataType: string
+		lineageTag: 901609fd-5016-4240-81bb-39a8bc1a6ec5
+		summarizeBy: none
+		sourceColumn: passenger_group_desc
+
+		annotation SummarizationSetBy = Automatic
+
+	column min_passengers
+		dataType: int64
+		formatString: 0
+		lineageTag: 91ba5517-54f7-4a45-aef9-449cc5163fb6
+		summarizeBy: none
+		sourceColumn: min_passengers
+
+		annotation SummarizationSetBy = Automatic
+
+	column max_passengers
+		dataType: int64
+		formatString: 0
+		lineageTag: dc247762-276a-4ccb-be3d-434beac14e3d
+		summarizeBy: none
+		sourceColumn: max_passengers
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_passenger_group = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "warehouse"),
+				    dds_dim_passenger_group = Source{[Schema="dds",Item="dim_passenger_group"]}[Data]
+				in
+				    dds_dim_passenger_group
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

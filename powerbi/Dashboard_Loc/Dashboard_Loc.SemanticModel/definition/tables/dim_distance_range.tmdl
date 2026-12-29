@@ -1,0 +1,73 @@
+table dim_distance_range
+	lineageTag: eea10e57-5559-4624-b295-92c40e22f54c
+
+	column distance_range_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 49af2612-642c-4ae2-bee5-0b3f5e679dce
+		summarizeBy: none
+		sourceColumn: distance_range_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance_range_name
+		dataType: string
+		lineageTag: 0d08f05e-4dff-4d98-a87b-8d2008661cb8
+		summarizeBy: none
+		sourceColumn: distance_range_name
+		sortByColumn: sort_order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance_range_desc
+		dataType: string
+		lineageTag: 0735f9a2-197d-46af-b617-733ff98bb64e
+		summarizeBy: none
+		sourceColumn: distance_range_desc
+
+		annotation SummarizationSetBy = Automatic
+
+	column min_miles
+		dataType: double
+		lineageTag: 34dd3659-b75e-4375-8efc-a65992da0c22
+		summarizeBy: none
+		sourceColumn: min_miles
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column max_miles
+		dataType: double
+		lineageTag: 6c9fc020-64d1-4b1f-8fba-565af03f7986
+		summarizeBy: none
+		sourceColumn: max_miles
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column sort_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 9569b077-a0f2-4167-98ff-b82d7931a3d0
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_distance_range = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "warehouse"),
+				    dds_dim_distance_range = Source{[Schema="dds",Item="dim_distance_range"]}[Data]
+				in
+				    dds_dim_distance_range
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

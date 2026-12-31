@@ -1,8 +1,10 @@
-from os import path
 from pathlib import Path
+
 import pandas as pd
+
 if 'data_loader' not in globals():
     from mage_ai.data_preparation.decorators import data_loader
+
 
 MONTHS_2022_2023 = [
     f"{year}-{month:02d}"
@@ -10,80 +12,53 @@ MONTHS_2022_2023 = [
     for month in range(1, 13)
 ]
 
+
+def _source_path(month):
+    name = f"yellow_tripdata_{month}.parquet"
+    for root in (Path('/home/src/dataset/trip_data'), Path('dataset/trip_data')):
+        if (root / name).is_file():
+            return root / name
+    raise FileNotFoundError(f"Thiếu tệp nguồn {name}.")
+
+
 @data_loader
-def load_source_files(*args, **kwargs):
-    """
-    Đọc dữ liệu nguồn Parquet theo chế độ nạp (Full Load hoặc Incremental Load).
-    """
-    load_mode = str(kwargs.get('load_mode', 'incremental')).lower()
-    batch_month = kwargs.get('batch_month')
-
+def load_source_files(window_data, *args, **kwargs):
+    """Dùng cùng cửa sổ với filter_incremental, kể cả khi chỉ định batch_month."""
+    load_mode = window_data['load_mode']
+    months = window_data['target_months']
     if load_mode == 'full':
-        months_to_load = MONTHS_2022_2023
-        print(f"[*] [FULL LOAD] Đang chuẩn bị đọc toàn bộ 24 tháng...")
+        if months != MONTHS_2022_2023:
+            raise ValueError('Full load yêu cầu đủ 24 tháng từ 2022-01 đến 2023-12.')
+    elif load_mode == 'incremental':
+        if not months:
+            # Khi chạy riêng block, không để dữ liệu rỗng đi vào filter_incremental.
+            return {'status': 'SKIPPED', 'months': [], 'rows_read': 0, 'load_mode': load_mode}
+        if len(months) != 1 or months[0] not in MONTHS_2022_2023:
+            raise ValueError(f"Batch tháng không hợp lệ: {months}")
+        lset_month = window_data['lset'][:7]
+        next_month = next((m for m in MONTHS_2022_2023 if m > lset_month), None)
+        if months[0] > lset_month and months[0] != next_month:
+            raise ValueError(f"Không thể bỏ qua tháng {next_month} để nạp {months[0]}.")
     else:
-        # Incremental: luôn luôn đồng bộ với Watermark trong DB để lấy mẻ tiếp theo
-        try:
-            from datetime import datetime
-            from mage_ai.settings.repo import get_repo_path
-            from mage_ai.io.config import ConfigFileLoader
-            import psycopg2
-            config_path = path.join(get_repo_path(), 'io_config.yaml')
-            config = ConfigFileLoader(config_path, 'default').config
-            conn = psycopg2.connect(
-                dbname=config.get('POSTGRES_DBNAME'),
-                user=config.get('POSTGRES_USER'),
-                password=config.get('POSTGRES_PASSWORD'),
-                host=config.get('POSTGRES_HOST'),
-                port=config.get('POSTGRES_PORT'),
-            )
-            cur = conn.cursor()
-            cur.execute("SELECT lset FROM control.etl_watermark WHERE pipeline_name = 'yellow_taxi_ingestion';")
-            row = cur.fetchone()
-            cur.close()
-            conn.close()
-            lset = row[0] if row else None
+        raise ValueError(f"Chế độ nạp không hợp lệ: {load_mode}")
 
-            target = []
-            for m in MONTHS_2022_2023:
-                y, mon = map(int, m.split('-'))
-                if lset is None or datetime(y, mon, 1) > lset:
-                    target.append(m)
-            months_to_load = [target[0]] if target else ['2022-01']
-        except Exception:
-            months_to_load = [batch_month] if batch_month else ['2022-01']
-
-        print(f"[*] [INCREMENTAL LOAD] Đang chuẩn bị đọc batch: {months_to_load}")
-
+    # Kiểm tra toàn bộ đường dẫn trước khi đọc tệp đầu tiên hoặc TRUNCATE Stage.
+    paths = [_source_path(month) for month in months]
     dfs = []
-    total_read = 0
-    for m in months_to_load:
-        candidates = [
-            Path(f"/home/src/dataset/trip_data/yellow_tripdata_{m}.parquet"),
-            Path(f"dataset/trip_data/yellow_tripdata_{m}.parquet"),
-        ]
-        file_path = next((p for p in candidates if p.exists()), None)
-        if not file_path:
-            print(f"[!] Không tìm thấy file Parquet cho tháng {m}")
-            continue
-
+    for month, file_path in zip(months, paths):
         print(f"[*] Đọc file: {file_path.name}")
         df = pd.read_parquet(file_path, engine='pyarrow')
-        df['source_file_month'] = m
+        if df.empty:
+            raise ValueError(f"Tệp nguồn rỗng: {file_path.name}")
+        df['source_file_month'] = month
         df['source_row_number'] = range(1, len(df) + 1)
         dfs.append(df)
-        total_read += len(df)
-
-    if not dfs:
-        raise FileNotFoundError("Không tìm thấy tệp Parquet nào phù hợp!")
 
     combined_df = pd.concat(dfs, ignore_index=True) if len(dfs) > 1 else dfs[0]
-    print(f"[✓] Đọc thành công {len(combined_df):,} dòng từ nguồn.")
-
     return {
         'df': combined_df,
         'rows_read': len(combined_df),
-        'months': months_to_load,
+        'months': months,
         'load_mode': load_mode,
-        'file_name': f"yellow_tripdata_{months_to_load[0]}.parquet" if len(months_to_load) == 1 else "all_24_months.parquet",
+        'file_name': paths[0].name if len(paths) == 1 else 'all_24_months.parquet',
     }

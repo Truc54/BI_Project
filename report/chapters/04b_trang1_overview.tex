@@ -4,19 +4,31 @@
 \subsection{Trang 1: Tổng quan và tăng trưởng (C1, C8, E4)}
 \label{sec:page1}
 
-Năm 2023, Yellow Taxi ghi nhận \textbf{ít hơn 1.345.445 chuyến (-3,39\%) nhưng doanh thu cao hơn 230.994.220,62 USD (+26,88\%)} so với năm 2022. Doanh thu bình quân mỗi chuyến tăng từ 21,67 lên 28,46 USD, đủ bù phần doanh thu giảm do số chuyến giảm.
+Năm 2023, Yellow Taxi thực hiện ít hơn 1.345.445 chuyến (-3,39\%) nhưng thu thêm 230.994.220,62 USD so với năm 2022. Doanh thu bình quân tăng từ 21,67 lên 28,46 USD/chuyến, đủ bù phần giảm do số chuyến đi xuống.
 
-\anhdashboard{dashboard_trang1.png}{Dashboard Trang 1: Tổng quan và tăng trưởng}{fig:page1}
+\begingroup
+\setlength{\intextsep}{7pt}
+\anhdashboard{dashboard_trang1.png}{Trang 1 với cả hai năm, tất cả các tháng và các quận đón khách}{fig:page1}
+
+\newpage
+\noindent\textbf{Cách đọc thẻ tăng trưởng.} Khi chọn cả hai năm (Hình~\ref{fig:page1}), kỳ gốc 2021--2022 chỉ có dữ liệu năm 2022. Thẻ 126,88\% so sánh 24 tháng với 12 tháng. Chọn năm 2023 (Hình~\ref{fig:p1_kpi_2023}) để so hai kỳ 12 tháng và đọc mức tăng \textbf{26,88\%} so với năm 2022.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/p1_kpi_2023.png}
+\caption{Sáu chỉ tiêu của Trang 1 khi chọn năm 2023, giữ tất cả tháng và quận đón}\label{fig:p1_kpi_2023}
+\end{figure}
 
 \begin{table}[H]
 \centering\small
-\renewcommand{\arraystretch}{1.12}
+\renewcommand{\arraystretch}{1.05}
 \caption{Chỉ tiêu tổng quan theo năm}\label{tab:p1_kpi}
 \begin{tabular}{l r r r}
 \toprule
 \textbf{Chỉ tiêu} & \textbf{2022} & \textbf{2023} & \textbf{Cả kỳ}\\
 \midrule
 Số chuyến & 39.655.573 & 38.310.128 & 77.965.701\\
+Chuyến có số khách lớn hơn 0 & 37.523.926 & 36.417.767 & 73.941.693\\
 Lượt khách ghi nhận & 53.646.203 & 50.706.835 & 104.353.038\\
 Khách bình quân trên chuyến có khai báo & 1,43 & 1,39 & 1,41\\
 Doanh thu (USD) & 859.384.673,38 & 1.090.378.894,00 & 1.949.763.567,38\\
@@ -25,14 +37,14 @@ Doanh thu bình quân (USD/chuyến) & 21,67 & 28,46 & 25,01\\
 \end{tabular}
 \end{table}
 
-Có thể tách chênh lệch doanh thu thành hai phần. Nếu giữ mức thu bình quân năm 2022 và chỉ thay số chuyến, doanh thu giảm 29.157.435,50 USD. Áp mức thu bình quân năm 2023 lên 38.310.128 chuyến làm doanh thu tăng 260.151.656,12 USD. Như vậy, xét về mặt số học, toàn bộ mức tăng doanh thu đến từ doanh thu bình quân mỗi chuyến (+31,33\%).
+Với mức thu bình quân năm 2022, phần doanh thu giảm do sản lượng là 29.157.435,50 USD. Trên 38.310.128 chuyến năm 2023, mức thu bình quân tăng 31,33\% làm doanh thu tăng 260.151.656,12 USD. Chênh lệch giữa hai khoản, tính trước khi làm tròn, khớp với mức tăng thực tế.
 
 \subsubsection{C1: biến động số chuyến theo thời gian}
-Phép Roll-up cộng số chuyến và lượt khách từ ngày lên tháng, quý và năm.
+Trên C1, cột biểu diễn số chuyến và đường biểu diễn lượt khách ghi nhận. Phép \textit{Roll-up} cộng từ ngày lên tháng, quý và năm để xác định quý đóng góp nhiều nhất vào mức giảm cả năm.
 
 \begin{table}[H]
 \centering\small
-\renewcommand{\arraystretch}{1.12}
+\renewcommand{\arraystretch}{1.05}
 \caption{Số chuyến theo quý}\label{tab:p1_quarter}
 \begin{tabular}{l r r r r}
 \toprule
@@ -46,12 +58,18 @@ IV & 10.327.639 & 10.238.527 & -0,86\% & 13.435.095\\
 \end{tabular}
 \end{table}
 
-Quý III giảm 932.806 chuyến, tương đương 69,33\% mức giảm ròng cả năm. Phép Drill-down theo nhánh 2023, quý III, tháng 9 cho thấy ba ngày 22, 23 và 24/09 chỉ có lần lượt 4.633, 5.732 và 4.813 chuyến, trong khi các ngày còn lại của tháng có trung bình khoảng 104.900 chuyến. Số chuyến có khai báo số khách trong ba ngày này cũng chỉ là 20, 16 và 95. Mức giảm đột ngột như vậy nhiều khả năng do nguồn thiếu bản ghi. Nếu ba ngày này đạt mức trung bình của tháng, quý III có thêm khoảng 0,3 triệu chuyến, tương đương gần một phần ba mức giảm của quý. Do đó, không nên diễn giải toàn bộ mức giảm là nhu cầu giảm. Trong năm 2022, ngày 18/09 có hiện tượng tương tự với 4.229 chuyến.
+Quý III giảm 932.806 chuyến, chiếm 69,33\% mức giảm ròng cả năm. Khi \textit{Drill-down} từ năm 2023 qua quý III tới tháng 9, các ngày 22, 23 và 24/09 chỉ có 4.633, 5.732 và 4.813 chuyến. Nếu đạt mức trung bình của 27 ngày còn lại (104.900 chuyến/ngày), ba ngày này sẽ có thêm khoảng 300.000 chuyến. Báo cáo giữ nguyên số liệu gốc.
 
+Ba ngày trên lần lượt có 20, 16 và 95 chuyến khai báo số khách dương. Ngày 22/09, 34 lượt khách trên 20 chuyến cho ra 1,70 khách/chuyến. Mẫu này chỉ chiếm 0,43\% số chuyến trong ngày, so với 94,84\% toàn kỳ. Cần kiểm tra độ đầy đủ của nguồn trước khi kết luận nhu cầu giảm.
+
+\endgroup
+\newpage
 \subsubsection{C8: tổng doanh thu và các cấu phần}
+Ma trận C8 đặt tám khoản tiền cạnh tổng doanh thu theo tháng. Lọc từng năm giúp xác định khoản nào thay đổi mạnh. Xem tiếp từng tháng cho biết chênh lệch xuất hiện thường xuyên hay chỉ tập trung ở một kỳ.
+
 \begin{table}[H]
 \centering\small
-\renewcommand{\arraystretch}{1.12}
+\renewcommand{\arraystretch}{1.05}
 \caption{Tổng doanh thu và các khoản ghi nhận}\label{tab:p1_components}
 \begin{tabular}{l r r r}
 \toprule
@@ -71,17 +89,130 @@ Phí sân bay & 3.729.871,75 & 5.182.552,70 & 0,48\%\\
 \end{tabular}
 \end{table}
 
-Tám tỷ lệ cộng lại đạt 101,81\% vì ở phần lớn bản ghi của Vendor 1, khoản \code{extra} nhiều khả năng đã gộp phụ phí ùn tắc và phí sân bay, nên các phụ phí này bị tính hai lần khi cộng ngang (Mục~\ref{sec:profile}). Theo OD-02, doanh thu luôn lấy từ \code{total\_amount} và không ép các khoản cộng khớp.
+Năm 2023, tổng tám khoản là 1.110.144.036,60 USD, bằng 101,81\% doanh thu và vượt tổng tiền ghi nhận \textbf{19.765.142,60 USD}. Kết quả khảo sát ở Mục~\ref{sec:profile} cho thấy trường \code{extra} của Vendor 1 nhiều khả năng đã bao gồm phụ phí ùn tắc hoặc sân bay. Cộng ngang các cột có thể tính trùng những khoản này. Theo OD-02, doanh thu lấy trực tiếp từ \code{total\_amount}.
 
-Cơ cấu năm 2022 chịu ảnh hưởng của một nhóm bản ghi bất thường: tháng 12/2022 có tổng cước gốc âm 120.178.754,99 USD và tip 188.307.347,69 USD. Nguyên nhân là hai nhóm bản ghi ngày 14/12/2022 của Vendor 2 có cước và tip rất lớn, trái dấu và gần như triệt tiêu nhau. Nếu chỉ so tháng 1 đến tháng 11, tip năm 2023 tăng 24,81\% so với năm 2022.
+\medskip
+\noindent\textbf{Ảnh hưởng của ngoại lệ tháng 12/2022.} Cước gốc tháng này là -120.178.754,99 USD, trong khi tip ghi nhận lên đến 188.307.347,69 USD. Đối chiếu theo ngày và nhà cung cấp cho thấy hai nhóm chuyến của Vendor 2 có cước và tip trái dấu, gần như triệt tiêu nhau.
 
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.14}
+\caption{Hai nhóm chuyến bất thường của Vendor 2 ngày 14/12/2022}\label{tab:p1_vendor2}
+\begin{tabular}{r r r r}
+\toprule
+\textbf{Số chuyến} & \textbf{Cước gốc (USD)} & \textbf{Tip ghi nhận (USD)} & \textbf{Tổng tiền (USD)}\\
+\midrule
+5 & -133.391.361,87 & 133.391.375,94 & 30,57\\
+7 & -44.463.664,23 & 44.463.810,91 & 176,33\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mỗi dòng trong Bảng~\ref{tab:p1_vendor2} là một nhóm trên \path{agg_trips_daily_core}. Hai nhóm gồm 12 chuyến với tổng tiền chỉ 206,90 USD. Vì vậy, việc đối soát đúng tổng doanh thu chưa đủ để xác nhận độ tin cậy của từng khoản.
+
+Tính đủ 12 tháng, tip ghi nhận năm 2023 giảm \textbf{52,97\%}. Khi cùng giới hạn ở tháng 1 đến tháng 11 của mỗi năm, tổng tip tăng từ 98.600.146,51 lên 123.062.975,71 USD, tức \textbf{tăng 24,81\%}. Kết quả đảo chiều khi thay đổi phạm vi so sánh. Do đó, chưa thể suy ra hành khách đã giảm mức trả tip từ số liệu cả năm.
+
+\newpage
+\begingroup
+\setlength{\intextsep}{7pt}
 \subsubsection{E4: tăng trưởng so với cùng kỳ và tháng trước}
+E4 chia chênh lệch cho giá trị tháng trước (MoM) hoặc cùng tháng năm trước (YoY). Thiếu kỳ gốc, bảng để trống MoM tháng 1/2022 và YoY cả năm 2022.
+
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.86\linewidth]{figures/e4_tang_truong_yoy.png}
+\includegraphics[width=0.78\linewidth]{figures/e4_tang_truong_yoy.png}
 \caption{Tăng trưởng doanh thu và số chuyến từng tháng năm 2023 so với cùng tháng năm 2022}\label{fig:e4_yoy}
 \end{figure}
 
-Doanh thu tăng so với cùng kỳ ở cả 12 tháng, còn số chuyến chỉ tăng ở tháng 1 và tháng 11 (Hình~\ref{fig:e4_yoy}). Doanh thu tháng 1/2023 tăng 75,44\% so với nền thấp của tháng 1/2022, nhưng giảm 0,72\% so với tháng 12/2022. Tháng 10/2023 có doanh thu cao nhất năm, 102.749.077,92 USD, dù số chuyến vẫn thấp hơn cùng kỳ 4,17\%.
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.10}
+\caption{Biến động số chuyến và doanh thu ở bốn tháng tiêu biểu năm 2023}\label{tab:p1_growth}
+\begin{tabular}{l r r r r r r}
+\toprule
+& \multicolumn{3}{c}{\textbf{Số chuyến}} & \multicolumn{3}{c}{\textbf{Doanh thu}}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Tháng} & \textbf{Chuyến} & \textbf{MoM} & \textbf{YoY} & \textbf{USD} & \textbf{MoM} & \textbf{YoY}\\
+\midrule
+01/2023 & 3.066.731 & -9,79\% & +24,47\% & 82.863.705,31 & -0,72\% & +75,44\%\\
+07/2023 & 2.907.093 & -12,10\% & -8,42\% & 83.050.030,30 & -13,61\% & +22,05\%\\
+10/2023 & 3.522.269 & +23,73\% & -4,17\% & 102.749.077,92 & +21,19\% & +25,66\%\\
+12/2023 & 3.376.527 & +1,10\% & -0,68\% & 96.371.223,25 & +0,56\% & +15,46\%\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Khi Slice theo quận đón, Manhattan giảm 4,18\% số chuyến nhưng tăng 24,20\% doanh thu. Queens tăng 8,93\% số chuyến và 44,14\% doanh thu; với 9,82\% số chuyến, quận này tạo ra 24,08\% doanh thu năm 2023.
+Doanh thu tăng so với cùng kỳ ở cả 12 tháng, còn số chuyến chỉ tăng trong tháng 1 và tháng 11 (Hình~\ref{fig:e4_yoy}). Tháng 1/2023, doanh thu giảm 0,72\% so với tháng 12/2022 nhưng tăng 75,44\% so với mức nền 47.231.556,17 USD của tháng 1/2022. Tháng 10/2023 đạt doanh thu cao nhất năm dù số chuyến vẫn thấp hơn cùng kỳ 4,17\%.
+
+\subsubsection{So sánh theo quận đón khách}
+Phép \textit{Slice} lần lượt lọc theo quận đón. Mỗi quận dùng cùng kỳ năm 2022 làm mốc.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.05}
+\caption{Sản lượng và doanh thu theo quận đón năm 2023}\label{tab:p1_borough}
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Quận} & \textbf{Số chuyến} & \textbf{YoY chuyến} & \textbf{Doanh thu (USD)} & \textbf{YoY doanh thu} & \textbf{USD/chuyến}\\
+\midrule
+Manhattan & 33.806.169 & -4,18\% & 801.950.673,12 & +24,20\% & 23,72\\
+Queens & 3.761.524 & +8,93\% & 262.533.951,21 & +44,14\% & 69,79\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Manhattan giảm 1.475.210 chuyến, vượt mức giảm ròng của toàn hệ thống. Queens tăng 308.276 chuyến, bù một phần mức giảm trên. Queens chiếm 9,82\% số chuyến nhưng tạo ra 24,08\% doanh thu năm 2023. Cần so sánh thêm quãng đường và biểu giá để lý giải mức thu bình quân 69,79 USD/chuyến tại đây.
+
+\endgroup
+\newpage
+\subsubsection*{Phụ lục SQL của Trang 1}
+Sau khi khôi phục bản sao lưu 11 bảng vào PostgreSQL, chạy các truy vấn trên schema \code{dds}. Bảng tổng hợp ngày đã giới hạn theo ngày đón trong giai đoạn 2022--2023. Vì mỗi dòng đại diện cho một nhóm chuyến, sản lượng được tính bằng \code{SUM(trip\_count)}.
+
+\medskip
+\noindent\textbf{C1 và phép lọc theo quận.} Truy vấn trả về nhiều cấp tổng hợp. Chọn một cấp trong cột \code{report\_level} để tránh cộng trùng. Ở cấp ngày, lọc ngày 22/09/2023 để kiểm tra 4.633 chuyến và 34 lượt khách. Ở cấp quận, dùng hai năm của cùng quận để tính YoY cho Bảng~\ref{tab:p1_borough}.
+
+\begingroup
+\footnotesize\setstretch{1.0}
+\begin{verbatim}
+SELECT CASE
+         WHEN GROUPING(z.borough) = 0 THEN 'borough'
+         WHEN GROUPING(d.full_date) = 0 THEN 'day'
+         WHEN GROUPING(d.year_month) = 0 THEN 'month'
+         WHEN GROUPING(d.quarter) = 0 THEN 'quarter'
+         ELSE 'year'
+       END AS report_level,
+       d.year, d.quarter, d.year_month, d.full_date, z.borough,
+       SUM(a.trip_count) AS trips,
+       SUM(a.reported_passenger_trips) AS reported_trips,
+       SUM(a.passenger_sum) AS passengers,
+       ROUND(SUM(a.passenger_sum)::numeric
+             / NULLIF(SUM(a.reported_passenger_trips), 0), 2) AS avg_passengers,
+       ROUND(SUM(a.total_amount_sum), 2) AS revenue,
+       ROUND(SUM(a.total_amount_sum)
+             / NULLIF(SUM(a.trip_count), 0), 2) AS revenue_per_trip
+FROM dds.agg_trips_daily_core AS a
+JOIN dds.dim_date AS d ON d.date_key = a.pickup_date_key
+JOIN dds.dim_taxi_zone AS z ON z.zone_key = a.pickup_zone_key
+GROUP BY GROUPING SETS (
+    (d.year), (d.year, d.quarter), (d.year, d.quarter, d.year_month),
+    (d.year, d.quarter, d.year_month, d.full_date), (d.year, z.borough)
+)
+ORDER BY d.year, report_level, d.quarter, d.year_month, d.full_date, z.borough;
+\end{verbatim}
+\endgroup
+
+\noindent\textbf{C8 và ngoại lệ của Vendor 2.} Ngưỡng 10 triệu USD chỉ dùng để tìm hai nhóm trong Bảng~\ref{tab:p1_vendor2}. Khi tính tổng doanh thu, nhóm giữ nguyên mọi khoản ghi nhận.
+\begingroup
+\footnotesize\setstretch{1.0}
+\begin{verbatim}
+SELECT daily_core_key, trip_count, fare_amount_sum,
+       tip_amount_sum, total_amount_sum
+FROM dds.agg_trips_daily_core
+WHERE pickup_date_key = 20221214 AND vendor_key = 2
+  AND fare_amount_sum < -10000000 AND tip_amount_sum > 10000000
+ORDER BY trip_count;
+\end{verbatim}
+\endgroup
+
+\noindent\textbf{E4 và đối chiếu 24 tháng.} Tệp \path{deliverables/phase3/dung/doi_chieu_24_thang.sql} tái lập các chỉ tiêu theo tháng, kèm kết quả trong tệp CSV cùng tên. Truy vấn dùng \code{LAG} với độ trễ 1 và 12 trên chuỗi tháng liên tục trước khi lọc năm 2023. Cách này giữ được cả tháng 12/2022 và tháng 1/2022 làm hai kỳ gốc cho tháng 1/2023.
+\clearpage

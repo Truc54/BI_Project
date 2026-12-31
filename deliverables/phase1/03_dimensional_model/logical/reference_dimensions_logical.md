@@ -28,26 +28,27 @@ Phục vụ toàn bộ các phân tích không gian và địa lý (Spatial Anal
 
 ### 2.2. Thiết kế Cấu trúc Logic
 
-| Tên thuộc tính logic | Tên cột logic | Kiểu dữ liệu | Vai trò / Ràng buộc | Định nghĩa nghiệp vụ & Quy tắc chuẩn hóa |
+| Tên thuộc tính logic | Tên cột vật lý (`dds`) | Kiểu dữ liệu | Vai trò / Ràng buộc | Định nghĩa nghiệp vụ & Quy tắc chuẩn hóa |
 |:---|:---|:---:|:---:|:---|
-| **Taxi Zone Key** | `TaxiZoneKey` | INTEGER | **Primary Key** (Surrogate) | Khóa thay thế duy nhất đại diện cho từng vùng địa lý trong kho dữ liệu (bắt đầu từ 1, -1 cho giá trị lỗi/không hợp lệ). |
-| **Location ID** | `LocationID` | INTEGER | **Business Key** (Natural) | Mã định danh khu vực do NYC TLC ban hành (từ 1 đến 265). |
-| **Borough Name** | `Borough` | VARCHAR(50) | Attribute / Hierarchy Level | Tên quận thuộc NYC: `Manhattan`, `Queens`, `Brooklyn`, `Bronx`, `Staten Island`, `EWR`, hoặc `Unknown`. |
-| **Zone Name** | `Zone` | VARCHAR(100) | Attribute / Hierarchy Level | Tên cụ thể của tiểu vùng/khu phố (ví dụ: `Upper East Side South`, `JFK Airport`). |
-| **Service Zone** | `ServiceZone` | VARCHAR(50) | Attribute | Vùng dịch vụ taxi TLC quy định: `Yellow Zone`, `Boro Zone`, `Airports`, `EWR`, `N/A`. |
-| **Has Geometry Flag** | `HasGeometry` | BOOLEAN | Metadata Flag | Cờ đánh dấu vùng có polygon hình học trong Shapefile (`TRUE` cho ID 1–263, `FALSE` cho ID 264–265). |
+| **Taxi Zone Key** | `zone_key` | INTEGER | **Primary Key** (Surrogate) | Khóa thay thế ánh xạ từ `location_id` (`1–265`; `-1` cho giá trị thiếu/không hợp lệ). |
+| **Location ID** | `location_id` | INTEGER | **Business Key** (Natural) | Mã định danh khu vực do NYC TLC ban hành (`1–265`, `-1` ở bản ghi mặc định). |
+| **Borough Name** | `borough` | VARCHAR(50) | Attribute / Hierarchy Level | Tên quận chuẩn hóa: `Manhattan`, `Queens`, `Brooklyn`, `Bronx`, `Staten Island`, `EWR`, `Unknown`, `N/A`. |
+| **Zone Name** | `zone_name` | VARCHAR(100) | Attribute / Hierarchy Level | Tên cụ thể của tiểu vùng/khu phố (ví dụ: `Upper East Side South`, `JFK Airport`). |
+| **Service Zone** | `service_zone` | VARCHAR(50) | Attribute | Vùng dịch vụ taxi TLC quy định: `Yellow Zone`, `Boro Zone`, `Airports`, `EWR`, `N/A`. |
+| **Has Geometry Flag** | `has_geometry` | BOOLEAN | Metadata Flag | Cờ đánh dấu vùng có polygon hình học trong Shapefile (`TRUE` cho ID `1–263`, `FALSE` cho ID `264`, `265` và `-1`). |
+| **Unknown Member Flag** | `is_unknown_member` | BOOLEAN | Metadata Flag | Cờ phân biệt thành viên ngoại lệ `-1` (`TRUE`) với 265 mã TLC hợp lệ kể cả ID `264` (`FALSE`). |
 
 ### 2.3. Hệ thống phân cấp (Hierarchy)
 $$\text{Borough} \longrightarrow \text{Zone} \longrightarrow \text{LocationID}$$
 
 ### 2.4. Quy tắc chuẩn hóa dữ liệu đặc thù & Giới hạn Shapefile (Đồng thuận OD-06)
-* **Bảo toàn nguyên vẹn giá trị gốc của ID 264 và 265 từ `taxi_zone_lookup.csv`:**
-  * `LocationID = 264`: `Borough = 'Unknown'`, `Zone = 'NV'`, `ServiceZone = 'N/A'`, `HasGeometry = FALSE`. (Theo đúng nguyên bản bảng lookup: Zone = 'NV' / 'N/A').
-  * `LocationID = 265`: `Borough = 'N/A'`, `Zone = 'Outside of NYC'`, `ServiceZone = 'N/A'`, `HasGeometry = FALSE`. (Giữ đúng Borough = 'N/A' từ nguồn, không tự sửa thành 'Outside NYC').
+* **Bảo toàn nguyên vẹn giá trị gốc của ID 264 và 265 từ `taxi_zone_lookup.csv` (khớp `stg_taxi_zones_cleaned` & `dim_taxi_zone`):**
+  * `location_id = 264`: `borough = 'Unknown'`, `zone_name = 'N/A'`, `service_zone = 'N/A'`, `has_geometry = FALSE`, `is_unknown_member = FALSE`.
+  * `location_id = 265`: `borough = 'N/A'`, `zone_name = 'Outside of NYC'`, `service_zone = 'N/A'`, `has_geometry = FALSE`, `is_unknown_member = FALSE`.
   * **Quy tắc hình học:** Tuyệt đối không tự vẽ thêm hoặc phỏng đoán polygon cho 264 và 265. Giữ nguyên để bảo toàn toàn vẹn khóa ngoại từ bảng Fact.
-* **Bản ghi mặc định ngoại lệ (Missing Member `-1` - Phân biệt rõ với ID 264):**
-  * `TaxiZoneKey = -1`: Dành cho các cuốc xe có `PULocationID` hoặc `DOLocationID` bị `NULL` hoặc mang giá trị lỗi ngoài dải 1–265.
-  * **Thuộc tính thành viên `-1`:** `LocationID = NULL`, `Borough = 'Thiếu mã vùng (Missing)'`, `Zone = 'Chưa xác định'`, `ServiceZone = 'N/A'`, `HasGeometry = FALSE`. (Đặt nhãn riêng biệt rõ ràng để khi roll-up không bị gộp trùng vào Borough `'Unknown'` của ID 264).
+* **Bản ghi mặc định ngoại lệ (Missing Member `-1` - Phân biệt rõ với ID 264 bằng `zone_name` và `is_unknown_member`):**
+  * `zone_key = -1`: Dành cho các cuốc xe có `PULocationID` hoặc `DOLocationID` bị `NULL` hoặc mang giá trị lỗi ngoài dải 1–265.
+  * **Thuộc tính thành viên `-1`:** `location_id = -1`, `borough = 'Unknown'`, `zone_name = 'Unknown Zone'`, `service_zone = 'N/A'`, `has_geometry = FALSE`, `is_unknown_member = TRUE` (phân biệt tường minh với ID 264 qua cờ `is_unknown_member = TRUE` và tên vùng `'Unknown Zone'`).
 
 ### 2.5. Cơ chế Role-Playing với Fact
 Bảng `DimTaxiZone` đóng 2 vai trò độc lập (Role-Playing Dimension) khi kết nối với `FactYellowTaxiTrip`:
@@ -65,20 +66,20 @@ Hỗ trợ phân tích thị phần, sản lượng chuyến đi và doanh thu c
 
 | Tên thuộc tính logic | Tên cột logic | Kiểu dữ liệu | Vai trò / Ràng buộc | Định nghĩa nghiệp vụ & Quy tắc chuẩn hóa |
 |:---|:---|:---:|:---:|:---|
-| **Vendor Key** | `VendorKey` | INTEGER | **Primary Key** (Surrogate) | Khóa thay thế duy nhất cho từng nhà cung cấp. |
-| **Vendor ID** | `VendorID` | INTEGER | **Business Key** (Natural) | Mã nhà cung cấp thô từ dữ liệu nguồn (1, 2). |
-| **Vendor Name** | `VendorName` | VARCHAR(100) | Attribute | Tên pháp nhân đầy đủ theo quy định của TLC. |
-| **Vendor Short Name**| `VendorShortName`| VARCHAR(50) | Attribute | Tên viết tắt thông dụng trong ngành: `CMT`, `VeriFone (VTS/Curb)`. |
+| **Vendor Key** | `vendor_key` | INTEGER | **Primary Key** (Surrogate) | Khóa thay thế duy nhất cho từng nhà cung cấp (`1, 2, 5, 6, -1`). |
+| **Vendor ID** | `vendor_id` | INTEGER | **Business Key** (Natural) | Mã nhà cung cấp thô từ dữ liệu nguồn (`1, 2, 5, 6`, `-1` cho bản ghi mặc định). |
+| **Vendor Name** | `vendor_name` | VARCHAR(100) | Attribute | Tên pháp nhân đầy đủ theo quy định của TLC. |
+| **Vendor Short Name**| `vendor_short_name`| VARCHAR(50) | Attribute | Tên viết tắt thông dụng trong ngành: `CMT`, `VeriFone / Curb / VTS`, `Code 5`, `Code 6`, `Unknown`. |
 
-### 3.3. Dữ liệu thành viên chuẩn (Standard Dimension Members - Cập nhật OD-04)
+### 3.3. Dữ liệu thành viên chuẩn (Standard Dimension Members - Đồng bộ `dim_vendor.sql`, OD-04)
 
-| `VendorKey` | `VendorID` | `VendorName` | `VendorShortName` | Ghi chú & Nguồn gốc |
+| `vendor_key` | `vendor_id` | `vendor_name` | `vendor_short_name` | Ghi chú & Nguồn gốc |
 |:---:|:---:|:---|:---|:---|
 | `1` | `1` | Creative Mobile Technologies, LLC | CMT | Nhà cung cấp thiết bị công nghệ TPEP chính thức. |
-| `2` | `2` | VeriFone Inc. | VeriFone (VTS/Curb) | Nhà cung cấp thiết bị công nghệ TPEP chính thức. Thống nhất tên gọi theo QĐ9 của Phúc. |
+| `2` | `2` | VeriFone Inc. | VeriFone / Curb / VTS | Nhà cung cấp thiết bị công nghệ TPEP chính thức. Thống nhất tên gọi theo QĐ9 của Phúc. |
 | `5` | `5` | Unknown Vendor (Code 5) | Code 5 | Xuất hiện ở 143 dòng (01–09/2022). Giữ mã gốc theo OD-04, chưa có tên chính thức trong từ điển TLC 2022–2023. |
 | `6` | `6` | Unknown Vendor (Code 6) | Code 6 | Xuất hiện ở 68.269 dòng (2022–2023). Giữ mã gốc theo OD-04, thuộc khối thiếu metadata, chưa có tên trong từ điển TLC. |
-| `-1` | `NULL / Khác` | Missing / Invalid Vendor | Missing | Giá trị mặc định khi mã bị NULL hoặc mang giá trị lỗi khác ngoài danh mục. |
+| `-1` | `-1` | Missing / Unknown Vendor | Unknown | Giá trị mặc định khi mã bị NULL hoặc mang giá trị lỗi khác ngoài danh mục `{1, 2, 5, 6}`. |
 
 ---
 
@@ -97,9 +98,9 @@ Phân tích cơ cấu chuyến đi theo loại hình dịch vụ (chuẩn nội 
 | **Rate Category** | `RateCategory` | VARCHAR(50) | Attribute | Nhóm phân loại: `Standard`, `Airport`, `Out of Town`, `Negotiated`, `Special`. |
 | **Is Flat Fare Flag** | `IsFlatFare` | BOOLEAN | Attribute Flag | Đánh dấu cuốc xe áp dụng giá cước cố định (Ví dụ: JFK flat fare = TRUE). |
 
-### 4.3. Dữ liệu thành viên chuẩn (Standard Dimension Members - Cập nhật OD-05)
+### 4.3. Dữ liệu thành viên chuẩn (Standard Dimension Members - Đồng bộ `dim_rate_code.sql`, OD-05)
 
-| `RateCodeKey` | `RatecodeID` | `RateDescription` | `RateCategory` | `IsFlatFare` |
+| `rate_code_key` | `rate_code_id` | `rate_description` | `rate_category` | `is_flat_fare` |
 |:---:|:---:|:---|:---|:---:|
 | `1` | `1` | Standard rate | Standard | FALSE |
 | `2` | `2` | JFK | Airport | TRUE |
@@ -107,8 +108,8 @@ Phân tích cơ cấu chuyến đi theo loại hình dịch vụ (chuẩn nội 
 | `4` | `4` | Nassau or Westchester | Out of Town | FALSE |
 | `5` | `5` | Negotiated fare | Negotiated | FALSE |
 | `6` | `6` | Group ride | Special | FALSE |
-| `99` | `99` | Special / Flexible Rate (Code 99) | Special | FALSE |
-| `-1` | `Khác / NULL` | Missing / Invalid Rate Code | Unknown | FALSE |
+| `99` | `99` | Special / Flexible Rate (99) | Special | FALSE |
+| `-1` | `-1` | Missing / Unknown Rate Code | Unknown | FALSE |
 
 *(Lưu ý: RatecodeID = 99 có 347.274 dòng trong dữ liệu thực tế, được tách riêng thành thành viên độc lập `RateCodeKey = 99` theo quyết định OD-05, không gộp vào `-1`).*
 
@@ -119,28 +120,29 @@ Phân tích cơ cấu chuyến đi theo loại hình dịch vụ (chuẩn nội 
 ### 5.1. Mục đích nghiệp vụ
 Theo dõi số lượng và tỷ trọng các kênh thanh toán theo khu vực và thời gian (Yêu cầu C3). Quan trọng nhất là phục vụ bài toán **lọc điều kiện chuẩn xác cho tỷ lệ tiền boa (Tip Ratio - Yêu cầu E1)**, đảm bảo chỉ tính tip ratio trên các giao dịch thẻ tín dụng.
 
-### 5.2. Thiết kế Cấu trúc Logic
+### 5.2. Thiết kế Cấu trúc Logic (Đồng bộ `dim_payment_type.sql` — Phase 3)
 
-| Tên thuộc tính logic | Tên cột logic | Kiểu dữ liệu | Vai trò / Ràng buộc | Định nghĩa nghiệp vụ & Quy tắc chuẩn hóa |
+| Tên thuộc tính logic | Tên cột vật lý (`dds`) | Kiểu dữ liệu | Vai trò / Ràng buộc | Định nghĩa nghiệp vụ & Quy tắc chuẩn hóa |
 |:---|:---|:---:|:---:|:---|
-| **Payment Type Key** | `PaymentTypeKey` | INTEGER | **Primary Key** (Surrogate) | Khóa thay thế duy nhất cho từng phương thức thanh toán. |
-| **Payment Type ID** | `PaymentTypeID` | INTEGER | **Business Key** (Natural) | Mã phương thức thanh toán thô từ dữ liệu nguồn (1–6). |
-| **Payment Description**| `PaymentDescription`| VARCHAR(100) | Attribute | Mô tả chuẩn hóa phương thức thanh toán theo TLC. |
-| **Payment Group** | `PaymentGroup` | VARCHAR(50) | Attribute / Hierarchy | Nhóm thanh toán cấp cao: `Electronic`, `Cash`, `Non-Revenue / Exception`. |
-| **Allows Electronic Tip**| `AllowsElectronicTip`| BOOLEAN | Analytical Flag | `TRUE` đối với Thẻ tín dụng (`1`), `FALSE` đối với tiền mặt và các loại khác. |
+| **Payment Type Key** | `payment_type_key` | INTEGER | **Primary Key** (Surrogate) | Khóa thay thế duy nhất cho từng phương thức thanh toán (`0–6, -1`). |
+| **Payment Type ID** | `payment_type_id` | INTEGER | **Business Key** (Natural) | Mã phương thức thanh toán thô từ dữ liệu nguồn (`0–6`, `-1` ở bản ghi mặc định). |
+| **Payment Description**| `payment_description`| VARCHAR(100) | Attribute | Mô tả chuẩn hóa phương thức thanh toán theo TLC. |
+| **Payment Group** | `payment_group` | VARCHAR(50) | Attribute / Hierarchy | Nhóm thanh toán cấp cao: `Electronic`, `Cash`, `Non-Revenue`, `Exception`, `Unknown`. |
 
-### 5.3. Dữ liệu thành viên chuẩn (Standard Dimension Members - Cập nhật OD-03)
+*(Lưu ý đồng bộ Phase 3: Cột `AllowsElectronicTip` (`allows_electronic_tip`) đã được lược bỏ khỏi `dds.dim_payment_type` để tinh gọn schema vì điều kiện lọc tip điện tử đã được tiền tính toán trực tiếp trên cờ `is_valid_for_tip_ratio` của bảng Fact và bộ lọc `payment_type_id = 1`.)*
 
-| `PaymentTypeKey` | `PaymentTypeID` | `PaymentDescription` | `PaymentGroup` | `AllowsElectronicTip` | Ý nghĩa phân tích & Bằng chứng nguồn |
-|:---:|:---:|:---|:---|:---:|:---|
-| `0` | `0` | Code 0 (Chưa có trong từ điển TLC) | Unknown | FALSE | **Thêm theo OD-03:** Chiếm 2.677.659 dòng (3,43%), trùng khối thiếu metadata; giữ mã gốc riêng, không gộp vào `-1`. |
-| `1` | `1` | Credit card | Electronic | **TRUE** | Kênh thanh toán duy nhất có ghi nhận tiền boa (`tip_amount`). Cơ sở tính Tip Ratio. |
-| `2` | `2` | Cash | Cash | FALSE | Tiền mặt; tiền boa không được ghi nhận trong hệ thống (luôn = 0.00). |
-| `3` | `3` | No charge | Non-Revenue | FALSE | Chuyến đi miễn phí / không thu cước. |
-| `4` | `4` | Dispute | Exception | FALSE | Giao dịch tranh chấp hoặc có khiếu nại cước. |
-| `5` | `5` | Unknown | Exception | FALSE | Phương thức thanh toán không xác định từ thiết bị. |
-| `6` | `6` | Voided trip | Exception | FALSE | Cuốc xe bị hủy sau khi bật đồng hồ (giữ thành viên chuẩn TLC dù thực tế ít xuất hiện). |
-| `-1` | `Khác / NULL` | Missing / Invalid Payment Type | Unknown | FALSE | Dành riêng cho các trường hợp giá trị NULL hoặc lỗi ngoài dải mã 0–6. |
+### 5.3. Dữ liệu thành viên chuẩn (Standard Dimension Members - Đồng bộ `dim_payment_type.sql`, OD-03)
+
+| `payment_type_key` | `payment_type_id` | `payment_description` | `payment_group` | Ý nghĩa phân tích & Bằng chứng nguồn |
+|:---:|:---:|:---|:---|:---|
+| `0` | `0` | Code 0 (Chưa có từ điển TLC) | Unknown | **Thêm theo OD-03:** Chiếm 2.677.659 dòng (3,43%), trùng khối thiếu metadata; giữ mã gốc riêng, không gộp vào `-1`. |
+| `1` | `1` | Credit card | Electronic | Kênh thanh toán duy nhất có ghi nhận tiền boa (`tip_amount`). Cơ sở tính Tip Ratio (`is_valid_for_tip_ratio`). |
+| `2` | `2` | Cash | Cash | Tiền mặt; tiền boa không được ghi nhận trong hệ thống (luôn = 0.00). |
+| `3` | `3` | No charge | Non-Revenue | Chuyến đi miễn phí / không thu cước. |
+| `4` | `4` | Dispute | Exception | Giao dịch tranh chấp hoặc có khiếu nại cước. |
+| `5` | `5` | Unknown | Exception | Phương thức thanh toán không xác định từ thiết bị. |
+| `6` | `6` | Voided trip | Exception | Cuốc xe bị hủy sau khi bật đồng hồ (giữ thành viên chuẩn TLC dù thực tế ít xuất hiện). |
+| `-1` | `-1` | Missing / Invalid Payment Type | Unknown | Dành riêng cho các trường hợp giá trị NULL hoặc lỗi ngoài dải mã `0–6`. |
 
 ---
 

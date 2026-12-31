@@ -27,8 +27,14 @@ with cleaned_trips as (
 
     select * from {{ ref('stg_yellow_trips_cleaned') }}
     {% if is_incremental() %}
-        -- Lọc các mẻ nạp mới theo source_file_month khi chạy incremental
-        where source_file_month >= (select coalesce(max(source_file_month), '1900-01') from {{ this }})
+        {% set batch = var('ingestion_month', none) %}
+        {% if batch is not none %}
+            -- Mage có thể chạy lại một tháng cũ hơn tháng mới nhất trong Fact.
+            where source_file_month = '{{ dbt.escape_single_quotes(batch) }}'
+        {% else %}
+            -- Giữ cách nạp nhiều tháng cho dbt chạy độc lập.
+            where source_file_month >= (select coalesce(max(source_file_month), '1900-01') from {{ this }})
+        {% endif %}
     {% endif %}
 
 ),

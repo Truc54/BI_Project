@@ -1,0 +1,63 @@
+% Trang bìa
+% Phụ trách: Lộc, Phúc
+
+% TRANG BÌA
+\begin{titlepage}
+\thispagestyle{empty}
+
+% Khung viền đôi, chỉ áp dụng cho trang bìa
+\AddToShipoutPictureBG*{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=1.2pt]
+      ([xshift=1.2cm,yshift=-1.2cm]current page.north west)
+      rectangle
+      ([xshift=-1.2cm,yshift=1.2cm]current page.south east);
+    \draw[line width=0.5pt]
+      ([xshift=1.38cm,yshift=-1.38cm]current page.north west)
+      rectangle
+      ([xshift=-1.38cm,yshift=1.38cm]current page.south east);
+  \end{tikzpicture}%
+}
+
+\begin{center}
+  \vspace*{0.35cm}
+  \textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}\\[3pt]
+  \textbf{TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN, ĐHQG-HCM}\\[3pt]
+  \textbf{KHOA CÔNG NGHỆ THÔNG TIN}
+
+  \vspace{0.8cm}
+  \IfFileExists{LogoKHTN-print.png}
+    {\includegraphics[width=3.2cm]{LogoKHTN-print.png}}
+    {\IfFileExists{LogoKHTN.png}{\includegraphics[width=3.2cm]{LogoKHTN.png}}{}}
+
+  \vspace{0.9cm}
+  {\Large\bfseries BÁO CÁO TỔNG KẾT ĐỒ ÁN - NHÓM 7}\\[0.5cm]
+  {\Large\bfseries KHO DỮ LIỆU VÀ DASHBOARD PHÂN TÍCH}\\[0.5cm]
+  {\large\bfseries NYC YELLOW TAXI}\\[3pt]
+  {\large Dữ liệu TLC từ tháng 01/2022 đến tháng 12/2023}
+
+  \vspace{0.7cm}
+  \textbf{Môn học:}\\
+  Hệ thống thông tin phục vụ trí tuệ kinh doanh
+
+  \vspace{0.45cm}
+  \textbf{Giảng viên hướng dẫn:}\\
+  Hồ Thị Hoàng Vy\\
+  Tiết Gia Hồng\\
+  Nguyễn Ngọc Minh Châu
+
+  \vspace{0.45cm}
+  \textbf{Sinh viên thực hiện:}\\[6pt]
+  {\renewcommand{\arraystretch}{1.15}%
+  \begin{tabular}{@{}l@{\hspace{2.2cm}}l@{}}
+    \textbf{Thành viên} & \textbf{MSSV}\\
+    Dương Viết Dũng & 23120241\\
+    Lê Văn Lộc & 23120141\\
+    Trần Lê Trung Trực & 23120180\\
+    Nguyễn Hồng Phúc & 23120331
+  \end{tabular}}
+
+  \vfill
+  Thành phố Hồ Chí Minh, tháng 12 năm 2026
+\end{center}
+\end{titlepage}

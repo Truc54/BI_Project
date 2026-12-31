@@ -1,0 +1,50 @@
+table dim_vendor
+	lineageTag: dc24a8d5-1af3-4e65-a5ca-1f2944408c8e
+
+	column vendor_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3a136444-666f-423f-b4c5-8e44e5c57aec
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column vendor_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 37134ad4-e97a-41a6-ae8d-16ccd9390b2a
+		summarizeBy: sum
+		sourceColumn: vendor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column vendor_name
+		dataType: string
+		lineageTag: 8d7f47a9-81d9-4234-9e61-96efcc9ef286
+		summarizeBy: none
+		sourceColumn: vendor_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column vendor_short_name
+		dataType: string
+		lineageTag: f34549ee-cb9f-40fc-b23b-cd47948a2050
+		summarizeBy: none
+		sourceColumn: vendor_short_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_vendor = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "warehouse"),
+				    dds_dim_vendor = Source{[Schema="dds",Item="dim_vendor"]}[Data]
+				in
+				    dds_dim_vendor
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

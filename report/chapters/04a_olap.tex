@@ -1,0 +1,122 @@
+% Mục 4.1 và 4.2. Lớp tổng hợp OLAP, mô hình Power BI và phép toán OLAP
+% Phụ trách: Lộc (4.1), Phúc (4.2, bảng phép toán và wireframe)
+
+\section{Phân tích OLAP và dashboard Power BI}
+\label{sec:part_olap}
+
+\subsection{Lớp Fact tổng hợp và mô hình ngữ nghĩa}
+\label{sec:olap_layer}
+
+\subsubsection{Lý do bổ sung lớp tổng hợp}
+Mọi câu hỏi C1--C8 và E1--E5 đều trả lời được từ \path{fact_yellow_taxi_trip}. Tuy vậy, dashboard cần mở và lọc được ngoại tuyến ở chế độ Import, còn Fact có gần 78 triệu dòng. Nhóm vì thế dựng ba bảng Fact tổng hợp bằng dbt, mỗi bảng phục vụ một nhóm câu hỏi có cùng grain (Bảng~\ref{tab:agg_tables}, Hình~\ref{fig:olap_layer}). Power BI nhập tám Dimension và ba bảng này; Fact chi tiết ở lại PostgreSQL để truy vết và đối soát.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Ba bảng Fact tổng hợp phục vụ OLAP}\label{tab:agg_tables}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{P{4.1cm} Y r r P{2.4cm}}
+\toprule
+\textbf{Bảng} & \textbf{Grain của một dòng} & \textbf{Số dòng} & \textbf{Giảm} & \textbf{Yêu cầu}\\
+\midrule
+\path{agg_trips_daily_core} & Ngày đón, vùng đón, nhà cung cấp, biểu giá, thanh toán, nhóm khách, dải cự ly & 4.269.256 & 94,52\% & C1, C3, C5, C6, C8, E1--E4\\
+\midrule
+\path{agg_mobility_hourly} & Ngày, giờ, vùng, nhà cung cấp; lượt đón và lượt trả đặt cạnh nhau & 4.823.189 & 93,81\% & C2, C4, C6, E5\\
+\midrule
+\path{agg_route_monthly} & Tháng đón, vùng đón, vùng trả (có hướng) & 578.821 & 99,26\% & C7\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{landscape}
+\thispagestyle{empty}
+\begin{figure}[p]
+\centering
+\includegraphics[width=1.0\linewidth,height=0.86\textheight,keepaspectratio]{figures/dds_olap_aggregate_model_final.png}
+\caption{Lớp phục vụ OLAP: ba bảng Fact tổng hợp dùng chung tám Dimension; nét đứt là quan hệ dẫn xuất từ Fact chi tiết}
+\label{fig:olap_layer}
+\end{figure}
+\end{landscape}
+
+\subsubsection{Quy tắc tính đúng trên dữ liệu đã tổng hợp}
+\begin{itemize}
+  \item \textbf{Chỉ lưu đại lượng cộng dồn.} Bảng tổng hợp giữ tổng và số đếm, không giữ trung bình hay tỷ lệ. Với tỷ lệ tip, thời lượng và vận tốc, bảng lưu riêng tử số và mẫu số đã lọc theo cờ hợp lệ. Measure trong Power BI chia lại từ hai tổng này, nên kết quả ở mọi cấp Roll-up bằng kết quả tính trên Fact.
+  \item \textbf{Tách hai sự kiện đón và trả.} \path{agg_mobility_hourly} tổng hợp lượt đón theo ngày, giờ, vùng đón và lượt trả theo ngày, giờ, vùng trả, rồi ghép bằng \code{FULL OUTER JOIN}. Một cuốc đón lúc 23 giờ và trả lúc 0 giờ hôm sau được ghi vào hai ô khác nhau. Doanh thu chỉ gán cho vế đón để không tính hai lần.
+  \item \textbf{Dimension dùng chung.} Ba bảng cùng nối tới một tập Dimension, nên một bộ lọc năm, tháng hoặc quận có cùng ý nghĩa ở mọi trang. Bộ lọc của Dimension mà một bảng không có khóa thì không được áp dụng cho biểu đồ dùng bảng đó.
+  \item \textbf{Một bộ measure duy nhất.} Bảng \code{\_Measures} có 36 measure dùng chung, cộng thêm \code{Borough Total Revenue} phục vụ Trang 2. Mọi biểu đồ ở bốn trang chỉ dùng các measure này, không kéo trực tiếp cột số từ bảng tổng hợp.
+\end{itemize}
+
+\subsubsection{Đối soát lớp tổng hợp với dữ liệu nguồn}
+Để kiểm tra độc lập với PostgreSQL, nhóm dựng lại Fact từ 24 tệp Parquet gốc bằng DuckDB, chạy câu lệnh SQL của ba model \code{agg\_*}, rồi so với tổng của Fact (Bảng~\ref{tab:agg_recon}). Số dòng của cả ba bảng cũng trùng với bản nạp trên PostgreSQL.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Đối soát ba bảng tổng hợp với Fact, kỳ nghiên cứu 2022--2023}\label{tab:agg_recon}
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Bảng} & \textbf{Số chuyến} & \textbf{Doanh thu (USD)} & \textbf{Chênh lệch}\\
+\midrule
+\path{fact_yellow_taxi_trip} & 77.965.701 & 1.949.763.567,38 & \\
+\path{agg_trips_daily_core} & 77.965.701 & 1.949.763.567,38 & 0\\
+\path{agg_mobility_hourly} (vế đón) & 77.965.701 & 1.949.763.567,38 & 0\\
+\path{agg_mobility_hourly} (vế trả) & 77.965.701 & không gán & 0\\
+\path{agg_route_monthly} & 77.965.701 & 1.949.763.567,38 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phép toán OLAP và thiết kế dashboard}
+\label{sec:olap_ops}
+
+\subsubsection{Lựa chọn phép toán cho từng yêu cầu}
+Năm phép toán được dùng trên khối dữ liệu là \emph{Roll-up} (gộp lên cấp cao hơn của phân cấp), \emph{Drill-down} (đi xuống cấp chi tiết hơn), \emph{Slice} (cố định một giá trị của một chiều), \emph{Dice} (chọn một khối con theo nhiều chiều) và \emph{Pivot} (xoay chiều giữa hàng và cột). Bảng~\ref{tab:olap_ops} nêu phép toán được chọn cho 13 yêu cầu.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{P{1.0cm} P{4.6cm} P{10.6cm}}
+\caption{Phép toán OLAP theo yêu cầu phân tích}\label{tab:olap_ops}\\
+\toprule
+\textbf{Mã} & \textbf{Các chiều sử dụng} & \textbf{Phép toán và lý do lựa chọn}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Các chiều sử dụng} & \textbf{Phép toán và lý do lựa chọn}\\
+\midrule
+\endhead
+C1 & Ngày đón & Roll-up ngày, tháng, quý, năm để thấy xu hướng; Drill-down về ngày để tìm điểm bất thường.\\
+\midrule
+C2 & Quận, nhà cung cấp, ngày, giờ & Dice theo quận và thời điểm; Pivot nhà cung cấp thành cột để so sánh trực tiếp.\\
+\midrule
+C3 & Quận, thanh toán, tháng & Dice trên quận và hình thức thanh toán; Drill-down từ quận xuống tháng; Slice theo năm.\\
+\midrule
+C4 & Giờ, thứ, tháng & Drill-down từ khung giờ xuống giờ; Pivot thứ với khung giờ để đọc nhịp tuần.\\
+\midrule
+C5 & Nhóm khách, biểu giá, cự ly & Dice trên ba chiều; Drill-down biểu giá, nhóm khách, cự ly để tách phân khúc.\\
+\midrule
+C6 & Quận, vùng & Roll-up vùng lên quận để so sánh; Drill-down xuống vùng để tìm nguyên nhân.\\
+\midrule
+C7 & Vùng đón, vùng trả, tháng & Slice theo năm hoặc tháng rồi xếp hạng N cặp vùng có hướng.\\
+\midrule
+C8 & Tháng, cấu phần tiền & Roll-up tháng lên năm; Pivot các cấu phần thành cột.\\
+\midrule
+E1 & Biểu giá & Slice các chuyến hợp lệ rồi so tỷ lệ tip và vận tốc giữa các biểu giá.\\
+\midrule
+E2 & Năm, tháng & Slice tháng 5 và tháng 6; Pivot hai tháng thành cột, tách theo năm.\\
+\midrule
+E3 & Tháng, cấu phần & Roll-up lên tháng; Pivot cấu phần bình quân mỗi chuyến.\\
+\midrule
+E4 & Tháng, năm & Roll-up lên tháng rồi so với tháng trước và cùng tháng năm trước.\\
+\midrule
+E5 & Vùng, quận, giờ, tháng & Drill-down quận xuống vùng trên bản đồ; Pivot giờ với tháng cho bảng nhiệt.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsubsection{Bố cục bốn trang}
+Dashboard gồm bốn trang tỷ lệ 16:9. Mỗi trang có tiêu đề và bộ lọc ở trên, nhóm thẻ KPI, rồi tới các biểu đồ chính. Bộ lọc năm, tháng và quận dùng chung vì có tác dụng với cả ba bảng tổng hợp. Màu vàng \code{\#F7B731} dành cho chỉ số chính, xanh dương \code{\#3B82F6} cho vế đối sánh. Hình~\ref{fig:wireframe} là bản phác thảo được thống nhất trước khi dựng; màu sắc và một số biểu đồ đã được điều chỉnh trong bản Power BI.
+
+% Ảnh kết xuất từ deliverables/phase3/dashboard_wireframes_preview.html (nhánh phase3_Phuc)
+\anhdashboard{wireframe_4_trang.png}{Thiết kế giao diện (wireframe) bốn trang dashboard; số trong hình chỉ để minh họa}{fig:wireframe}

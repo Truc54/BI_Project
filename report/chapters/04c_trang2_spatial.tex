@@ -1,0 +1,157 @@
+% Mục 4.4. Trang 2: Spatial & Routes (C2, C6, C7, E5a, E5b)
+% Phụ trách: Trần Lê Trung Trực
+
+\subsection{Trang 2: Không gian, quận và tuyến (C2, C6, C7, E5)}
+\label{sec:page2}
+
+Trang 2 phân tích hoạt động vận tải theo không gian địa lý và tuyến di chuyển (Hình~\ref{fig:page2}), gồm bốn nhóm nội dung: mật độ đón - trả trên bản đồ GIS và hiệu suất vận hành từng quận/khu vực (E5a, C6); cơ cấu doanh thu nhà cung cấp theo quận và thời điểm (C2); doanh thu từng quận qua các tháng và xu hướng theo khung giờ trong ngày (E5b); cùng Top 10 tuyến có hướng phổ biến nhất (C7).
+
+\anhdashboard{dashboard_trang2.png}{Dashboard Trang 2: Không gian vận tải, nhà cung cấp và tuyến lộ trình}{fig:page2}
+
+\subsubsection{Thiết kế trang và xử lý dữ liệu bản đồ}
+Trang gồm bốn bộ lọc trên thanh tiêu đề (khoảng ngày \emph{Từ ngày - Đến ngày}, \emph{Giờ} từ 0 đến 23, \emph{Quận / Khu vực}, \emph{Nhà cung cấp}), bốn thẻ KPI và năm biểu đồ (Bảng~\ref{tab:p2_visuals}). Các biểu đồ E5a, C2 và E5b đọc dữ liệu từ \path{agg_mobility_hourly}; ma trận C6 kết hợp độ đo đón - trả của \path{agg_mobility_hourly} với giá cước gốc, cự ly và thời lượng hợp lệ từ \path{agg_trips_daily_core}; biểu đồ C7 sử dụng \path{agg_route_monthly}.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Biểu đồ, measure và phép toán OLAP trên Trang 2}\label{tab:p2_visuals}
+\begin{tabularx}{\textwidth}{P{0.9cm} P{4.3cm} P{4.6cm} Y}
+\toprule
+\textbf{Mã} & \textbf{Biểu đồ} & \textbf{Measure} & \textbf{Phép toán OLAP}\\
+\midrule
+E5a & Bản đồ nhiệt 263 vùng GIS (Shape Map, phép chiếu Mercator) & \code{Pickup Trips}, \code{Dropoff Trips}, \code{Net Mobility Flow}, \code{Hourly Revenue} & Slice không gian (\code{HasGeometry = TRUE}); Drill-down từ quận xuống tiểu vùng\\
+\midrule
+C6 & Ma trận vận hành Quận $\rightarrow$ Tiểu vùng & \code{Pickup Trips}, \code{Dropoff Trips}, \code{Net Mobility Flow}, \code{Hourly Revenue}, \code{Avg Base Fare per Trip}, \code{Avg Distance (Miles)}, \code{Avg Duration (Min)} & Roll-up 265 mã vùng lên 8 nhóm quận/khu vực; Drill-down xuống cấp tiểu vùng\\
+\midrule
+C2 & Thanh chồng 100\% theo Quận, chia theo Nhà cung cấp & \code{Hourly Revenue}, \code{Borough Total Revenue}, \code{Pickup Trips} & Dice theo quận, nhà cung cấp, ngày và giờ; Pivot nhà cung cấp trên từng thanh\\
+\midrule
+E5b & Biểu đồ miền doanh thu theo Khung giờ $\rightarrow$ Giờ giữa các quận & \code{Hourly Revenue}, \code{Pickup Trips} & Drill-down từ 5 khung giờ xuống 24 giờ; Pivot Quận $\times$ Tháng ở bảng tổng hợp\\
+\midrule
+C7 & Thanh ngang Top 10 tuyến lộ trình có hướng & \code{Route Trips}, \code{Route Revenue}, \code{Route Avg Distance}, \code{Route Avg Duration (Min)} & Slice theo thời gian; Dice và xếp hạng Top-N trên cặp (\code{PU}, \code{DO})\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bộ tệp shapefile gốc của TLC (\code{taxi\_zones.shp}) dùng hệ tọa độ phẳng \code{EPSG:2263} (đơn vị feet) nên được chuyển sang hệ tọa độ địa lý \code{WGS84} (\code{EPSG:4326}) và rút gọn đỉnh thành tệp \code{data/reference/\allowbreak nyc\_taxi\_zones.topo.json} (263 đa giác, 165~KB) để gắn vào Shape Map. Hai mã không có hình học là \code{264} (\code{Unknown}, không xác định tọa độ) và \code{265} (\code{N/A - Outside of NYC}, ngoài phạm vi năm quận) được lọc khỏi bản đồ qua \code{HasGeometry = TRUE} nhưng vẫn hiển thị trên ma trận C6 để tổng số liệu khớp với nguồn.
+
+Do bảng \path{agg_route_monthly} không có khóa nhà cung cấp và giờ, trang tắt tương tác lọc qua \emph{Edit interactions} từ hai bộ lọc \emph{Nhà cung cấp} và \emph{Giờ} vào biểu đồ C7, đồng thời tắt chiều lọc ngược từ C7 ra bốn thẻ KPI (Bảng~\ref{tab:p2_kpi}). Theo quy ước tại Mục~\ref{sec:metrics}, doanh thu trên trang được gán theo điểm đón (\code{pickup\_revenue}) để không tính hai lần ở vế trả. Khi chưa lọc ngày, tổng lượt đón và lượt trả đều bằng 77.965.701. Khi lọc theo năm, hai giá trị lệch nhau vì lượt trả được tính theo ngày trả: tổng lượt trả của hai năm 2022 và 2023 thấp hơn lượt đón 523, gồm 522 cuốc trả khách trong năm 2024 và một cuốc có ngày trả ngoài miền \code{DimDate}.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Giá trị bốn thẻ KPI của Trang 2}\label{tab:p2_kpi}
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Thẻ KPI} & \textbf{2022} & \textbf{2023} & \textbf{Cả kỳ (mặc định)}\\
+\midrule
+Tổng lượt đón & 39.655.573 & 38.310.128 & 77.965.701\\
+Tổng lượt trả & 39.654.975 & 38.310.203 & 77.965.701\\
+Tổng doanh thu (USD) & 859.384.673,38 & 1.090.378.894,00 & 1.949.763.567,38\\
+Cự ly trung bình (dặm) & 5,96 & 4,09 & 5,04\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Thẻ cự ly trung bình được tính trên mọi bản ghi nên chịu ảnh hưởng của các giá trị ngoại lai (lớn nhất 389.678,46 dặm). Nếu chỉ xét các chuyến hợp lệ để tính vận tốc, cự ly trung bình là 3,57 dặm năm 2022 và 3,54 dặm năm 2023. Vì vậy, chênh lệch 5,96 và 4,09 dặm trên thẻ KPI không phản ánh việc hành trình ngắn lại.
+
+\subsubsection{C6 và E5a: hiệu suất vận hành và phân bố đón - trả theo khu vực}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.76\linewidth]{figures/p2_e5a_bando.png}
+\caption{Bản đồ nhiệt mật độ lượt đón theo 263 khu vực GIS (E5a)}\label{fig:p2_e5a}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/p2_c6_bang_quan.png}
+\caption{Ma trận tổng hợp vận hành theo quận và tiểu vùng trên Power BI (C6)}\label{fig:p2_c6}
+\end{figure}
+
+Từ kết quả trên Hình~\ref{fig:p2_e5a} và Hình~\ref{fig:p2_c6}, Manhattan chiếm 88,61\% lượt đón (69.087.548 chuyến) và 88,25\% lượt trả toàn hệ thống nhưng chỉ chiếm 74,25\% doanh thu (1,45 tỷ USD), phù hợp với đặc điểm chuyến ngắn và cước thấp (cự ly 3,94 dặm; thời lượng 15,27 phút; cước gốc trung bình 11,36 USD). Ngược lại, Queens chỉ chiếm 9,25\% lượt đón (7.214.772 chuyến) nhưng tạo ra 22,81\% doanh thu (444,67 triệu USD) với cước gốc trung bình 45,59 USD và tổng thu 61,63 USD/chuyến.
+
+Khi mở dấu \code{[+]} để Drill-down từ cấp quận xuống tiểu vùng trên ma trận C6, mức thu cao tại Queens đến từ hai sân bay \emph{JFK Airport} (ID~132: 3,91 triệu lượt đón, cao nhất trong các vùng; 271,47 triệu USD) và \emph{LaGuardia Airport} (ID~138: 2,39 triệu lượt đón; 136,08 triệu USD), gộp lại chiếm 87,34\% lượt đón và 91,65\% doanh thu toàn quận. Nếu tách hai sân bay này, 67 tiểu vùng còn lại có phát sinh chuyến của Queens có lưu lượng ròng âm (\code{-1.438.043} chuyến). Tại Manhattan, mở cấp tiểu vùng cũng xác định được \emph{Midtown East} (ID~162) có cước gốc trung bình âm (\code{-36,51} USD) do nhóm bản ghi cước âm, tip dương ngày 14/12/2022 đã nêu ở Trang~1.
+
+Về cán cân đón - trả, thặng dư đón tập trung tại hai sân bay JFK (\code{+2.886.963}), LaGuardia (\code{+1.389.255}) và ga đường sắt \emph{Penn Station/Madison Sq West} (\code{+869.454}). Ở chiều ngược lại, các khu dân cư và điểm ngoại vi nhận lượng khách trả lớn hơn nhiều so với khách đón: Brooklyn (\code{-2.489.234}), Bronx (\code{-362.499}), sân bay Newark \code{EWR} (\code{-216.755}; chỉ có 15.230 lượt đón, với cự ly trung bình 1,03 dặm nhưng cước gốc 86,10 USD, cho thấy nhóm lượt đón này không điển hình) và vùng ngoài thành phố \code{N/A} (\code{-193.956}).
+
+\subsubsection{C2: doanh thu theo quận, nhà cung cấp và thời điểm}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\linewidth]{figures/p2_c2_vendor.png}
+\caption{Biểu đồ tỷ trọng doanh thu từng quận theo nhà cung cấp trên Power BI (C2)}\label{fig:p2_c2}
+\end{figure}
+
+Trong cả kỳ 2022-2023, \emph{VeriFone / Curb / VTS} chiếm 72,58\% số chuyến (56,59 triệu chuyến) và 73,73\% doanh thu (1,44 tỷ USD; 25,41 USD/chuyến); \emph{CMT} chiếm 27,33\% số chuyến (21,31 triệu chuyến) và 26,10\% doanh thu (508,93 triệu USD; 23,88 USD/chuyến). Trên Hình~\ref{fig:p2_c2}, VeriFone chiếm ưu thế tại Manhattan (72,36\% chuyến; 73,07\% doanh thu) và khu vực sân bay tại Queens (75,17\% chuyến; 76,30\% doanh thu; riêng tại JFK đạt 77,45\%). Ngược lại, ở hai quận ngoại vi có sản lượng nhỏ là Bronx và Staten Island, CMT chiếm tỷ trọng cao hơn với lần lượt 75,29\% và 80,41\% doanh thu.
+
+Với hai mã nhà cung cấp hiếm (OD-04), toàn bộ 68.269 chuyến \code{Code 6} (3,18 triệu USD, dải màu đỏ trên dòng \code{N/A}) có vùng đón là mã \code{265} (\emph{Outside of NYC}), chiếm 39,08\% doanh thu của vùng này và không ghi nhận ở năm quận chính; mã \code{Code 5} chỉ có 143 chuyến (9.975,21 USD). Trên biểu đồ thanh chồng 100\%, measure \code{Borough Total Revenue} được đưa vào tooltip để khi kết hợp bộ lọc ngày và giờ (phép Dice), người xem đọc được đồng thời doanh thu USD của nhà cung cấp, tỷ trọng phần trăm và tổng doanh thu của cả quận.
+
+\subsubsection{E5b: doanh thu từng quận qua các tháng và xu hướng khung giờ}
+
+Bảng~\ref{tab:e5b_monthly} tổng hợp doanh thu từng quận qua 24 tháng (phép Pivot Quận $\times$ Tháng); Hình~\ref{fig:p2_e5b} thể hiện xu hướng doanh thu theo khung giờ và 24 giờ trong ngày giữa các quận.
+
+\begin{table}[H]
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\caption{Doanh thu theo từng quận qua 24 tháng giai đoạn 2022-2023 (đơn vị: triệu USD)}\label{tab:e5b_monthly}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{l r r r r r r r}
+\toprule
+\textbf{Tháng} & \textbf{Manhattan} & \textbf{Queens} & \textbf{Brooklyn} & \textbf{Bronx} & \textbf{Staten Island} & \textbf{Khác (EWR, 264, 265)} & \textbf{Tổng cộng}\\
+\midrule
+2022-01 & 36,45 & 9,31 & 0,38 & 0,12 & 0,01 & 0,96 & 47,23\\
+2022-02 & 46,07 & 10,21 & 0,52 & 0,13 & 0,01 & 1,15 & 58,09\\
+2022-03 & 57,08 & 15,10 & 0,67 & 0,16 & 0,02 & 1,69 & 74,71\\
+2022-04 & 58,03 & 15,48 & 0,81 & 0,15 & 0,02 & 1,80 & 76,28\\
+2022-05 & 59,30 & 16,98 & 0,88 & 0,14 & 0,02 & 1,91 & 79,22\\
+2022-06 & 59,39 & 16,41 & 0,83 & 0,15 & 0,02 & 1,88 & 78,69\\
+2022-07 & 50,32 & 15,10 & 0,65 & 0,13 & 0,02 & 1,82 & 68,04\\
+2022-08 & 49,59 & 15,68 & 0,65 & 0,15 & 0,02 & 1,87 & 67,95\\
+2022-09 & 53,26 & 16,14 & 0,76 & 0,15 & 0,02 & 1,80 & 72,14\\
+2022-10 & 60,84 & 17,73 & 0,81 & 0,14 & 0,02 & 2,22 & 81,77\\
+2022-11 & 53,31 & 15,66 & 0,63 & 0,11 & 0,02 & 2,06 & 71,79\\
+2022-12 & 62,07 & 18,33 & 0,76 & 0,16 & 0,02 & 2,13 & 83,47\\
+\midrule
+2023-01 & 61,07 & 19,28 & 0,60 & 0,14 & 0,02 & 1,75 & 82,86\\
+2023-02 & 59,30 & 16,94 & 0,59 & 0,14 & 0,02 & 1,39 & 78,38\\
+2023-03 & 70,00 & 22,53 & 0,72 & 0,19 & 0,02 & 1,17 & 94,63\\
+2023-04 & 68,04 & 22,71 & 0,79 & 0,18 & 0,02 & 1,21 & 92,96\\
+2023-05 & 74,62 & 24,68 & 0,91 & 0,21 & 0,02 & 1,33 & 101,77\\
+2023-06 & 69,80 & 24,01 & 0,86 & 0,18 & 0,02 & 1,26 & 96,14\\
+2023-07 & 59,10 & 21,93 & 0,71 & 0,18 & 0,02 & 1,12 & 83,05\\
+2023-08 & 57,32 & 21,55 & 0,77 & 0,21 & 0,01 & 0,99 & 80,85\\
+2023-09 & 61,62 & 21,09 & 0,85 & 0,19 & 0,01 & 1,01 & 84,78\\
+2023-10 & 76,00 & 24,45 & 0,94 & 0,21 & $<$0,01 & 1,14 & 102,75\\
+2023-11 & 71,50 & 22,42 & 0,75 & 0,20 & $<$0,01 & 0,96 & 95,84\\
+2023-12 & 73,58 & 20,94 & 0,95 & 0,24 & $<$0,01 & 0,66 & 96,37\\
+\midrule
+\textbf{Cả năm 2022} & \textbf{645,71} & \textbf{182,13} & \textbf{8,34} & \textbf{1,70} & \textbf{0,22} & \textbf{21,29} & \textbf{859,38}\\
+\textbf{Cả năm 2023} & \textbf{801,95} & \textbf{262,53} & \textbf{9,44} & \textbf{2,28} & \textbf{0,16} & \textbf{14,01} & \textbf{1.090,38}\\
+\textbf{Tổng 24 tháng} & \textbf{1.447,66} & \textbf{444,67} & \textbf{17,79} & \textbf{3,98} & \textbf{0,38} & \textbf{35,29} & \textbf{1.949,76}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\linewidth]{figures/p2_e5b_gio.png}
+\caption{Đồ thị xu hướng doanh thu theo khung giờ và giờ trong ngày giữa các quận (E5b)}\label{fig:p2_e5b}
+\end{figure}
+
+Doanh thu cả hai năm đều đạt mức cao vào tháng 5 và tháng 10 (cao nhất là tháng 10/2023 với 102,75 triệu USD), và giảm vào tháng 1-2 cùng giai đoạn hè tháng 7-8. Tỷ trọng đóng góp của Queens trong tổng doanh thu tăng từ 21,19\% năm 2022 (182,13 triệu USD) lên 24,08\% năm 2023 (262,53 triệu USD, tăng 44,14\%).
+
+Trên Hình~\ref{fig:p2_e5b}, xét theo năm khung giờ, doanh thu toàn hệ thống thấp nhất vào khung \code{NIGHT} (156,12 triệu USD) và cao nhất vào khung \code{EVE} (647,57 triệu USD, chiếm 33,21\%). Khi Drill-down xuống 24 giờ, doanh thu tại Manhattan thấp nhất lúc 4 giờ (10,9 triệu USD), đạt đỉnh lúc 18 giờ (104,1 triệu USD) rồi giảm dần từ 19 giờ. Queens đạt đỉnh lúc 16 giờ (33,0 triệu USD) và duy trì trong khoảng 24,5 đến 33,0 triệu USD/giờ từ 14 giờ đến 23 giờ. Mức duy trì này có thể liên quan đến nhu cầu tại hai sân bay vào buổi chiều và tối, nhưng dữ liệu taxi không chứa lịch bay để kiểm chứng. Xét theo cả thứ và giờ, thời điểm có nhiều lượt đón nhất là 18 giờ thứ Năm (882.418 lượt).
+
+\subsubsection{C7: Top 10 tuyến có hướng}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{figures/p2_c7_top10_tuyen.png}
+\caption{Top 10 tuyến lộ trình phổ biến nhất trên Power BI (C7)}\label{fig:p2_c7}
+\end{figure}
+
+Trên Hình~\ref{fig:p2_c7}, chín trong mười tuyến đông nhất là các chặng ngắn trong Manhattan (0,65 đến 2,02 dặm), tập trung ở Upper East Side, Upper West Side, Lincoln Square và Midtown; tuyến thứ 10 là di chuyển nội khu sân bay \emph{JFK Airport $\rightarrow$ JFK Airport} (192.181 chuyến; 6,18 triệu USD). Tuyến dẫn đầu \emph{Upper East Side South $\rightarrow$ Upper East Side North} đạt 517.265 chuyến (7,11 triệu USD; 1,08 dặm), cao hơn chiều ngược lại ở vị trí thứ hai 17,40\% (440.586 chuyến; 6,32 triệu USD) nhưng thời gian di chuyển ngắn hơn (8,03 phút so với 9,20 phút), cho thấy việc phân biệt hướng đi trên cặp khóa \code{(PickupZoneKey, DropoffZoneKey)} là cần thiết.
+
+Trong truy vấn SQL gốc \code{q\_c7} (chỉ loại khóa \code{-1}), cặp thiếu định vị \code{N/A $\rightarrow$ N/A} (\code{ID 264 $\rightarrow$ 264}) ghi nhận 488.064 chuyến (12,72 triệu USD); trên dashboard, hai nhóm \code{Unknown} và \code{N/A} được lọc khỏi biểu đồ C7 để chỉ xếp hạng các tuyến có vùng xác định. Nếu xếp theo tổng doanh thu thay vì số chuyến, tuyến dẫn đầu là \emph{JFK Airport $\rightarrow$ Times Sq/Theatre District} (14,22 triệu USD từ 173.645 chuyến; chiều ngược lại 72.986 chuyến).
+
+

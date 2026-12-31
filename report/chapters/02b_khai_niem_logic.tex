@@ -1,0 +1,116 @@
+% Mục 2.2 và 2.3. Mô hình khái niệm và mô hình logic
+% Phụ trách: Lộc
+
+\subsection{Mô hình khái niệm và grain}
+\label{sec:concept}
+
+\subsubsection{Quy trình nghiệp vụ}
+Quy trình được mô hình hóa là \emph{ghi nhận một cuốc Yellow Taxi trên thiết bị tính cước TPEP}. Với mỗi cuốc xe, thiết bị của nhà cung cấp công nghệ tạo một bản ghi gồm thời điểm và vùng đón/trả, số khách do tài xế nhập, quãng đường, biểu giá, phương thức thanh toán và các khoản tiền; TLC công bố các bản ghi này theo tệp tháng. Một quy trình là đủ cho C1--C8 và E1--E5, vì mọi câu hỏi đều là phép tổng hợp trên tập bản ghi cuốc xe theo các góc nhìn khác nhau; ở mức chi tiết, mô hình chỉ cần một Fact giao dịch. Ba bảng Fact tổng hợp bổ sung ở giai đoạn 3 (Mục~\ref{sec:olap_layer}) được dẫn xuất hoàn toàn từ Fact này để phục vụ OLAP, không ghi nhận thêm quy trình nào khác.
+
+\subsubsection{Tuyên bố grain và định danh bản ghi}
+\begin{quote}
+\emph{Một dòng trong \code{FactYellowTaxiTrip} là một bản ghi chuyến đi trong 24 tệp nguồn Yellow Taxi đã chọn.}
+\end{quote}
+Grain là \emph{bản ghi nguồn}, không phải ``một chuyến đi duy nhất được bảo đảm''. Kết quả khảo sát cho thấy ba căn cứ: nguồn không có cột định danh chuyến; có 3 dòng dư trùng hoàn toàn trên 19 cột; và 558.184 nhóm cùng VendorID, thời điểm đón/trả, vùng đón/trả gồm đúng một dòng \code{total\_amount} âm và một dòng dương. Như vậy một sự kiện nghiệp vụ (cuốc bị hủy, tranh chấp, hoàn tiền) \emph{có thể} sinh hai dòng, nhưng dữ liệu không có cờ xác nhận điều đó, và 74.390 dòng âm không có dòng dương tương ứng. Thiết kế vì thế không khử trùng lặp và không gộp cặp.
+
+Do nguồn không có khóa nghiệp vụ, bản ghi được nhận diện bằng nguồn gốc: cặp \code{(SourceFileMonth, SourceRowNumber)}, tức tháng của tệp và số thứ tự dòng trong tệp. Hai thuộc tính này là degenerate dimension trong Fact và được lưu vật lý (OD-13). \code{TripRecordKey} là khóa thay thế do DDS sinh, không mang ý nghĩa ngoài kho.
+
+Mô hình giữ toàn bộ 77.966.324 dòng đầu vào; \code{IsInStudyPeriod} đánh dấu 77.965.701 dòng pickup trong 2022--2023 (OD-10), còn dòng có tổng tiền âm được giữ và gắn cờ \code{IsNegativeCharge}. Mỗi bản ghi mang hai sự kiện đón và trả, nên ngày, giờ và taxi zone có vai trò riêng cho pickup và \mbox{drop-off}; phân tích mặc định gán theo pickup nhưng luôn chọn được drop-off trên cùng dòng.
+
+Timestamp nguồn là giờ địa phương New York không kèm múi giờ, nên thời lượng của cuốc vắt qua thời điểm đổi giờ có thể lệch $\pm 1$ giờ (đêm 13/03/2022, 06/11/2022, 12/03/2023, 05/11/2023). Ngoài ra có 16.088 dòng drop-off trước pickup, 31.516 dòng thời lượng bằng 0 và 558 dòng dài hơn 24 giờ; các dòng này được giữ trong Fact và loại khỏi chỉ số thời lượng, vận tốc qua cờ \code{IsValidDuration}, \code{IsValidForSpeed}.
+
+\subsubsection{Sơ đồ khái niệm}
+Hình~\ref{fig:conceptual_model} thể hiện các khái niệm nghiệp vụ cốt lõi và mối liên hệ của chúng với sự kiện trung tâm là \emph{bản ghi cuốc xe} do thiết bị TPEP ghi nhận. Ở mức khái niệm, sơ đồ chỉ gồm thực thể và quan hệ, chưa có thuộc tính hay khóa. Mỗi bản ghi cuốc xe gắn với đúng một thành viên của từng khái niệm phân tích; ngược lại, một thành viên có thể liên quan đến nhiều bản ghi. Ngày lịch, thời điểm trong ngày và vùng taxi đều xuất hiện hai lần theo hai vai trò đón và trả, nên một khái niệm phục vụ cả hai đầu của chuyến đi. Nhà cung cấp TPEP, biểu giá và phương thức thanh toán là các danh mục mã nguồn; nhóm hành khách và dải cự ly là các phân loại dẫn xuất. Sơ đồ này do Lộc và Dũng đồng thiết kế, được thống nhất làm đầu vào cho mô hình logic (OD-15).
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,keepaspectratio]{figures/dds_conceptual_model_final.png}
+\caption{Mô hình dữ liệu khái niệm (Conceptual Data Model) của DDS Yellow Taxi}
+\label{fig:conceptual_model}
+\end{figure}
+
+\subsection{Mô hình logic sao}
+\label{sec:logical}
+Mô hình logic có một Fact ở grain bản ghi nguồn và tám Dimension. Taxi Zone, Date và Time được dùng lặp lại theo vai trò. Tuyến không có Dimension riêng: cặp khóa vùng đón/trả có thứ tự tạo grain phân tích tuyến.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Fact và Dimension trong lược đồ logic}\label{tab:logical}
+\begin{tabularx}{\textwidth}{P{3.7cm} P{3.4cm} Y}
+\toprule
+\textbf{Bảng} & \textbf{Grain / vai trò} & \textbf{Thuộc tính và mục đích chính}\\
+\midrule
+\code{FactYellowTaxiTrip} & Một dòng mỗi bản ghi nguồn & Truy vết dòng; ngày/giờ/vùng pickup và drop-off; vendor, rate, payment, nhóm khách, dải cự ly; timestamp gốc, số khách, dặm và các khoản tiền.\\
+\midrule
+\code{DimDate} & Một ngày lịch & Năm, quý, tháng, ngày, thứ, cuối tuần, nhãn năm-tháng, số ngày trong tháng; miền 2021--2024; dùng cho pickup/drop-off.\\
+\midrule
+\code{DimTime} & Một phút trong ngày & Giờ, phút và Daypart theo OD-08; dùng cho pickup/drop-off.\\
+\midrule
+\code{DimTaxiZone} & Một LocationID trong lookup & Borough, zone, service zone, cờ hình học; ID 1--265 và thành viên thiếu riêng.\\
+\midrule
+\code{DimVendor} & Một mã nhà cung cấp & Giữ mã gốc; VendorID 5/6 là thành viên riêng, tên Vendor 2 theo nhãn dự án.\\
+\midrule
+\code{DimRateCode} & Một mã biểu giá & Mã 1--6, mã 99 riêng và thành viên thiếu/lỗi.\\
+\midrule
+\code{DimPaymentType} & Một mã thanh toán & Mã nguồn 0--6 và thành viên thiếu/lỗi; mã 0 giữ riêng, không nhập với -1.\\
+\midrule
+\code{DimPassengerGroup} & Một nhóm số khách & Bốn nhóm: 1 passenger, 2-4 passengers, 5+ passengers, Unknown/Zero (khóa -1, gồm 0 và NULL).\\
+\midrule
+\code{DimDistanceRange} & Một dải cự ly dẫn xuất & Dải 0--1, >1--3, >3--5, >5--10, >10 dặm; -1 cho NULL/âm.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Measure và thuộc tính trong Fact}
+Fact giữ các đầu vào gốc để có thể tính lại KPI tại grain mong muốn: số khách, cự ly, thời lượng và chín khoản tiền; danh mục cột và đơn vị được nêu tại Bảng~\ref{tab:fact_spec}. Số chuyến là số dòng của Fact (\code{COUNT(*)}), nên mô hình không cần cột đếm hằng số 1. Passenger count, congestion surcharge và airport fee có thể NULL; NULL được giữ khác 0.
+
+Ngoài measure, Fact lưu timestamp đón/trả, cờ store-and-forward và năm cờ dẫn xuất về kỳ nghiên cứu, khoản âm và tính hợp lệ của thời lượng, vận tốc, tỷ lệ tip. Vận tốc không được lưu ở Fact vì là tỷ số: chỉ số này luôn tính lại bằng tổng cự ly chia tổng thời gian trên các dòng \code{IsValidForSpeed}. Theo OD-02, các cấu phần tiền và \code{TotalAmount} được lưu độc lập, không tạo cột phần dư và không ép cộng khớp.
+
+\subsubsection{Quan hệ và phân cấp}
+Mỗi dòng Fact có 11 khóa ngoại bắt buộc: sáu khóa vai trò ngày, giờ, vùng đón/trả; cùng Vendor, Rate Code, Payment Type, Passenger Group và Distance Range. Thành viên \code{-1} biểu thị không có mã hợp lệ để gán, không nhập chung với mã nguồn hợp lệ; các mã 0, 99 và LocationID 264/265 được bảo toàn như các thành viên nghiệp vụ.
+\begin{itemize}
+  \item Thời gian: năm $\rightarrow$ quý $\rightarrow$ tháng $\rightarrow$ ngày; trong ngày: Daypart $\rightarrow$ giờ $\rightarrow$ phút.
+  \item Địa lý: borough $\rightarrow$ zone $\rightarrow$ LocationID, độc lập theo điểm đón và trả.
+  \item Tuyến: cặp (Pickup Zone, Drop-off Zone) có thứ tự; A$\rightarrow$B khác B$\rightarrow$A.
+  \item Phân khúc: Passenger Group và Distance Range hỗ trợ phân nhóm nhưng không thay thế số khách và số dặm gốc.
+\end{itemize}
+
+\subsubsection{Lựa chọn lược đồ hình sao thay cho bông tuyết}
+Kho dữ liệu khác hệ thống tác vụ ở chỗ được tổ chức theo chủ đề, tích hợp nhiều nguồn, gắn với thời gian và phục vụ đọc, tổng hợp. Trong lược đồ đa chiều, bảng Fact giữ số đo tại một grain xác định, còn bảng Dimension giữ ngữ cảnh để lọc, nhóm và đi theo phân cấp. Nhóm đã cân nhắc hai cách tổ chức Dimension (Bảng~\ref{tab:star_snowflake}).
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{So sánh hai phương án lược đồ trên dữ liệu của đồ án}\label{tab:star_snowflake}
+\begin{tabularx}{\textwidth}{P{2.9cm} Y Y}
+\toprule
+\textbf{Tiêu chí} & \textbf{Star Schema (được chọn)} & \textbf{Snowflake Schema}\\
+\midrule
+Phân cấp thời gian và địa lý & Năm, quý, tháng nằm chung trong \code{DimDate}; borough, zone nằm chung trong \code{DimTaxiZone}. & Tách tháng, quý, năm, borough thành bảng riêng.\\
+\midrule
+Số phép nối cho C3 (quận, tháng, thanh toán) & 3 phép nối trực tiếp từ Fact. & 5 phép nối trở lên, do phải đi tiếp tới bảng tháng và bảng borough.\\
+\midrule
+Dung lượng tiết kiệm được & Không đáng kể: \code{DimDate} có 1.462 dòng, \code{DimTaxiZone} có 266 dòng, trong khi Fact có gần 78 triệu dòng. & Chỉ giảm lặp nhãn ở các bảng vốn đã rất nhỏ.\\
+\midrule
+Phù hợp với Power BI & Quan hệ một-nhiều trực tiếp từ Dimension tới Fact, bộ lọc lan truyền một chiều. & Bộ lọc phải đi qua chuỗi quan hệ, dễ nhầm ngữ cảnh lọc.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Chi phí truy vấn của đồ án nằm ở số dòng Fact chứ không ở Dimension. Vì vậy, nhóm giữ lược đồ hình sao và giảm khối lượng đọc bằng ba bảng Fact tổng hợp dùng chung các Dimension (Mục~\ref{sec:olap_layer}), thay vì chuẩn hóa tiếp các Dimension. Khi tính cả ba bảng tổng hợp này, schema \code{dds} trở thành lược đồ chòm sao (Mục~\ref{sec:physical}); lược đồ sao trong mục này mô tả riêng Fact chi tiết.
+
+\subsubsection{Lược đồ logic đầy đủ}
+Hình~\ref{fig:logical_star_schema} trình bày lược đồ sao logic đầy đủ. \code{FactYellowTaxiTrip} nằm ở trung tâm, liên kết với tám Dimension qua 11 khóa ngoại; \code{DimDate}, \code{DimTime} và \code{DimTaxiZone} mỗi bảng được tham chiếu hai lần theo vai trò Pickup và Drop-off. Ngoài khóa ngoại, Fact gồm ba nhóm cột: thuộc tính suy biến dùng để truy vết dòng nguồn (\code{SourceFileMonth}, \code{SourceRowNumber}, timestamp gốc, cờ store-and-forward); các measure số khách, cự ly, thời lượng và tiền; và năm cờ lọc dẫn xuất (\code{IsInStudyPeriod}, \code{IsNegativeCharge}, \code{IsValidDuration}, \code{IsValidForTipRatio}, \code{IsValidForSpeed}). Ghi chú bên phải mỗi cột trong hình tham chiếu tới các quyết định tại Mục~\ref{sec:open}.
+
+\clearpage
+\begin{landscape}
+\thispagestyle{empty}
+\begin{figure}[p]
+\centering
+\vspace*{-0.5cm}
+\includegraphics[width=1.0\linewidth,height=0.86\textheight,keepaspectratio]{figures/dds_logical_model_final.png}
+\caption{Lược đồ sao logic (Logical Star Schema) chi tiết của kho dữ liệu DDS Yellow Taxi}
+\label{fig:logical_star_schema}
+\end{figure}
+\end{landscape}
+\clearpage

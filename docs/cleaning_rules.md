@@ -1,4 +1,4 @@
-# Quy tắc Làm sạch tầng `clean_view` (Phase 2)
+# Quy tắc Làm sạch tầng `clean_view` (Phase 2, cập nhật Phase 3)
 
 **Phụ trách:** Lê Văn Lộc
 **Đầu vào:** `stage.raw_yellow_tripdata`, `stage.raw_taxi_zones` (pipeline Mage của Trực)
@@ -31,7 +31,7 @@
 | `pickup_date_key`, `dropoff_date_key` | `YYYYMMDD` (INT). Ngày nằm ngoài `[date_dim_start, date_dim_end]` hoặc NULL → `-1` |
 | `pickup_time_key`, `dropoff_time_key` | Số phút trong ngày `giờ*60 + phút`, miền `0..1439`, khớp `dim_time` 1.440 dòng của Dũng |
 
-> Lệch so với đặc tả Phase 1: `dds_physical_spec.md` dùng TimeKey dạng `HHMM` (0–2359) và DimDate 2021–2024. Ở đây làm theo plan Phase 2 (phút 0–1439, dim_date 2022–2024). Nếu nhóm đổi lại thì chỉ cần sửa biểu thức / var.
+> So với đặc tả Phase 1 (`dds_physical_spec.md`): TimeKey là số phút trong ngày (`0..1439`) thay cho dạng `HHMM`; miền DimDate giữ nguyên `2021-01-01` → `2024-12-31`. Timestamp NULL → time key `-1`.
 
 ### 2.2 Cờ kỳ nghiên cứu
 `is_in_study_period = pickup_datetime ∈ [2022-01-01, 2024-01-01)`; NULL → `FALSE`.
@@ -41,7 +41,7 @@
 | Cột | Quy tắc |
 |---|---|
 | `duration_minutes` | `(dropoff − pickup)` tính bằng phút, làm tròn 2 chữ số, **có dấu** (giữ giá trị âm/0) |
-| `speed_mph` | `trip_distance / (duration giờ)`. **NULL** khi duration ≤ 0, cự ly NULL/âm, hoặc vận tốc > 120 mph |
+| `speed_mph` | `trip_distance / (duration giờ)`. **NULL** khi duration ≤ 0, cự ly NULL/âm, hoặc vận tốc > 120 mph. Chỉ có ở `clean_view`, không đưa sang Fact (xem mục 4) |
 | `is_valid_duration` | `0 < duration ≤ 24 giờ` (M7) |
 | `is_valid_for_speed` | Bộ lọc M9: duration ≥ 60 giây, cự ly > 0,1 dặm, vận tốc 1–80 mph. Dùng cho phân tích vận tốc E1 |
 
@@ -95,7 +95,21 @@ Kết quả: 266 dòng (265 + 1).
 
 ---
 
-## 4. Vận hành & kiểm thử
+## 4. Cột nào đi tiếp sang `dds`
+
+| Cột ở `clean_view` | Ở `dds.fact_yellow_taxi_trip` |
+|---|---|
+| `vendor_id`, `rate_code_id`, `payment_type`, `pu_location_id`, `do_location_id` | Thành `vendor_key`, `rate_code_key`, `payment_type_key`, `pickup_zone_key`, `dropoff_zone_key` |
+| `passenger_group_name`, `distance_range_name` | Tra sang `passenger_group_key`, `distance_range_key` |
+| `speed_mph` | Không đưa sang. Vận tốc tính lại bằng tổng cự ly / tổng thời lượng của các dòng `is_valid_for_speed`, tránh lấy trung bình của các tỷ số |
+| `*_source` | Không đưa sang, chỉ dùng để truy vết tại `clean_view` |
+| Các cột còn lại (khóa ngày/giờ, timestamp, số khách, cự ly, thời lượng, 9 cột tiền, 5 cờ) | Giữ nguyên tên và giá trị |
+
+Ba bảng `dds.agg_*` chỉ tổng hợp các dòng `is_in_study_period = TRUE`.
+
+---
+
+## 5. Vận hành & kiểm thử
 
 ```bash
 # Trong container Mage (dùng POSTGRES_HOST/PORT từ .env)
@@ -110,14 +124,18 @@ Test (41): not_null / unique / accepted_values / relationships trong [schema.yml
 - `assert_stg_trips_unique_source_row`: khóa nguồn duy nhất.
 - `assert_stg_trips_derived_logic`: speed NULL khi duration ≤ 0, speed ≤ 120, time key trong 0–1439, date key khớp timestamp, cờ kỳ nghiên cứu và cờ âm khớp quy tắc.
 
-### Kết quả chạy thử (2026-11-17, mẫu 2 tháng 2022-01 + 2023-02 = 5.377.886 dòng)
+### Kết quả chạy thử (2026-12-24, 2 tháng 2022-01 + 2023-02 = 5.377.886 dòng)
+
+Chạy theo quy tắc hiện tại, trên PostgreSQL 17:
 
 - `dbt run --select staging`: PASS 2/2 view.
 - `dbt test --select staging`: PASS 41/41.
 
-| Tháng | Dòng | vendor −1 | payment −1 | rate −1 | PU −1 | Ngoài kỳ | Cước âm |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 2022-01 | 2.463.931 | 5.599 | 71.503 | 71.503 | 0 | 38 | 12.937 |
-| 2023-02 | 2.913.955 | 1.201 | 76.817 | 76.817 | 0 | 5 | 24.905 |
+| Tháng | Dòng | vendor −1 | payment −1 | rate −1 | PU −1 | Ngoài kỳ | Cước âm | Vendor 5/6 | Payment 0 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2022-01 | 2.463.931 | 0 | 0 | 71.503 | 0 | 38 | 12.937 | 5.599 | 71.503 |
+| 2023-02 | 2.913.955 | 0 | 0 | 76.817 | 0 | 5 | 24.905 | 1.201 | 76.817 |
+
+`VendorID` 5/6 và `payment_type` 0 được giữ thành mã riêng, nên không còn dòng nào rơi vào `-1` ở hai cột này. Lần chạy 2026-11-17 (quy tắc cũ) gộp chúng vào `-1`.
 
 Kết quả khớp profile Phase 1: không có location ID ngoài 1–265; VendorID 5/6 đều thuộc khối payment_type 0; một số pickup năm 2008/2009 nhận `is_in_study_period = FALSE` và `pickup_date_key = −1`.

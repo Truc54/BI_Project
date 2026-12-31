@@ -1,5 +1,5 @@
 ---
-title: NYC Yellow Taxi DDS - Logical Star Schema (Phase 1, 2022-2023)
+title: NYC Yellow Taxi DDS - Logical Star Schema (Phase 3, 2022-2023)
 ---
 erDiagram
     DimDate ||--o{ FactYellowTaxiTrip : "Pickup Date"
@@ -12,118 +12,114 @@ erDiagram
     DimRateCode ||--o{ FactYellowTaxiTrip : "Rate Code"
     DimPaymentType ||--o{ FactYellowTaxiTrip : "Payment Type"
     DimPassengerGroup ||--o{ FactYellowTaxiTrip : "Passenger Group"
-    DimDistanceBand ||--o{ FactYellowTaxiTrip : "Distance Band"
+    DimDistanceRange ||--o{ FactYellowTaxiTrip : "Distance Range"
 
     FactYellowTaxiTrip {
-        bigint TripRecordKey PK "Surrogate; grain = 1 bản ghi nguồn"
+        string TripRecordKey PK "Surrogate MD5; grain = 1 bản ghi nguồn"
         string SourceFileMonth "DD: tệp nguồn YYYY-MM"
-        int SourceRowNumber "DD: dòng trong tệp (OD-13)"
+        bigint SourceRowNumber "DD: dòng trong tệp (OD-13)"
         int PickupDateKey FK "DimDate"
-        int PickupTimeKey FK "DimTime"
         int DropoffDateKey FK "DimDate"
+        int PickupTimeKey FK "DimTime"
         int DropoffTimeKey FK "DimTime"
-        int PickupTaxiZoneKey FK "DimTaxiZone"
-        int DropoffTaxiZoneKey FK "DimTaxiZone"
+        int PickupZoneKey FK "DimTaxiZone"
+        int DropoffZoneKey FK "DimTaxiZone"
         int VendorKey FK
         int RateCodeKey FK
         int PaymentTypeKey FK
         int PassengerGroupKey FK
-        int DistanceBandKey FK
-        timestamp PickupDateTime "DD: giờ địa phương NYC"
-        timestamp DropoffDateTime "DD"
-        string StoreAndForwardFlag "DD: Y / N / NULL"
-        int TripRecordCount "Measure = 1"
+        int DistanceRangeKey FK
+        timestamp PickupDatetime "DD: giờ địa phương NYC"
+        timestamp DropoffDatetime "DD"
+        string StoreAndFwdFlag "DD: Y / N / NULL"
         int PassengerCount "Measure, NULL giữ NULL"
-        decimal TripDistanceMiles "Measure, dặm"
+        decimal TripDistance "Measure, dặm"
+        decimal DurationMinutes "Dẫn xuất, phút, giữ cả âm"
         decimal FareAmount "USD"
-        decimal ExtraAmount "USD, không cộng với cấu phần khác"
-        decimal MtaTaxAmount "USD"
+        decimal Extra "USD, không cộng với cấu phần khác"
+        decimal MtaTax "USD"
         decimal TipAmount "USD, chỉ tip thẻ"
         decimal TollsAmount "USD"
-        decimal ImprovementSurchargeAmount "USD"
-        decimal CongestionSurchargeAmount "USD, NULL = không ghi nhận"
-        decimal AirportFeeAmount "USD, NULL = không ghi nhận"
+        decimal ImprovementSurcharge "USD"
+        decimal CongestionSurcharge "USD, NULL = không ghi nhận"
+        decimal AirportFee "USD, NULL = không ghi nhận"
         decimal TotalAmount "USD, doanh thu chuẩn (OD-02)"
-        int TripDurationSeconds "Dẫn xuất, giữ cả âm"
-        bool IsValidDuration "0 < duration <= 24h (M7)"
-        bool IsValidForSpeed "OD-07: >=60s, >0.1 dặm, 1-80 mph"
-        bool IsValidForTipRatio "payment 1 và fare > 0"
-        bool IsNegativeTotalAmount "TotalAmount < 0 (OD-01)"
         bool IsInStudyPeriod "pickup 2022-2023"
+        bool IsNegativeCharge "total hoặc fare < 0 (OD-01)"
+        bool IsValidDuration "0 < duration <= 24h (M7)"
+        bool IsValidForTipRatio "payment 1 và fare > 0"
+        bool IsValidForSpeed "OD-07: >=60s, >0.1 dặm, 1-80 mph"
     }
 
     DimDate {
-        int DateKey PK "YYYYMMDD, -1 ngoài phạm vi"
+        int DateKey PK "YYYYMMDD, 2021-2024; -1 ngoài phạm vi"
         date FullDate
-        int DayOfMonth
-        int DayOfWeekNumber "ISO 1 = Thứ Hai"
-        string DayOfWeekName
-        bool IsWeekend
-        int MonthNumber
+        int Year
+        int Quarter
+        int Month
         string MonthName
         string YearMonth "YYYY-MM"
-        int Quarter
-        int Year
+        int Day
+        int DayOfWeek "ISO 1 = Thứ Hai"
+        string DayName
+        bool IsWeekend
         int DaysInMonth
-        bool IsInStudyPeriod
     }
 
     DimTime {
-        int TimeKey PK "HHMM, 1440 phút"
+        int TimeKey PK "Phút trong ngày 0-1439; -1 thiếu"
         int Hour24
         int Minute
-        string HourLabel
-        string DaypartCode "OD-08: NIGHT MORN MID AFT EVE"
-        string DaypartName
-        int DaypartSortOrder
+        string TimeLabel24 "HH:MM"
+        string TimeOfDayBucket "OD-08: NIGHT MORN MID AFT EVE"
+        int DaypartSortOrder "1-5; 9 = UNKNOWN"
     }
 
     DimTaxiZone {
-        int TaxiZoneKey PK "Surrogate; -1 = thiếu mã, khác ID 264"
-        int LocationID UK "BK 1-265"
+        int ZoneKey PK "= LocationId; -1 = thiếu mã, khác ID 264"
+        int LocationId UK "BK 1-265"
         string Borough
-        string Zone
+        string ZoneName
         string ServiceZone
-        bool HasGeometry "FALSE cho 264, 265"
+        bool HasGeometry "FALSE cho 264, 265, -1"
+        bool IsUnknownMember "TRUE chỉ với -1"
     }
 
     DimVendor {
-        int VendorKey PK
-        int VendorID UK "BK 1, 2, 5, 6 (OD-04)"
+        int VendorKey PK "-1 = NULL/không ánh xạ"
+        int VendorId UK "BK 1, 2, 5, 6 (OD-04)"
         string VendorName
         string VendorShortName
     }
 
     DimRateCode {
-        int RateCodeKey PK
-        int RatecodeID UK "BK 1-6, 99 riêng; NULL -> -1"
+        int RateCodeKey PK "-1 = NULL/không ánh xạ"
+        int RateCodeId UK "BK 1-6, 99 riêng (OD-05)"
         string RateDescription
         string RateCategory
         bool IsFlatFare
     }
 
     DimPaymentType {
-        int PaymentTypeKey PK
-        int PaymentTypeID UK "BK 0-6; 0 member riêng (OD-03)"
+        int PaymentTypeKey PK "-1 = NULL/không ánh xạ"
+        int PaymentTypeId UK "BK 0-6; 0 member riêng (OD-03)"
         string PaymentDescription
         string PaymentGroup
-        bool AllowsElectronicTip
     }
 
     DimPassengerGroup {
-        int PassengerGroupKey PK "Smart key = giá trị; -1 = NULL"
-        int PassengerCountValue "NULL, 0-9, >=10"
-        string GroupCode "SOLO SMALL LARGE UNKNOWN (0, NULL)"
-        string GroupName
-        int GroupSortOrder
-        bool IsReportedCount
+        int PassengerGroupKey PK "1-3; -1 = Unknown/Zero"
+        string PassengerGroupName "1 / 2-4 / 5+ passengers, Unknown/Zero"
+        string PassengerGroupDesc
+        int MinPassengers
+        int MaxPassengers
     }
 
-    DimDistanceBand {
-        int DistanceBandKey PK "1-5; -1 = NULL hoặc âm"
-        string BandCode
-        string BandName
-        decimal LowerBoundMiles
-        decimal UpperBoundMiles
+    DimDistanceRange {
+        int DistanceRangeKey PK "1-5; -1 = NULL hoặc âm"
+        string DistanceRangeName
+        string DistanceRangeDesc
+        decimal MinMiles
+        decimal MaxMiles
         int SortOrder
     }

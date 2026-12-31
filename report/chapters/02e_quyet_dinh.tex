@@ -1,0 +1,53 @@
+% Mục 2.6. Nhật ký quyết định
+% Phụ trách: Cả nhóm
+
+\subsection{Nhật ký quyết định thiết kế}
+\label{sec:open}
+Trong giai đoạn 1, các điểm cần thống nhất về thiết kế được ghi thành mục quyết định (mã OD) kèm người phụ trách. Bảng~\ref{tab:decisions} tóm tắt kết quả chốt của 15 mục; các mã OD được tham chiếu ở những phần khác của báo cáo và trong ghi chú của lược đồ logic (Hình~\ref{fig:logical_star_schema}).
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{P{1.2cm} P{3.6cm} P{1.9cm} P{9.2cm}}
+\caption{Các quyết định thiết kế đã chốt}\label{tab:decisions}\\
+\toprule
+\textbf{Mã} & \textbf{Vấn đề} & \textbf{Phụ trách} & \textbf{Kết quả chốt}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Vấn đề} & \textbf{Phụ trách} & \textbf{Kết quả chốt}\\
+\midrule
+\endhead
+OD-01 & Định nghĩa đếm chuyến & Phúc & Dùng Trip Record Count và Operational Trip Count (loại \code{TotalAmount} âm); không áp dụng Net Trip Count. Đây là quy ước KPI, không khẳng định TLC gắn cờ bút toán đảo.\\
+\midrule
+OD-02 & Phân rã cấu phần doanh thu & Phúc & Không tạo \code{ExtraResidualAmount}; lưu riêng từng cấu phần cùng \code{TotalAmount}, không ép tổng cấu phần bằng tổng nguồn.\\
+\midrule
+OD-03 & \code{payment\_type = 0} & Dũng & Thành viên chính thức \code{PaymentTypeKey = 0}, không gộp vào \code{-1}; giữ mã gốc (từ điển TLC 18/03/2025 gọi là Flex Fare).\\
+\midrule
+OD-04 & VendorID 5 và 6 & Dũng, Phúc & Hai thành viên riêng; VendorID 2 dùng nhãn ``VeriFone Inc. (VeriFone / Curb / VTS)''.\\
+\midrule
+OD-05 & \code{RatecodeID = 99} & Dũng & Thành viên riêng, nhãn Special/Flexible Rate; \code{-1} chỉ dành cho NULL hoặc mã không ánh xạ.\\
+\midrule
+OD-06 & Nhãn ID 264/265 và thành viên \code{-1} & Dũng & Giữ nguyên nhãn tra cứu của 264/265, \code{HasGeometry = FALSE}; thành viên \code{-1} có nhãn riêng, không trùng ID 264.\\
+\midrule
+OD-07 & Ngưỡng lọc thời lượng/vận tốc & Phúc, Dũng & Theo M9: thời lượng $\geq$ 60 giây, cự ly $>$ 0,1 dặm, vận tốc 1--80 mph.\\
+\midrule
+OD-08 & Ranh giới Daypart & Phúc & NIGHT 00--05, MORN 06--10, MID 11--13, AFT 14--17, EVE 18--23.\\
+\midrule
+OD-09 & Cự ly bất thường ($>$ 100 dặm) & Phúc & Giữ dải $>$ 10 dặm là dải mở, không thêm dải riêng; phân tích độ nhạy lọc từ cự ly gốc.\\
+\midrule
+OD-10 & Pickup ngoài 2022--2023 & Dũng, Trực & Giữ 623 dòng trong DDS, đánh dấu bằng \code{IsInStudyPeriod}.\\
+\midrule
+OD-11 & NULL của congestion surcharge / airport fee & Dũng & NULL nghĩa là không ghi nhận; Fact giữ NULL, không đổi thành 0.\\
+\midrule
+OD-12 & Khối thiếu metadata (3,43\%) & Phúc, Trực & Mã 0 và nhóm Unknown là thành viên riêng, vẫn hiển thị trong C3, C5, E1.\\
+\midrule
+OD-13 & Lưu \code{SourceRowNumber} & Trực & Lưu dạng số nguyên để giữ định danh \code{(SourceFileMonth, SourceRowNumber)}.\\
+\midrule
+OD-14 & Quy ước đặt tên & Trực, Phúc & Tài liệu thiết kế dùng PascalCase; mã nguồn triển khai dbt/PostgreSQL dùng snake\_case tương ứng.\\
+\midrule
+OD-15 & Sơ đồ mức khái niệm & Dũng & Sơ đồ khái niệm do Lộc và Dũng thiết kế, được duyệt làm đầu vào cho mô hình logic.\\
+\bottomrule
+\end{longtable}
+\endgroup

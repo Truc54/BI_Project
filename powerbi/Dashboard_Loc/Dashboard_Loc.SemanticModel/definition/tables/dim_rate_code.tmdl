@@ -1,0 +1,59 @@
+table dim_rate_code
+	lineageTag: 26b1bfa6-4ccf-4bcd-aeb4-5247c735a4f0
+
+	column rate_code_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 509e3cdf-d141-41e4-b2f8-0ce3357edfc2
+		summarizeBy: none
+		sourceColumn: rate_code_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column rate_code_id
+		dataType: int64
+		formatString: 0
+		lineageTag: f9b4cb68-0cee-48dd-a265-7d2bf023ea8a
+		summarizeBy: none
+		sourceColumn: rate_code_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column rate_description
+		dataType: string
+		lineageTag: 6bd219e1-015a-45e8-91b2-725e686e374f
+		summarizeBy: none
+		sourceColumn: rate_description
+
+		annotation SummarizationSetBy = Automatic
+
+	column rate_category
+		dataType: string
+		lineageTag: 9cf00e42-021f-45a4-9692-4d43faf33b5c
+		summarizeBy: none
+		sourceColumn: rate_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_flat_fare
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2241340c-b6cc-461f-bca4-39fe2bd825ed
+		summarizeBy: none
+		sourceColumn: is_flat_fare
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_rate_code = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "warehouse"),
+				    dds_dim_rate_code = Source{[Schema="dds",Item="dim_rate_code"]}[Data]
+				in
+				    dds_dim_rate_code
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

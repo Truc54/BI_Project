@@ -147,6 +147,21 @@ Sơ đồ logic tích hợp vẽ theo ký hiệu crow's foot:
 - [dds_logical_model.mmd](dds_logical_model.mmd): mã nguồn Mermaid `erDiagram`, bản chuẩn để chỉnh sửa.
 - [dds_logical_model_final.png](dds_logical_model_final.png): bản cuối dùng trong báo cáo (Hình 2).
 - [dds_logical_model.drawio](dds_logical_model.drawio): cùng nội dung, sinh lại từ cùng danh sách bảng.
+- [dds_olap_aggregate_model_final.png](dds_olap_aggregate_model_final.png) ([.mmd](dds_olap_aggregate_model.mmd), [.drawio](dds_olap_aggregate_model.drawio)): lớp phục vụ OLAP gồm 3 bảng Aggregate Fact và các chiều dùng chung (Phase 3).
+
+> **Cập nhật Phase 3:** sơ đồ đã đồng bộ với `dbt/models/marts/`; tên trên sơ đồ là dạng PascalCase của tên cột vật lý (`pickup_zone_key` → `PickupZoneKey`). Phần chữ ở các mục 1–7 vẫn là thiết kế gốc Phase 1. Khác biệt chính:
+>
+> | Thiết kế Phase 1 | Hiện tại |
+> |---|---|
+> | `TripRecordKey` BIGINT | Chuỗi MD5 của (`SourceFileMonth`, `SourceRowNumber`) |
+> | `TripRecordCount` | Bỏ, dùng `COUNT(*)` |
+> | `TripDurationSeconds` | `DurationMinutes` |
+> | `PickupTaxiZoneKey`, `DropoffTaxiZoneKey` | `PickupZoneKey`, `DropoffZoneKey` |
+> | `DimDistanceBand`, `DistanceBandKey` | `DimDistanceRange`, `DistanceRangeKey` |
+> | `IsNegativeTotalAmount` (`total_amount < 0`) | `IsNegativeCharge` (`total_amount < 0` hoặc `fare_amount < 0`) |
+> | `DimTime.TimeKey` dạng HHMM | Số phút trong ngày `0..1439`, `-1` |
+> | `DimPassengerGroup` theo từng giá trị số khách | 4 dòng nhóm, có `MinPassengers`, `MaxPassengers` |
+> | `DimDate.IsInStudyPeriod`, `DimPaymentType.AllowsElectronicTip` | Bỏ |
 
 Ở phía chiều, `||` nghĩa là đúng một; ở phía Fact, `o{` nghĩa là không hoặc nhiều. Sơ đồ mức khái niệm (không có thuộc tính) nằm ở [dds_conceptual_model_final.png](dds_conceptual_model_final.png) (Hình 1 của báo cáo).
 
@@ -155,10 +170,10 @@ Tóm tắt dạng chữ:
 ```
                  DimDate ──(PickupDateKey, DropoffDateKey)──┐
                  DimTime ──(PickupTimeKey, DropoffTimeKey)──┤
-DimTaxiZone ──(PickupTaxiZoneKey, DropoffTaxiZoneKey)───────┤
+        DimTaxiZone ──(PickupZoneKey, DropoffZoneKey)───────┤
                  DimVendor ──(VendorKey)────────────────────┤
                  DimRateCode ──(RateCodeKey)────────────────┼── FactYellowTaxiTrip
                  DimPaymentType ──(PaymentTypeKey)──────────┤    (1 dòng = 1 bản ghi nguồn)
                  DimPassengerGroup ──(PassengerGroupKey)────┤
-                 DimDistanceBand ──(DistanceBandKey)────────┘
+                 DimDistanceRange ──(DistanceRangeKey)──────┘
 ```

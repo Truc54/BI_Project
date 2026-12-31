@@ -1,0 +1,209 @@
+% Mục 4.5. Trang 3: Payment, Time & Segments (C3, C4, C5)
+% Phụ trách: Lộc
+
+\subsection{Trang 3: Thanh toán, nhịp độ đón trả và phân khúc hành khách (C3, C4, C5)}
+\label{sec:page3}
+
+Trang 3 phân tích ba nội dung: cơ cấu phương thức thanh toán theo quận và tháng (C3); biến động lượt đón và lượt trả theo giờ, thứ và tháng (C4); phân bố chuyến theo nhóm khách, biểu giá và cự ly (C5).
+
+\anhdashboard{dashboard_trang3.png}{Dashboard Trang 3: Thanh toán, nhịp độ đón trả và phân khúc hành khách}{fig:page3}
+
+Hình~\ref{fig:page3} chụp khi ba bộ lọc để "All", trên dữ liệu đủ 24 tháng gồm 77.965.701 chuyến.
+
+\subsubsection{Thiết kế trang và kiểm soát bộ lọc}
+Trang có ba bộ lọc dùng chung (năm, tháng, quận), sáu thẻ KPI và năm biểu đồ (Bảng~\ref{tab:p3_visuals}). C3 và C5 lấy số từ \path{agg_trips_daily_core}; C4 lấy số từ \path{agg_mobility_hourly}.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Biểu đồ, measure và phép toán OLAP trên Trang 3}\label{tab:p3_visuals}
+\begin{tabularx}{\textwidth}{P{0.8cm} P{4.3cm} P{4.6cm} Y}
+\toprule
+\textbf{Mã} & \textbf{Biểu đồ} & \textbf{Measure} & \textbf{Phép toán OLAP}\\
+\midrule
+C3 & Cột chồng 100\% theo quận, chia theo hình thức thanh toán & \code{Total Trips}, \code{Payment Share \%} & Dice quận và thanh toán; Drill-down quận xuống tháng; Slice theo năm\\
+\midrule
+C4 & Biểu đồ vùng hai chuỗi đón và trả theo giờ & \code{Pickup Trips}, \code{Dropoff Trips}, \code{Net Mobility Flow} & Drill-down khung giờ, giờ, thứ, tháng; Roll-up theo chiều ngược lại\\
+\midrule
+C4 & Bảng nhiệt thứ và khung giờ & \code{Pickup Trips} & Pivot: thứ ở hàng, khung giờ ở cột; Drill-down thứ xuống tháng\\
+\midrule
+C5 & Thanh chồng theo dải cự ly, chia theo nhóm khách & \code{Total Trips}, \code{Avg Distance (Miles)}, \code{Revenue per Trip} & Dice cự ly và nhóm khách; Drill-down xuống biểu giá\\
+\midrule
+C5 & Ma trận biểu giá, nhóm khách, cự ly & \code{Total Trips}, \code{Reported Passengers}, \code{Avg Distance (Miles)}, \code{Revenue per Trip} & Drill-down ba cấp; Dice trên cả ba chiều\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\path{agg_mobility_hourly} không có khóa thanh toán, nhóm khách, biểu giá hay cự ly. Do đó, thao tác chọn trên biểu đồ C3 hoặc C5 không thể lọc biểu đồ C4. Để tránh hiểu nhầm, trang tắt tương tác chéo giữa nhóm C3, C5 và nhóm C4 bằng \emph{Edit interactions}; chỉ ba bộ lọc dùng chung tác động lên toàn trang. Thứ, tháng, khung giờ và dải cự ly đều sắp theo cột thứ tự trong Dimension (\path{day_of_week}, \path{month}, \path{daypart_sort_order}, \path{sort_order}), không theo bảng chữ cái.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Giá trị sáu thẻ KPI của Trang 3}\label{tab:p3_kpi}
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Thẻ KPI} & \textbf{2022} & \textbf{2023} & \textbf{Cả kỳ}\\
+\midrule
+Tổng số chuyến & 39.655.573 & 38.310.128 & 77.965.701\\
+Tỷ trọng Credit card & 75,87\% & 77,93\% & 76,88\%\\
+Tỷ trọng Cash & 19,58\% & 16,72\% & 18,17\%\\
+Tỷ trọng Code 0 & 3,45\% & 3,42\% & 3,43\%\\
+Số khách mỗi chuyến & 1,43 & 1,39 & 1,41\\
+Doanh thu mỗi chuyến (USD) & 21,67 & 28,46 & 25,01\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{C3: hình thức thanh toán theo quận và tháng}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/c3_thanh_toan.png}
+\caption{Cơ cấu hình thức thanh toán theo quận đón và theo tháng}\label{fig:c3}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{Số chuyến và tỷ trọng thanh toán theo quận đón, 2022--2023}\label{tab:c3}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{Quận đón} & \textbf{Số chuyến} & \textbf{Credit card} & \textbf{Cash} & \textbf{Code 0} & \textbf{No charge} & \textbf{Dispute}\\
+\midrule
+Manhattan & 69.087.548 & 77,52\% & 17,68\% & 3,44\% & 0,47\% & 0,89\%\\
+Queens & 7.214.772 & 73,04\% & 23,27\% & 0,89\% & 1,31\% & 1,49\%\\
+Brooklyn & 572.736 & 57,16\% & 14,54\% & 26,10\% & 1,08\% & 1,11\%\\
+Bronx & 118.177 & 73,08\% & 15,95\% & 8,33\% & 1,37\% & 1,27\%\\
+Staten Island & 5.784 & 79,62\% & 14,83\% & 2,56\% & 1,97\% & 1,02\%\\
+Khác (EWR, Unknown, N/A) & 966.684 & 71,84\% & 18,05\% & 7,82\% & 0,99\% & 1,30\%\\
+\midrule
+\textbf{Toàn hệ thống} & \textbf{77.965.701} & \textbf{76,88\%} & \textbf{18,17\%} & \textbf{3,43\%} & \textbf{0,56\%} & \textbf{0,95\%}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Thẻ chiếm đa số ở cả năm quận, và tiền mặt đang giảm.} Từ năm 2022 sang năm 2023, tỷ trọng thẻ tăng 2,06 điểm phần trăm, còn tiền mặt giảm 2,86 điểm. Theo tháng, thẻ dao động trong khoảng hẹp từ 74,55\% (07/2022) đến 79,26\% (02/2023). Queens dùng tiền mặt nhiều nhất trong năm quận, 23,27\%.
+
+\textbf{Tỷ trọng thẻ thấp tại Brooklyn chủ yếu do thiếu thông tin.} Tỷ trọng thẻ của quận này chỉ đạt 57,16\% vì 26,10\% số chuyến ở đây mang mã 0, tức nguồn không ghi nhận hình thức thanh toán. Nếu chỉ xét các chuyến có thông tin, tỷ trọng thẻ của Brooklyn là 77,35\%, gần với Manhattan (80,29\%) và cao hơn Queens (73,70\%). Đây là lý do C3 giữ Code 0 thành một nhóm riêng: nếu gộp hoặc ẩn nhóm này, phép so sánh giữa các quận sẽ sai lệch.
+
+Tỷ trọng Code 0 tăng lên 4,93\% vào 09/2023 và 5,33\% vào 12/2023, cao hơn mức 3,43\% của cả kỳ. Khi so sánh cơ cấu thanh toán các tháng cuối năm 2023, cần tính đến phần thiếu thông tin tăng lên này.
+
+\emph{Phép toán OLAP.} Dice giữ lại một khối con theo quận và hình thức thanh toán để so cơ cấu giữa các quận. Drill-down từ quận xuống tháng cho biết chênh lệch có ổn định theo thời gian hay không. Slice theo năm phục vụ so sánh 2022 với 2023.
+
+\subsubsection{C4: lượt đón và lượt trả theo thời điểm}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/c4_don_tra_theo_gio.png}
+\caption{Lượt đón và lượt trả theo giờ (trái); chênh lệch đón trừ trả tại Manhattan (phải)}\label{fig:c4_hour}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Lượt đón và lượt trả theo khung giờ, 2022--2023}\label{tab:c4}
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Khung giờ} & \textbf{Lượt đón} & \textbf{Lượt trả} & \textbf{Đón trừ trả} & \textbf{Tỷ trọng đón} & \textbf{Đón mỗi giờ}\\
+\midrule
+NIGHT (0--5 giờ) & 6.172.409 & 6.734.883 & -562.474 & 7,92\% & 1.028.735\\
+MORN (6--10 giờ) & 13.299.049 & 12.458.109 & +840.940 & 17,06\% & 2.659.810\\
+MID (11--13 giờ) & 12.697.245 & 12.404.291 & +292.954 & 16,29\% & 4.232.415\\
+AFT (14--17 giờ) & 19.661.856 & 19.340.039 & +321.817 & 25,22\% & 4.915.464\\
+EVE (18--23 giờ) & 26.135.142 & 27.028.379 & -893.237 & 33,52\% & 4.355.857\\
+\midrule
+\textbf{Tổng} & \textbf{77.965.701} & \textbf{77.965.701} & \textbf{0} & \textbf{100\%} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Đỉnh của ngày là 18 giờ,} với 5,50 triệu lượt đón và 5,67 triệu lượt trả. Đáy là 4 giờ sáng, 0,44 triệu lượt đón. Trên toàn hệ thống, lượt đón vượt lượt trả từ 5 đến 17 giờ, rồi thấp hơn từ 18 giờ đến 4 giờ sáng. Chênh lệch này phản ánh độ trễ giữa lúc đón và lúc trả: khi nhu cầu tăng, lượt đón đi trước; khi nhu cầu giảm, lượt trả còn lại nhiều hơn.
+
+\textbf{Kết luận phụ thuộc vào cấp phân cấp.} Ở cấp khung giờ, EVE có nhiều lượt đón nhất (33,52\%), nhưng khung này dài sáu giờ trong khi AFT chỉ dài bốn giờ. Tính bình quân mỗi giờ, AFT là khung có nhu cầu cao nhất, với 4,92 triệu lượt đón so với 4,36 triệu của EVE. Vì vậy, cấp khung giờ phù hợp để quan sát tổng thể, còn phân tích điều phối xe cần dựa trên cấp giờ.
+
+\textbf{Manhattan đổi chiều trong ngày.} Quận này dư đón từ 1 đến 14 giờ, cao nhất lúc 7 giờ (dư 272.147 lượt), gần cân bằng từ 15 đến 17 giờ, rồi dư trả từ 18 giờ đến hết 0 giờ, cao nhất lúc 19 giờ (dư 283.678 lượt trả). Như vậy, số chuyến có khách rời Manhattan nhiều hơn vào ban ngày và số chuyến đến nhiều hơn vào buổi tối. Brooklyn nhận nhiều lượt trả hơn lượt đón ở cả năm khung giờ, tổng cộng dư 2.489.234 lượt trả; Queens thì ngược lại, dư 2.838.175 lượt đón. Một cách giải thích phù hợp là taxi vàng đón khách ở Manhattan và hai sân bay thuộc Queens rồi trả khách ở các quận dân cư, nhưng dữ liệu không ghi mục đích chuyến đi để khẳng định.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/c4_heatmap_thu_gio.png}
+\caption{Lượt đón bình quân mỗi ngày theo thứ và giờ; số in trong ô là đỉnh của từng thứ (nghìn lượt)}\label{fig:c4_heat}
+\end{figure}
+
+\textbf{Nhịp ngày thường và cuối tuần khác nhau rõ} (Hình~\ref{fig:c4_heat}). Phép Pivot đặt thứ ở hàng và giờ ở cột cho thấy sáu ngày từ thứ Hai đến thứ Bảy đều đạt đỉnh lúc 18 giờ, cao nhất là thứ Năm với 8.485 lượt đón mỗi ngày. Chủ nhật đạt đỉnh sớm hơn, lúc 14 giờ, và thấp hơn (5.821 lượt). Cuối tuần có nhu cầu ban đêm cao hơn: lượt đón khung NIGHT của một ngày thứ Bảy là 15.830, gấp 4,2 lần một ngày thứ Ba (3.768).
+
+Theo tháng, tháng 10 có số lượt đón mỗi ngày cao nhất (116.091) và tháng 1 thấp nhất (89.204). Tháng 7 và tháng 8 giảm còn khoảng 96.400 đến 98.100 lượt mỗi ngày. Giá trị của tháng 9 (100.509) bị kéo thấp bởi bốn ngày thiếu bản ghi đã nêu ở Mục~\ref{sec:page1}.
+
+\emph{Phép toán OLAP.} C4 dùng hai vai trò của cùng Dimension thời gian nên phải tổng hợp đón và trả riêng rồi mới đặt cạnh nhau. Drill-down và Roll-up đi theo phân cấp khung giờ, giờ. Pivot thứ với khung giờ chuyển chuỗi thời gian thành bảng nhiệt thể hiện nhịp tuần.
+
+\subsubsection{C5: nhóm khách, biểu giá và cự ly}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/c5_cu_ly_nhom_khach.png}
+\caption{Số chuyến theo dải cự ly và nhóm khách; doanh thu mỗi chuyến theo dải cự ly}\label{fig:c5}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{Phân khúc chuyến đi theo từng chiều, 2022--2023}\label{tab:c5}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Phân khúc} & \textbf{Số chuyến} & \textbf{Tỷ trọng chuyến} & \textbf{USD/chuyến} & \textbf{Tỷ trọng doanh thu}\\
+\midrule
+\multicolumn{5}{l}{\emph{Nhóm khách}}\\
+1 passenger & 56.084.376 & 71,93\% & 24,23 & 69,70\%\\
+2-4 passengers & 15.910.965 & 20,41\% & 27,40 & 22,36\%\\
+5+ passengers & 1.946.352 & 2,50\% & 23,91 & 2,39\%\\
+Unknown/Zero & 4.024.008 & 5,16\% & 26,91 & 5,55\%\\
+\midrule
+\multicolumn{5}{l}{\emph{Dải cự ly}}\\
+0-1 mile & 17.708.563 & 22,71\% & 13,88 & 12,60\%\\
+1-3 miles & 37.358.001 & 47,92\% & 18,03 & 34,54\%\\
+3-5 miles & 9.371.069 & 12,02\% & 26,85 & 12,90\%\\
+5-10 miles & 6.886.574 & 8,83\% & 41,02 & 14,49\%\\
+\code{>10 miles} & 6.641.494 & 8,52\% & 74,74 & 25,46\%\\
+\midrule
+\multicolumn{5}{l}{\emph{Loại biểu giá}}\\
+Standard rate & 71.069.386 & 91,15\% & 21,71 & 79,15\%\\
+JFK & 2.975.005 & 3,82\% & 79,42 & 12,12\%\\
+Newark & 236.652 & 0,30\% & 102,08 & 1,24\%\\
+Nassau or Westchester & 129.165 & 0,17\% & 110,47 & 0,73\%\\
+Negotiated fare & 530.146 & 0,68\% & 77,52 & 2,11\%\\
+Group ride & 414 & $<$0,01\% & 23,95 & $<$0,01\%\\
+Special / Flexible Rate (99) & 347.274 & 0,45\% & 36,76 & 0,65\%\\
+Missing / Unknown & 2.677.659 & 3,43\% & 29,13 & 4,00\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Phân khúc lớn nhất là một khách, biểu giá Standard, 1--3 dặm.} Khi Dice cả ba chiều, riêng ô này có 27.270.921 chuyến, bằng 34,98\% toàn hệ thống, với doanh thu 17,92 USD/chuyến.
+
+\textbf{Chuyến dài có tỷ trọng doanh thu vượt tỷ trọng số chuyến.} Dải trên 10 dặm chỉ chiếm 8,52\% số chuyến nhưng đóng góp 25,46\% doanh thu, đạt 74,74 USD/chuyến, gấp 4,1 lần dải 1--3 dặm.
+
+\textbf{Doanh thu mỗi chuyến khác nhau chủ yếu theo loại chuyến, ít theo số khách.} Nhóm 5+ khách thu 23,91 USD/chuyến, xấp xỉ nhóm một khách (24,23 USD). Nhóm 2--4 khách cao hơn (27,40 USD), phù hợp với tỷ trọng chuyến sân bay lớn hơn: 6,77\% số chuyến của nhóm này dùng biểu giá JFK, so với 3,19\% ở nhóm một khách. Trong cùng biểu giá JFK, ba nhóm khách đều thu khoảng 79 đến 80 USD/chuyến, phù hợp với đặc điểm cước cố định.
+
+\textbf{Cự ly trung bình chịu ảnh hưởng của giá trị ngoại lai.} Nhóm Unknown/Zero có cự ly trung bình 32,28 dặm, cao bất thường. Nguyên nhân là 1.605 chuyến thiếu metadata ghi trên 100 dặm, lớn nhất tới 389.678,46 dặm. Khi bỏ các chuyến trên 100 dặm, cự ly trung bình của nhóm này chỉ còn 3,59 dặm, gần với nhóm một khách (3,32 dặm). Dashboard giữ nguyên dữ liệu theo OD-09, nên nhận xét về cự ly ở nhóm này phải dựa trên số đã loại ngoại lệ.
+
+\emph{Phép toán OLAP.} Dice là phép toán chính vì câu hỏi yêu cầu đồng thời ba chiều. Ma trận cho phép Drill-down từ biểu giá xuống nhóm khách rồi xuống dải cự ly, nhờ đó tách được ảnh hưởng của loại chuyến khỏi ảnh hưởng của số khách.
+
+\subsubsection{Đối chiếu với truy vấn nghiệm thu}
+Kết quả của ba truy vấn \code{q\_c3}, \code{q\_c4}, \code{q\_c5} trên Fact chi tiết được so từng dòng với công thức của các measure tính trên bảng tổng hợp, đủ 24 tháng (Bảng~\ref{tab:p3_recon}).
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Đối chiếu C3, C4, C5 giữa Fact chi tiết và bảng tổng hợp}\label{tab:p3_recon}
+\begin{tabularx}{\textwidth}{P{1.0cm} Y r r}
+\toprule
+\textbf{Mã} & \textbf{Đại lượng được so ở mỗi dòng} & \textbf{Số dòng} & \textbf{Số dòng lệch}\\
+\midrule
+C3 & Số chuyến, tỷ trọng thanh toán, doanh thu theo quận, năm, tháng, hình thức & 959 & 0\\
+C4 & Lượt đón, lượt trả, chênh lệch theo năm, tháng, thứ, giờ & 4.051 & 0\\
+C5 & Số chuyến, số khách, cự ly trung bình, doanh thu, doanh thu mỗi chuyến & 129 & 0\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Số hiển thị trên Power BI sau khi nạp đủ 24 tháng cũng được đối chiếu với kho dữ liệu: sáu thẻ KPI, 35 ô của bảng nhiệt thứ và khung giờ, cùng tám dòng biểu giá của ma trận C5 đều khớp ở độ chính xác hiển thị.
+
+Khi chọn đủ cả năm 2022 và 2023 trên bộ lọc năm, tổng lượt trả thấp hơn tổng lượt đón 523 lượt. Đây là các cuốc đón trong kỳ nhưng có ngày trả nằm ngoài hai năm này, không phải sai lệch dữ liệu.

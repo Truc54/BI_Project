@@ -1,0 +1,158 @@
+table agg_route_monthly
+	lineageTag: 2b1907a9-c955-4098-a3a1-f7e8814d29c0
+
+	column route_monthly_key
+		dataType: string
+		lineageTag: e6281fc2-87b8-4c3a-bc07-f816c3853cc1
+		summarizeBy: none
+		sourceColumn: route_monthly_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: cb95a6ed-f004-4db6-8d7e-4af89609fd54
+		summarizeBy: none
+		sourceColumn: month_date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_zone_key
+		dataType: int64
+		formatString: 0
+		lineageTag: d070be97-376e-4107-a1f6-c8da31544ef0
+		summarizeBy: none
+		sourceColumn: pickup_zone_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column dropoff_zone_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 6567435b-282a-4800-9ab1-8f520ee568d0
+		summarizeBy: sum
+		sourceColumn: dropoff_zone_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_borough
+		dataType: string
+		lineageTag: da6e9d59-ff6c-4ba0-85b6-33ca289291dd
+		summarizeBy: none
+		sourceColumn: pickup_borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_zone
+		dataType: string
+		lineageTag: 56e0bfef-60d5-4eab-8ad2-4c01a16626f9
+		summarizeBy: none
+		sourceColumn: pickup_zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column dropoff_borough
+		dataType: string
+		lineageTag: 923ea024-8db5-41b7-a2cc-26e93898d40e
+		summarizeBy: none
+		sourceColumn: dropoff_borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column dropoff_zone
+		dataType: string
+		lineageTag: acda6df8-6b87-4928-9a18-95018f08209f
+		summarizeBy: none
+		sourceColumn: dropoff_zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_label
+		dataType: string
+		lineageTag: c300dc1b-9aeb-43ec-943d-20c6549f932f
+		summarizeBy: none
+		sourceColumn: route_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_valid_route_zones
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2e948000-dc85-47e3-8c48-02b16868f2c6
+		summarizeBy: none
+		sourceColumn: is_valid_route_zones
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 28f6c00c-853f-47e2-9b1e-d9300cc318ce
+		summarizeBy: sum
+		sourceColumn: trip_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_amount_sum
+		dataType: double
+		lineageTag: f41bc736-f259-4301-a06d-f9ebb67f26f6
+		summarizeBy: sum
+		sourceColumn: total_amount_sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fare_amount_sum
+		dataType: double
+		lineageTag: b6025c56-2a35-4946-b47a-8d324b3062e4
+		summarizeBy: sum
+		sourceColumn: fare_amount_sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column trip_distance_sum
+		dataType: double
+		lineageTag: a18cca28-0cdb-4c9c-9f98-9ac0f2d76211
+		summarizeBy: sum
+		sourceColumn: trip_distance_sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column valid_duration_trips
+		dataType: int64
+		formatString: 0
+		lineageTag: a30ac3ea-fa71-4021-8dc3-f7a8c24e1c95
+		summarizeBy: sum
+		sourceColumn: valid_duration_trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_duration_minutes_sum
+		dataType: double
+		lineageTag: 83483d4b-5f00-45b8-b224-2e73da5f6316
+		summarizeBy: sum
+		sourceColumn: valid_duration_minutes_sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition agg_route_monthly = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "warehouse"),
+				    dds_agg_route_monthly = Source{[Schema="dds",Item="agg_route_monthly"]}[Data]
+				in
+				    dds_agg_route_monthly
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

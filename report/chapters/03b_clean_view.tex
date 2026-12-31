@@ -1,0 +1,224 @@
+% Mục 3.3. Làm sạch và chuẩn hóa dữ liệu
+% Phụ trách: Lộc
+
+\subsection{Làm sạch và chuẩn hóa dữ liệu}
+\label{sec:etl_clean_view}
+
+Tầng \code{clean\_view} nằm giữa vùng đệm \code{stage} và kho \code{dds}. Tầng này chuyển dữ liệu thô thành dạng sẵn sàng ánh xạ vào lược đồ sao: chuẩn hóa khóa thời gian, phân nhóm nghiệp vụ, đưa mã thiếu về thành viên mặc định và gắn cờ chất lượng, đồng thời giữ nguyên giá trị nguồn để đối soát. Tầng gồm hai model dbt là \path{stg_taxi_zones_cleaned} và \path{stg_yellow_trips_cleaned} trong thư mục \path{dbt/models/staging}, khai báo nguồn tại \path{sources.yml} và hiện thực hóa dưới dạng view (\code{+materialized: view}, \code{+schema: clean\_view}). Macro \path{generate_schema_name} được ghi đè để dbt tạo đúng schema \code{clean\_view} thay cho tên mặc định dạng \path{<target_schema>_clean_view}. Trên Mage AI, block custom \path{run_dbt_transforms} chạy ngay sau \path{load_stage} và gọi lần lượt \code{dbt run}, \code{dbt test}; chỉ khi cả hai thành công, \path{commit_watermark} mới dịch mốc nạp. Vì vậy \code{clean\_view} và \code{dds} luôn được làm mới và kiểm thử trước khi một mẻ được coi là hoàn tất.
+
+\subsubsection{Nguyên tắc làm sạch}
+\begin{itemize}
+  \item \textbf{Không loại bỏ dòng:} view cuốc xe có đúng một dòng cho mỗi dòng của \path{stage.raw_yellow_tripdata}, định danh bởi cặp \code{(source\_file\_month, source\_row\_number)}. Dị thường như tiền âm, cự ly 0, thời lượng âm hay ngày ngoài kỳ được gắn cờ thay vì xóa, nhờ đó số dòng giữa Source, Stage, \code{clean\_view} và Fact luôn đối soát được.
+  \item \textbf{Giữ giá trị gốc:} timestamp, cự ly, số khách và chín khoản tiền được giữ nguyên, kể cả giá trị âm và ngoại lai; NULL được giữ khác 0. Với các trường mã, view lưu thêm cột \path{*_source} chứa mã gốc bên cạnh mã đã chuẩn hóa.
+  \item \textbf{Khóa danh mục luôn NOT NULL:} NULL hoặc mã ngoài miền hợp lệ được đưa về \code{-1}, để mọi dòng đều nối được sang Dimension và không bị mất ở phép join.
+  \item \textbf{Tham số hóa ngưỡng:} mốc thời gian và ngưỡng vận tốc được khai báo trong \code{vars} của \path{dbt_project.yml} (Bảng~\ref{tab:clean_vars}), có thể thay đổi mà không phải sửa SQL.
+\end{itemize}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Tham số dùng chung của tầng \code{clean\_view}}\label{tab:clean_vars}
+\begin{tabularx}{\textwidth}{P{4.4cm} P{3.6cm} Y}
+\toprule
+\textbf{Biến (\code{vars})} & \textbf{Giá trị} & \textbf{Ý nghĩa}\\
+\midrule
+\path{study_start}, \path{study_end} & \path{2022-01-01}, \path{2024-01-01} & Kỳ nghiên cứu nửa mở \([\text{start}, \text{end})\) dùng cho \path{is_in_study_period}.\\
+\midrule
+\path{date_dim_start}, \path{date_dim_end} & \path{2021-01-01}, \path{2024-12-31} & Miền của \path{dim_date}; ngày ngoài miền nhận khóa ngày \code{-1}.\\
+\midrule
+\path{max_speed_mph} & 120 & Ngưỡng kiểm soát kỹ thuật; \path{speed_mph} vượt ngưỡng được đặt NULL.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Chuẩn hóa danh mục Taxi Zone}
+Model \path{stg_taxi_zones_cleaned} đọc \path{stage.raw_taxi_zones} và thực hiện bốn bước:
+\begin{enumerate}
+  \item Chuẩn hóa tên quận về sáu giá trị Manhattan, Queens, Brooklyn, Bronx, Staten Island và EWR, kể cả khi nguồn viết thường, thừa khoảng trắng hoặc ghi ``The Bronx''.
+  \item Khôi phục nhãn \code{N/A}: khi đọc tệp CSV, pandas hiểu chuỗi ``N/A'' là giá trị thiếu nên Staging lưu NULL. Model trả lại nhãn gốc để ID 264 = (Unknown, N/A, N/A) và ID 265 = (N/A, Outside of NYC, N/A), đúng với lookup (OD-06).
+  \item Gán \path{has_geometry} = TRUE cho ID 1--263; ID 264 và 265 là mã hợp lệ nhưng không có polygon.
+  \item Bổ sung thành viên \code{-1} (Unknown, Unknown Zone, N/A) với \path{is_unknown_member} = TRUE, tách biệt với ID 264.
+\end{enumerate}
+Kết quả gồm 266 dòng (265 mã TLC và thành viên \code{-1}). View này cũng là danh sách mã hợp lệ để model cuốc xe kiểm tra \code{PULocationID} và \code{DOLocationID}.
+
+\subsubsection{Chuẩn hóa bản ghi cuốc xe}
+Model \path{stg_yellow_trips_cleaned} gồm bốn CTE nối tiếp. CTE \code{source} đọc \path{stage.raw_yellow_tripdata}; \path{valid_zones} lấy các \path{location_id} hợp lệ từ \path{stg_taxi_zones_cleaned} (bỏ thành viên \code{-1}); \code{base} đổi tên timestamp, tính \path{duration_seconds} bằng \code{extract(epoch from dropoff - pickup)}, ép kiểu các mã nguồn và \code{LEFT JOIN} hai lần với \path{valid_zones} cho vùng đón và vùng trả; \code{final} áp dụng sáu nhóm quy tắc B1--B6 tóm tắt trong Bảng~\ref{tab:clean_rules}.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{P{2.2cm} P{4.4cm} P{9.6cm}}
+\caption{Quy tắc làm sạch và dẫn xuất trong \code{stg\_yellow\_trips\_cleaned}}\label{tab:clean_rules}\\
+\toprule
+\textbf{Nhóm} & \textbf{Cột đầu ra} & \textbf{Quy tắc}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Nhóm} & \textbf{Cột đầu ra} & \textbf{Quy tắc}\\
+\midrule
+\endhead
+B1. Khóa ngày, giờ & \path{pickup_date_key}, \path{dropoff_date_key}, \path{pickup_time_key}, \path{dropoff_time_key} & Khóa ngày dạng số nguyên \path{YYYYMMDD}; timestamp NULL hoặc ngày ngoài \([\text{date\_dim\_start}, \text{date\_dim\_end}]\) nhận \code{-1}. Khóa giờ là số phút trong ngày \code{hour*60 + minute}, miền 0--1439; NULL nhận \code{-1}.\\
+\midrule
+B2. Kỳ nghiên cứu & \path{is_in_study_period} & TRUE khi pickup thuộc \([2022\text{-}01\text{-}01, 2024\text{-}01\text{-}01)\); pickup NULL nhận FALSE.\\
+\midrule
+B3. Thời lượng, vận tốc & \path{duration_minutes}, \path{speed_mph}, \path{is_valid_duration}, \path{is_valid_for_speed} & \path{duration_minutes} có dấu, làm tròn hai chữ số, giữ cả giá trị âm và 0. \path{speed_mph} = cự ly / số giờ, đặt NULL khi thời lượng \(\leq 0\), cự ly NULL hoặc âm, hoặc vận tốc vượt 120 mph. \path{is_valid_duration}: \(0 < d \leq 86.400\) giây (M7). \path{is_valid_for_speed}: thời lượng \(\geq 60\) giây, cự ly \(> 0{,}1\) dặm, vận tốc 1--80 mph (M9, OD-07).\\
+\midrule
+B4. Nhóm khách, dải cự ly & \path{passenger_group_name}, \path{distance_range_name} & Phân nhóm theo Bảng~\ref{tab:clean_groups}; \path{passenger_count} và \path{trip_distance} gốc vẫn được giữ.\\
+\midrule
+B5. Mã danh mục & \path{vendor_id}, \path{rate_code_id}, \path{payment_type}, \path{pu_location_id}, \path{do_location_id}, \path{store_and_fwd_flag} & Mã ngoài miền hợp lệ hoặc NULL nhận \code{-1} (Bảng~\ref{tab:clean_codes}); trong đó \path{vendor_id} bảo toàn các mã \{1, 2, 5, 6\} và \path{payment_type} bảo toàn \{0, \ldots, 6\} theo đúng OD-03 và OD-04. Cờ store-and-forward được \code{trim}/\code{upper}, chỉ giữ Y hoặc N, giá trị khác thành NULL.\\
+\midrule
+B6. Tiền và cờ & 9 cột tiền, \path{is_negative_charge}, \path{is_valid_for_tip_ratio} & Ép kiểu \path{NUMERIC(18,4)}, giữ nguyên giá trị âm; \path{congestion_surcharge} và \path{airport_fee} NULL vẫn là NULL (OD-11). \path{is_negative_charge} = \code{total\_amount < 0 OR fare\_amount < 0}. \path{is_valid_for_tip_ratio} = \code{payment\_type\_source = 1 AND fare\_amount > 0}.\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+Đoạn mã dưới đây minh họa quy tắc B1 cho thời điểm đón; thời điểm trả dùng biểu thức tương tự:
+
+{\footnotesize
+\begin{verbatim}
+case
+    when pickup_datetime is null
+      or cast(pickup_datetime as date) < date '{{ date_dim_start }}'
+      or cast(pickup_datetime as date) > date '{{ date_dim_end }}'
+    then -1
+    else cast(to_char(pickup_datetime, 'YYYYMMDD') as integer)
+end as pickup_date_key,
+coalesce(cast(extract(hour from pickup_datetime) * 60
+              + extract(minute from pickup_datetime) as integer), -1)
+    as pickup_time_key
+\end{verbatim}
+}
+
+Khóa ngày và khóa giờ dùng đúng quy ước của \path{dim_date} và \path{dim_time} (Mục~\ref{sec:physical}) nên nối được 100\%. Miền ngày bắt đầu từ 2021-01-01 để chứa các cuốc vắt qua giao thừa: 24 dòng có pickup trong năm 2021 và 6 dòng trong năm 2024 vẫn có khóa ngày hợp lệ, chỉ mang cờ \path{is_in_study_period} = FALSE. Trên toàn bộ 24 tệp, 593 dòng có ngày đón và 455 dòng có ngày trả nằm ngoài miền này nhận khóa \code{-1}; timestamp gốc vẫn được giữ.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Phân nhóm khách và dải cự ly tại \code{clean\_view}}\label{tab:clean_groups}
+\begin{tabularx}{\textwidth}{P{3.4cm} Y P{1.6cm} P{3.4cm} P{2.4cm} P{1.6cm}}
+\toprule
+\multicolumn{3}{c}{\textbf{Nhóm khách}} & \multicolumn{3}{c}{\textbf{Dải cự ly (dặm)}}\\
+\cmidrule(lr){1-3}\cmidrule(lr){4-6}
+\textbf{Tên nhóm} & \textbf{Điều kiện} & \textbf{Khóa DDS} & \textbf{Tên dải} & \textbf{Điều kiện} & \textbf{Khóa DDS}\\
+\midrule
+\code{1 passenger} & = 1 & 1 & \code{0-1 mile} & \(0 \leq d \leq 1\) & 1\\
+\code{2-4 passengers} & 2--4 & 2 & \code{1-3 miles} & \(1 < d \leq 3\) & 2\\
+\code{5+ passengers} & \(\geq 5\) & 3 & \code{3-5 miles} & \(3 < d \leq 5\) & 3\\
+\code{Unknown/Zero} & NULL hoặc \(\leq 0\) & \code{-1} & \code{5-10 miles} & \(5 < d \leq 10\) & 4\\
+ & & & \code{>10 miles} & \(d > 10\) & 5\\
+ & & & \code{Invalid/Unknown} & NULL hoặc \(d < 0\) & \code{-1}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Miền mã hợp lệ và quy tắc đưa về \code{-1}}\label{tab:clean_codes}
+\begin{tabularx}{\textwidth}{P{3.6cm} P{3.4cm} P{3.6cm} Y}
+\toprule
+\textbf{Cột chuẩn hóa} & \textbf{Miền hợp lệ} & \textbf{Nhận \code{-1}} & \textbf{Cột mã gốc}\\
+\midrule
+\path{vendor_id} & 1, 2, 5, 6 & NULL, mã khác ngoài miền & \path{vendor_id_source}\\
+\midrule
+\path{rate_code_id} & 1--6, 99 & NULL, mã khác & \path{rate_code_id_source}\\
+\midrule
+\path{payment_type} & 0--6 & NULL, mã khác ngoài miền & \path{payment_type_source}\\
+\midrule
+\path{pu_location_id}, \path{do_location_id} & 1--265 (có trong danh mục zone) & NULL, mã không có trong danh mục & \path{pu_location_id_source}, \path{do_location_id_source}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Kiểm thử tầng clean\_view}
+Bộ kiểm thử của tầng gồm 41 test. Phần generic khai báo trong \path{sources.yml} và \path{schema.yml} gồm \code{not\_null}, \code{unique} cho khóa nguồn và khóa vùng; \code{accepted\_values} cho tên quận, nhóm khách, dải cự ly, các mã chuẩn hóa và cờ kỳ nghiên cứu; \code{relationships} từ \path{pu_location_id}, \path{do_location_id} tới \path{stg_taxi_zones_cleaned}. Ba singular test trong \path{dbt/tests/staging} kiểm tra các điều kiện mà test generic không biểu diễn được (Bảng~\ref{tab:clean_tests}).
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Singular test của tầng \code{clean\_view}}\label{tab:clean_tests}
+\begin{tabularx}{\textwidth}{P{5.6cm} Y}
+\toprule
+\textbf{Test} & \textbf{Điều kiện phát hiện lỗi}\\
+\midrule
+\path{assert_stg_trips_row_count_matches_stage} & So số dòng theo từng \path{source_file_month} giữa Stage và \code{clean\_view} bằng \code{FULL OUTER JOIN}; tháng thiếu, thừa hoặc lệch số dòng đều bị báo lỗi.\\
+\midrule
+\path{assert_stg_trips_unique_source_row} & Cặp \code{(source\_file\_month, source\_row\_number)} xuất hiện nhiều hơn một lần.\\
+\midrule
+\path{assert_stg_trips_derived_logic} & Sáu quy tắc dẫn xuất: \path{speed_mph} khác NULL khi thời lượng \(\leq 0\); \path{speed_mph} âm hoặc vượt 120; khóa giờ ngoài 0--1439; khóa ngày khác \code{to\_char(pickup, 'YYYYMMDD')}; cờ kỳ nghiên cứu và cờ tiền âm không khớp quy tắc.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lần chạy ngày 24/12/2026, theo bộ quy tắc hiện hành, trên mẫu hai tháng 2022-01 và 2023-02 (5.377.886 dòng) cho kết quả \code{dbt run --select staging} tạo thành công 2/2 view và \code{dbt test --select staging} đạt 41/41. Bảng~\ref{tab:clean_result} thống kê số dòng mang mã đặc biệt hoặc bị gắn cờ trong lần chạy này. Không dòng nào có mã vendor, thanh toán hay vùng đón rơi về \code{-1}, vì mã 5, 6 và 0 đã được giữ là các thành viên riêng.
+
+{\footnotesize
+\begin{verbatim}
+$ dbt run --select staging --profiles-dir .
+1 of 2 OK created sql view model clean_view.stg_taxi_zones_cleaned ... [CREATE VIEW]
+2 of 2 OK created sql view model clean_view.stg_yellow_trips_cleaned . [CREATE VIEW]
+Done. PASS=2 WARN=0 ERROR=0 SKIP=0 TOTAL=2
+
+$ dbt test --select staging --profiles-dir .
+Done. PASS=41 WARN=0 ERROR=0 SKIP=0 TOTAL=41
+\end{verbatim}
+}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Kết quả chạy thử tầng \code{clean\_view} trên mẫu hai tháng}\label{tab:clean_result}
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{Tháng} & \textbf{Số dòng} & \textbf{Vendor 5/6} & \textbf{Payment 0} & \textbf{Rate \code{-1}} & \textbf{Ngoài kỳ} & \textbf{Tiền âm}\\
+\midrule
+2022-01 & 2.463.931 & 5.599 & 71.503 & 71.503 & 38 & 12.937\\
+2023-02 & 2.913.955 & 1.201 & 76.817 & 76.817 & 5 & 24.905\\
+\midrule
+Tổng & 5.377.886 & 6.800 & 148.320 & 148.320 & 43 & 37.842\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả trên mẫu hai tháng phù hợp với kết quả khảo sát ở giai đoạn 1: không có LocationID nào nằm ngoài dải 1--265. 43 dòng có thời điểm đón ngoài kỳ nghiên cứu đều mang cờ \path{is_in_study_period} = FALSE; trong đó, chỉ những dòng có ngày đón ngoài miền \path{dim_date} mới nhận \path{pickup_date_key} = \code{-1}.
+
+Sau bước chạy thử trên mẫu hai tháng, toàn bộ 24 tệp Parquet giai đoạn 2022--2023 được nạp tăng dần qua pipeline. Kiểm thử đối soát \path{assert_stg_trips_row_count_matches_stage} trên 24 tháng cho thấy tổng số dòng tại \path{stage.raw_yellow_tripdata} (\(77.966.324\) dòng) và \path{clean_view.stg_yellow_trips_cleaned} (\(77.966.324\) dòng) khớp nhau, không có tháng nào lệch số dòng. Bảng~\ref{tab:clean_full} thống kê tác động của các quy tắc làm sạch trên toàn bộ 24 tệp.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Số dòng chịu tác động của từng quy tắc làm sạch trên 24 tệp (77.966.324 dòng)}\label{tab:clean_full}
+\begin{tabularx}{\textwidth}{P{1.2cm} Y r r}
+\toprule
+\textbf{Nhóm} & \textbf{Điều kiện} & \textbf{Số dòng} & \textbf{Tỷ lệ}\\
+\midrule
+B1 & Ngày đón ngoài miền \path{dim_date}, nhận khóa \code{-1} & 593 & $<$0,01\%\\
+B2 & \path{is_in_study_period} = FALSE & 623 & $<$0,01\%\\
+B3 & \path{is_valid_duration} = FALSE (thời lượng âm, bằng 0 hoặc trên 24 giờ) & 48.162 & 0,06\%\\
+B3 & \path{is_valid_for_speed} = FALSE & 1.905.620 & 2,44\%\\
+B4 & Nhóm khách \code{Unknown/Zero} (NULL hoặc 0) & 4.024.008 & 5,16\%\\
+B4 & Dải cự ly \code{Invalid/Unknown} & 0 & 0\%\\
+B5 & \code{VendorID} 5 hoặc 6, giữ mã riêng & 68.412 & 0,09\%\\
+B5 & \code{payment\_type} 0, giữ mã riêng & 2.677.659 & 3,43\%\\
+B5 & \path{rate_code_id} NULL, nhận \code{-1} & 2.677.659 & 3,43\%\\
+B5 & \path{pu_location_id} hoặc \path{do_location_id} ngoài danh mục & 0 & 0\%\\
+B6 & \path{is_negative_charge} = TRUE & 639.229 & 0,82\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Khối 3,43\% có \code{payment\_type} 0 trùng khớp hoàn toàn với khối thiếu biểu giá, và cũng là khối thiếu số khách. Đây là một nhóm bản ghi thiếu metadata theo cả dòng, không phải thiếu rải rác ở từng cột, nên báo cáo hiển thị nhóm này riêng thay vì phân bổ vào các nhóm khác.
+
+\subsubsection{Bàn giao cho tầng DDS và kết quả đồng bộ thiết kế}
+Model Fact đọc trực tiếp dữ liệu đã chuẩn hóa từ \path{stg_yellow_trips_cleaned}: các trường \path{pu_location_id} và \path{do_location_id} trở thành \path{pickup_zone_key}, \path{dropoff_zone_key}; các mã \path{vendor_id}, \path{rate_code_id}, \path{payment_type} trở thành khóa ngoại tương ứng; hai phân loại nhóm được nối với \path{dim_passenger_group} và \path{dim_distance_range} để lấy khóa đại diện. Các khóa ngày và giờ dạng số nguyên được chuyển tiếp không đổi.
+
+Để thống nhất giữa hồ sơ thiết kế ở giai đoạn 1 và mô hình triển khai trên PostgreSQL ở giai đoạn 2, nhóm đã rà soát và đồng bộ sáu điểm sau:
+\begin{itemize}
+  \item \textbf{Bảo toàn mã nghiệp vụ hiếm (OD-03, OD-04, OD-12):} Miền hợp lệ trong quy tắc B5 được mở rộng để tiếp nhận \code{VendorID} $\in \{1, 2, 5, 6\}$ và \code{payment\_type} $\in \{0, 1, 2, 3, 4, 5, 6\}$. Nhờ đó, 2.677.659 bản ghi mang mã 0 và 68.412 bản ghi mang mã 5 hoặc 6 được ánh xạ tới các thành viên riêng trong \path{dim_payment_type} và \path{dim_vendor}, không bị gộp vào thành viên \code{-1}.
+  \item \textbf{Phân biệt cờ tiền âm và bộ đếm chuyến (OD-01):} Cờ \path{is_negative_charge} nhận diện các bản ghi có cước gốc hoặc tổng tiền âm. \textit{Operational Trip Count} chỉ loại các dòng có \code{total\_amount < 0} theo định nghĩa của chỉ số M1, nên không dùng trực tiếp cờ này.
+  \item \textbf{Chuẩn hóa nhóm khách trong \path{DimPassengerGroup}:} Mô hình dùng bốn nhóm (\code{1 passenger}, \code{2-4 passengers}, \code{5+ passengers}, \code{Unknown/Zero}) và giữ số khách gốc tại cột \path{passenger_count} của Fact cho các phân tích chi tiết.
+  \item \textbf{Không đưa vận tốc sang Fact:} \path{speed_mph} chỉ tồn tại ở \code{clean\_view} để kiểm tra. Vận tốc trong báo cáo luôn tính lại bằng tổng cự ly chia tổng thời gian của các dòng \path{is_valid_for_speed}, tránh lấy trung bình của các tỷ số.
+  \item \textbf{Thống nhất đơn vị thời lượng:} Fact lưu thời lượng chuyến đi ở cột \path{duration_minutes} kiểu \path{NUMERIC(12,2)} (đơn vị phút) để dùng trực tiếp trong báo cáo. Hai cờ \path{is_valid_duration} và \path{is_valid_for_speed} được tính từ số giây gốc nên không chịu ảnh hưởng của phép làm tròn.
+  \item \textbf{Nhãn cho vùng thiếu mã (OD-06):} Thành viên \code{-1} trong \path{dim_taxi_zone} có nhãn (\code{Unknown}, \code{Unknown Zone}, \code{N/A}) và cờ \path{is_unknown_member = TRUE}, phân biệt với LocationID 264 (\code{Unknown}, \code{N/A}, \code{N/A}) là mã hợp lệ trong danh mục của TLC.
+\end{itemize}

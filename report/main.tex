@@ -1,0 +1,47 @@
+%=============================================================
+% BÁO CÁO TỔNG KẾT ĐỒ ÁN: KHO DỮ LIỆU VÀ DASHBOARD NYC YELLOW TAXI
+% Nhóm 7 | CSC12107 | Hướng dẫn biên dịch và phân công: README.md
+%=============================================================
+\documentclass[12pt,a4paper]{report}
+\input{preamble}
+
+\begin{document}
+
+\input{chapters/00_trang_bia}
+
+\pagenumbering{roman}
+\clearpage
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/00_phan_cong}
+
+% 1. Tổng quan và khảo sát dữ liệu
+\input{chapters/01_tong_quan}
+
+% 2. Chỉ số và mô hình đa chiều
+\input{chapters/02a_chi_so}
+\input{chapters/02b_khai_niem_logic}
+\input{chapters/02c_vat_ly}
+\input{chapters/02d_doi_chieu}
+\input{chapters/02e_quyet_dinh}
+
+% 3. ETL và kiểm thử
+\input{chapters/03a_kien_truc_staging}
+\input{chapters/03b_clean_view}
+\input{chapters/03c_dds}
+\input{chapters/03d_kiem_thu}
+
+% 4. OLAP và dashboard
+\input{chapters/04a_olap}
+\input{chapters/04b_trang1_overview}
+\input{chapters/04c_trang2_spatial}
+\input{chapters/04d_trang3_payment_time}
+\input{chapters/04e_trang4_fare}
+
+% 5. Kết luận
+\input{chapters/05_ket_luan}
+\input{chapters/06_tai_lieu}
+
+\end{document}

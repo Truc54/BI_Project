@@ -1,0 +1,57 @@
+relationship 4b421949-1c4f-7ac6-1941-db015ae7c875
+	fromColumn: agg_trips_daily_core.pickup_date_key
+	toColumn: dim_date.date_key
+
+relationship 390269f0-1f6a-fffe-c928-0c68deebe20c
+	fromColumn: agg_trips_daily_core.pickup_zone_key
+	toColumn: dim_taxi_zone.zone_key
+
+relationship 25cd008a-049a-88aa-5f2c-8d10aeff6620
+	fromColumn: agg_trips_daily_core.vendor_key
+	toColumn: dim_vendor.vendor_key
+
+relationship 57ba49e9-835c-926f-c34a-0fc08f24361d
+	fromColumn: agg_trips_daily_core.rate_code_key
+	toColumn: dim_rate_code.rate_code_key
+
+relationship 847fa43c-a45c-8268-0448-8f0779cdf3fc
+	fromColumn: agg_trips_daily_core.payment_type_key
+	toColumn: dim_payment_type.payment_type_key
+
+relationship a254a0f6-4142-dc18-11a2-872d1c17fdac
+	fromColumn: agg_trips_daily_core.passenger_group_key
+	toColumn: dim_passenger_group.passenger_group_key
+
+relationship da6fc3e2-76a5-5a9f-2e04-dbbc6b1f7aa6
+	fromColumn: agg_trips_daily_core.distance_range_key
+	toColumn: dim_distance_range.distance_range_key
+
+relationship 59fc6ea6-52cb-6a6f-1ce4-0361952f3fa0
+	fromColumn: agg_mobility_hourly.date_key
+	toColumn: dim_date.date_key
+
+relationship 6232434d-9e3d-203e-71ae-3ed125b96b63
+	fromColumn: agg_mobility_hourly.hour_time_key
+	toColumn: dim_time.time_key
+
+relationship 12594fa9-7642-9045-8346-d77a9c400da2
+	fromColumn: agg_mobility_hourly.zone_key
+	toColumn: dim_taxi_zone.zone_key
+
+relationship b92475e4-df37-5925-74c5-1be531f3d101
+	fromColumn: agg_mobility_hourly.vendor_key
+	toColumn: dim_vendor.vendor_key
+
+relationship 72c816c2-72bc-5eec-e61c-18ed3a9b0285
+	fromColumn: agg_route_monthly.month_date_key
+	toColumn: dim_date.date_key
+
+relationship c86dd029-cb2e-0b40-7ef9-14ffd4009919
+	fromColumn: agg_route_monthly.pickup_zone_key
+	toColumn: dim_taxi_zone.zone_key
+
+relationship 15bed3ef-1e12-34f3-0c9f-e29fb01d7bd9
+	isActive: false
+	fromColumn: agg_route_monthly.dropoff_zone_key
+	toColumn: dim_taxi_zone.zone_key
+

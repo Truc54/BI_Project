@@ -1,0 +1,54 @@
+% Mục 2.1. Quy tắc chỉ số
+% Phụ trách: Phúc
+
+\section{Phân tích chỉ số và thiết kế mô hình đa chiều DDS}
+\label{sec:part_design}
+
+\subsection{Quy tắc chỉ số và quyết định phân tích}
+\label{sec:metrics}
+
+\subsubsection{Chỉ số và phép tổng hợp}
+\small
+\begin{longtable}{P{1.0cm} P{4.05cm} P{2.4cm} P{2.1cm} P{4.6cm}}
+\caption{Từ điển chỉ số tóm tắt theo công thức, đơn vị và cách tổng hợp}\label{tab:metrics}\\
+\toprule
+\textbf{Mã} & \textbf{Công thức / phép tính} & \textbf{Đơn vị} & \textbf{Tổng hợp} & \textbf{Điều kiện / giới hạn}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Công thức / phép tính} & \textbf{Đơn vị} & \textbf{Tổng hợp} & \textbf{Điều kiện / giới hạn}\\
+\midrule
+\endhead
+M1 & Trip Record Count = \code{COUNT(*)} trên Fact; Operational Trip Count chỉ đếm dòng không có TotalAmount âm & Bản ghi & Cộng dồn & Trip Record Count đếm mọi dòng nguồn; Operational Trip Count chỉ loại dòng có tổng tiền âm. NULL TotalAmount không bị loại. Không có Trip ID TLC.\\
+\midrule
+M2 & \code{SUM(PassengerCount)} & Người báo cáo & Cộng dồn & Bỏ qua NULL; giữ 0. Không đại diện hành khách duy nhất.\\
+\midrule
+M3 & \code{SUM(TotalAmount)} & USD & Cộng dồn & Total không bao gồm tip tiền mặt.\\
+\midrule
+M4 & \code{SUM(FareAmount)} & USD & Cộng dồn & Cước có thể âm; giữ nguyên trong Fact.\\
+\midrule
+M5 & \code{SUM(TipAmount)} & USD & Cộng dồn & Tip ghi nhận chủ yếu qua thanh toán thẻ.\\
+\midrule
+M6 & Tổng Tip / tổng Fare & Phần trăm & Không cộng dồn & Tỷ lệ có trọng số; chỉ Payment Type 1 và Fare dương.\\
+\midrule
+M7 & Drop-off timestamp trừ Pickup timestamp & Phút & Trung bình tính lại & Lưu tại \code{DurationMinutes}; hợp lệ khi \(0<d\leq24\) giờ; giữ thời lượng âm/0.\\
+\midrule
+M8 & Tổng miles; trung bình = tổng miles / Trip Record Count hoặc Operational Trip Count & Dặm & Tổng cộng dồn; trung bình không cộng dồn & Chọn rõ loại đếm theo câu hỏi; giữ giá trị 0 và ngoại lai.\\
+\midrule
+M9 & Tổng miles / tổng giờ hợp lệ & mph & Không cộng dồn & Thời lượng \(\geq60\) giây, miles \(>0.1\), tốc độ 1--80 mph.\\
+\midrule
+M10 & Tổng TotalAmount / Trip Record Count hoặc Operational Trip Count & USD/chuyến & Không cộng dồn & Chọn rõ loại đếm; tử số và mẫu số phải cùng bộ lọc/ngữ cảnh.\\
+\midrule
+M11 & Xếp hạng cặp pickup-zone $\rightarrow$ drop-off-zone & Tuyến / hạng & Thứ hạng & N mặc định 10; giữ mọi tuyến đồng hạng tại ngưỡng N, sắp phụ theo mã vùng tăng dần.\\
+\midrule
+M12 & (Kỳ hiện tại -- kỳ trước) / kỳ trước \(\times100\) & Phần trăm & Không cộng dồn & So MoM/YoY; kỳ chưa đủ ngày phải so cùng số ngày hoặc ghi rõ.\\
+\bottomrule
+\end{longtable}
+\normalsize
+Các phép chia/trung bình phải tính lại từ tổng thành phần trên cùng phạm vi, không lấy trung bình của các tỷ lệ đã tính. M6 dùng tập thanh toán thẻ có fare dương; M9 áp dụng nhất quán bộ lọc tốc độ 1--80 mph. Khi báo cáo KPI theo Operational Trip Count, công thức phải ghi rõ loại đếm và quy tắc loại TotalAmount âm. Các truy vấn nghiệm thu và dashboard trong báo cáo dùng Trip Record Count trong kỳ nghiên cứu, nên doanh thu và số chuyến gồm cả bản ghi có số tiền âm.
+
+\subsubsection{Nhóm hành khách và dải cự ly}
+Mô hình hỗ trợ nhóm một người, 2--4 người, từ 5 người trở lên và không xác định (0 hoặc NULL). \code{DimPassengerGroup} có đúng bốn thành viên này; số khách gốc, kể cả 0 và NULL, vẫn được giữ trong Fact. Các dải cự ly là \(0\)--1, \(>1\)--3, \(>3\)--5, \(>5\)--10 và \(>10\) dặm; dặm nguồn được giữ ở Fact. Dải trên 10 dặm là dải mở; khi phân tích độ nhạy, các dòng trên 100 dặm được nhận diện riêng từ cự ly gốc, không tạo thêm nhóm nghiệp vụ.
+
+\subsubsection{Lưu ý khi phân tích}
+Doanh thu và nhu cầu theo borough mặc định gán theo Pickup Borough; lượt đón và trả luôn tổng hợp riêng theo hai vai trò. E2 và E3 chỉ mô tả các yếu tố có trong dữ liệu taxi, không chứng minh ảnh hưởng của thời tiết hay sự kiện nằm ngoài nguồn. Các quy tắc lọc và diễn giải đã thống nhất được tổng hợp tại Mục~\ref{sec:open}.

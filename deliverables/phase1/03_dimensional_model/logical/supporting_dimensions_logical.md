@@ -1,5 +1,7 @@
 # Logical Supporting Dimensions: Date, Time, Passenger Group, Distance Band (Phase 1)
 
+> **Cập nhật Phase 3:** tài liệu này giữ nguyên thiết kế gốc Phase 1. Một số tên và quy tắc đã đổi khi triển khai (ví dụ `DimDistanceBand` thành `DimDistanceRange`, `TripRecordCount` thay bằng `COUNT(*)`). Bảng quy đổi đầy đủ nằm ở mục "Cập nhật Phase 3" trong [fact_yellow_taxi_trip_logical.md](fact_yellow_taxi_trip_logical.md); mô hình hiện hành là `dbt/models/marts/`.
+
 **Tác giả:** Lộc (đồng thiết kế với Dũng, Gói D)
 **Bổ sung cho:** [Reference dimensions của Dũng](../dung/reference_dimensions_logical.md) (`DimTaxiZone`, `DimVendor`, `DimRateCode`, `DimPaymentType`)
 **Căn cứ:** [Analysis grain matrix (Phúc)](../phuc/analysis_grain_matrix.md) §3, [Metric decisions (Phúc)](../phuc/metric_decisions.md) QĐ3–QĐ4

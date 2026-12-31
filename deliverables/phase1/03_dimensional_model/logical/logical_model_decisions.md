@@ -1,5 +1,7 @@
 # Logical Model Decisions: Grain, Roles, Members, Derivations (Phase 1)
 
+> **Cập nhật Phase 3:** tài liệu này giữ nguyên thiết kế gốc Phase 1. Một số tên và quy tắc đã đổi khi triển khai (ví dụ `DimDistanceBand` thành `DimDistanceRange`, `TripRecordCount` thay bằng `COUNT(*)`). Bảng quy đổi đầy đủ nằm ở mục "Cập nhật Phase 3" trong [fact_yellow_taxi_trip_logical.md](fact_yellow_taxi_trip_logical.md); mô hình hiện hành là `dbt/models/marts/`.
+
 **Tác giả:** Lộc
 **Mục đích:**
 - Ghi lại các quyết định về grain, vai trò, hướng tuyến, thành viên đặc biệt và nhóm dẫn xuất (Gói E).

@@ -4,7 +4,6 @@
 - Trên máy: `cd report && tectonic main.tex`
 - Overleaf: tải cả thư mục `report/` lên, chọn `main.tex` làm tệp chính (pdfLaTeX hoặc XeLaTeX).
 - `report/main.pdf` được lưu trong git. Sửa tệp `.tex` hoặc ảnh thì biên dịch lại và commit cả PDF.
-- `powerbi/Dashboard_Loc.pbix` (400 MB) lưu bằng Git LFS: cần cài `git-lfs` rồi chạy `git lfs pull` để tải tệp thật.
 
 ## Ai sửa tệp nào
 | Tệp trong `chapters/` | Nội dung | Phụ trách |

@@ -17,6 +17,8 @@ python deliverables/phase3/loc/doi_chieu_trang3.py --db <tệp tạm>.duckdb
 
 Phép so này kiểm tra SQL trên Fact với công thức measure viết lại bằng SQL trên bảng agg. Nó **không** đọc tệp Power BI, nên sau khi Refresh vẫn phải so thẻ KPI với bảng dưới.
 
+Ngày 31/12/2026 đã Refresh đủ 24 tháng: cột "Tất cả" khớp với sáu thẻ KPI trên Trang 3.
+
 ## Giá trị đúng của thẻ KPI Trang 3
 | Thẻ | Tất cả | 2022 | 2023 |
 |---|---|---|---|

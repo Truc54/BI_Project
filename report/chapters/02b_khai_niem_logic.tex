@@ -5,13 +5,13 @@
 \label{sec:concept}
 
 \subsubsection{Quy trình nghiệp vụ}
-Quy trình được mô hình hóa là \emph{ghi nhận một cuốc Yellow Taxi trên thiết bị tính cước TPEP}. Mỗi lần tài xế bật và tắt đồng hồ, thiết bị của nhà cung cấp công nghệ tạo một bản ghi gồm thời điểm và vùng đón/trả, số khách do tài xế nhập, quãng đường, biểu giá, phương thức thanh toán và các khoản tiền; TLC công bố các bản ghi này theo tệp tháng. Một quy trình là đủ cho C1--C8 và E1--E5, vì mọi câu hỏi đều là phép tổng hợp trên tập bản ghi cuốc xe theo các góc nhìn khác nhau; ở mức chi tiết, mô hình chỉ cần một Fact giao dịch. Ba bảng Fact tổng hợp bổ sung ở giai đoạn 3 (Mục~\ref{sec:olap_layer}) được dẫn xuất hoàn toàn từ Fact này để phục vụ OLAP, không ghi nhận thêm quy trình nào khác.
+Quy trình được mô hình hóa là \emph{ghi nhận một cuốc Yellow Taxi trên thiết bị tính cước TPEP}. Với mỗi cuốc xe, thiết bị của nhà cung cấp công nghệ tạo một bản ghi gồm thời điểm và vùng đón/trả, số khách do tài xế nhập, quãng đường, biểu giá, phương thức thanh toán và các khoản tiền; TLC công bố các bản ghi này theo tệp tháng. Một quy trình là đủ cho C1--C8 và E1--E5, vì mọi câu hỏi đều là phép tổng hợp trên tập bản ghi cuốc xe theo các góc nhìn khác nhau; ở mức chi tiết, mô hình chỉ cần một Fact giao dịch. Ba bảng Fact tổng hợp bổ sung ở giai đoạn 3 (Mục~\ref{sec:olap_layer}) được dẫn xuất hoàn toàn từ Fact này để phục vụ OLAP, không ghi nhận thêm quy trình nào khác.
 
 \subsubsection{Tuyên bố grain và định danh bản ghi}
 \begin{quote}
 \emph{Một dòng trong \code{FactYellowTaxiTrip} là một bản ghi chuyến đi trong 24 tệp nguồn Yellow Taxi đã chọn.}
 \end{quote}
-Grain là \emph{bản ghi nguồn}, không phải ``một chuyến đi duy nhất được bảo đảm''. Profile cho thấy ba căn cứ: nguồn không có cột định danh chuyến; có 3 dòng dư trùng hoàn toàn trên 19 cột; và 558.184 nhóm cùng VendorID, thời điểm đón/trả, vùng đón/trả gồm đúng một dòng \code{total\_amount} âm và một dòng dương. Như vậy một sự kiện nghiệp vụ (cuốc bị hủy, tranh chấp, hoàn tiền) \emph{có thể} sinh hai dòng, nhưng dữ liệu không có cờ xác nhận điều đó, và 74.390 dòng âm không có dòng dương tương ứng. Thiết kế vì thế không khử trùng lặp và không gộp cặp.
+Grain là \emph{bản ghi nguồn}, không phải ``một chuyến đi duy nhất được bảo đảm''. Kết quả khảo sát cho thấy ba căn cứ: nguồn không có cột định danh chuyến; có 3 dòng dư trùng hoàn toàn trên 19 cột; và 558.184 nhóm cùng VendorID, thời điểm đón/trả, vùng đón/trả gồm đúng một dòng \code{total\_amount} âm và một dòng dương. Như vậy một sự kiện nghiệp vụ (cuốc bị hủy, tranh chấp, hoàn tiền) \emph{có thể} sinh hai dòng, nhưng dữ liệu không có cờ xác nhận điều đó, và 74.390 dòng âm không có dòng dương tương ứng. Thiết kế vì thế không khử trùng lặp và không gộp cặp.
 
 Do nguồn không có khóa nghiệp vụ, bản ghi được nhận diện bằng nguồn gốc: cặp \code{(SourceFileMonth, SourceRowNumber)}, tức tháng của tệp và số thứ tự dòng trong tệp. Hai thuộc tính này là degenerate dimension trong Fact và được lưu vật lý (OD-13). \code{TripRecordKey} là khóa thay thế do DDS sinh, không mang ý nghĩa ngoài kho.
 
@@ -48,7 +48,7 @@ Mô hình logic có một Fact ở grain bản ghi nguồn và tám Dimension. T
 \midrule
 \code{DimTaxiZone} & Một LocationID trong lookup & Borough, zone, service zone, cờ hình học; ID 1--265 và thành viên thiếu riêng.\\
 \midrule
-\code{DimVendor} & Một mã nhà cung cấp & Giữ mã gốc; VendorID 5/6 là member riêng, tên Vendor 2 theo nhãn dự án.\\
+\code{DimVendor} & Một mã nhà cung cấp & Giữ mã gốc; VendorID 5/6 là thành viên riêng, tên Vendor 2 theo nhãn dự án.\\
 \midrule
 \code{DimRateCode} & Một mã biểu giá & Mã 1--6, mã 99 riêng và thành viên thiếu/lỗi.\\
 \midrule
@@ -67,7 +67,7 @@ Fact giữ các đầu vào gốc để có thể tính lại KPI tại grain mo
 Ngoài measure, Fact lưu timestamp đón/trả, cờ store-and-forward và năm cờ dẫn xuất về kỳ nghiên cứu, khoản âm và tính hợp lệ của thời lượng, vận tốc, tỷ lệ tip. Vận tốc không được lưu ở Fact vì là tỷ số: chỉ số này luôn tính lại bằng tổng cự ly chia tổng thời gian trên các dòng \code{IsValidForSpeed}. Theo OD-02, các cấu phần tiền và \code{TotalAmount} được lưu độc lập, không tạo cột phần dư và không ép cộng khớp.
 
 \subsubsection{Quan hệ và phân cấp}
-Mỗi dòng Fact có 11 khóa ngoại bắt buộc: sáu khóa vai trò ngày, giờ, vùng đón/trả; cùng Vendor, Rate Code, Payment Type, Passenger Group và Distance Range. Thành viên \code{-1} biểu thị không có mã hợp lệ để gán, không nhập chung với mã nguồn hợp lệ; các mã 0, 99 và LocationID 264/265 được bảo toàn như member nghiệp vụ.
+Mỗi dòng Fact có 11 khóa ngoại bắt buộc: sáu khóa vai trò ngày, giờ, vùng đón/trả; cùng Vendor, Rate Code, Payment Type, Passenger Group và Distance Range. Thành viên \code{-1} biểu thị không có mã hợp lệ để gán, không nhập chung với mã nguồn hợp lệ; các mã 0, 99 và LocationID 264/265 được bảo toàn như các thành viên nghiệp vụ.
 \begin{itemize}
   \item Thời gian: năm $\rightarrow$ quý $\rightarrow$ tháng $\rightarrow$ ngày; trong ngày: Daypart $\rightarrow$ giờ $\rightarrow$ phút.
   \item Địa lý: borough $\rightarrow$ zone $\rightarrow$ LocationID, độc lập theo điểm đón và trả.
@@ -97,7 +97,7 @@ Phù hợp với Power BI & Quan hệ một-nhiều trực tiếp từ Dimension
 \end{tabularx}
 \end{table}
 
-Chi phí truy vấn của đồ án nằm ở số dòng Fact chứ không ở Dimension. Vì vậy, nhóm giữ lược đồ hình sao và giảm khối lượng đọc bằng ba bảng Fact tổng hợp dùng chung các Dimension (Mục~\ref{sec:olap_layer}), thay vì chuẩn hóa tiếp các Dimension.
+Chi phí truy vấn của đồ án nằm ở số dòng Fact chứ không ở Dimension. Vì vậy, nhóm giữ lược đồ hình sao và giảm khối lượng đọc bằng ba bảng Fact tổng hợp dùng chung các Dimension (Mục~\ref{sec:olap_layer}), thay vì chuẩn hóa tiếp các Dimension. Khi tính cả ba bảng tổng hợp này, schema \code{dds} trở thành lược đồ chòm sao (Mục~\ref{sec:physical}); lược đồ sao trong mục này mô tả riêng Fact chi tiết.
 
 \subsubsection{Lược đồ logic đầy đủ}
 Hình~\ref{fig:logical_star_schema} trình bày lược đồ sao logic đầy đủ. \code{FactYellowTaxiTrip} nằm ở trung tâm, liên kết với tám Dimension qua 11 khóa ngoại; \code{DimDate}, \code{DimTime} và \code{DimTaxiZone} mỗi bảng được tham chiếu hai lần theo vai trò Pickup và Drop-off. Ngoài khóa ngoại, Fact gồm ba nhóm cột: thuộc tính suy biến dùng để truy vết dòng nguồn (\code{SourceFileMonth}, \code{SourceRowNumber}, timestamp gốc, cờ store-and-forward); các measure số khách, cự ly, thời lượng và tiền; và năm cờ lọc dẫn xuất (\code{IsInStudyPeriod}, \code{IsNegativeCharge}, \code{IsValidDuration}, \code{IsValidForTipRatio}, \code{IsValidForSpeed}). Ghi chú bên phải mỗi cột trong hình tham chiếu tới các quyết định tại Mục~\ref{sec:open}.

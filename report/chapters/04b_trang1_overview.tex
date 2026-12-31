@@ -4,7 +4,7 @@
 \subsection{Trang 1: Tổng quan và tăng trưởng (C1, C8, E4)}
 \label{sec:page1}
 
-Năm 2023, Yellow Taxi ghi nhận \textbf{ít hơn 1.345.445 chuyến nhưng doanh thu cao hơn 230.994.220,62 USD} so với năm 2022. Doanh thu bình quân mỗi chuyến tăng từ 21,67 lên 28,46 USD, bù được phần giảm do số chuyến đi xuống.
+Năm 2023, Yellow Taxi ghi nhận \textbf{ít hơn 1.345.445 chuyến (-3,39\%) nhưng doanh thu cao hơn 230.994.220,62 USD (+26,88\%)} so với năm 2022. Doanh thu bình quân mỗi chuyến tăng từ 21,67 lên 28,46 USD, đủ bù phần doanh thu giảm do số chuyến giảm.
 
 \anhdashboard{dashboard_trang1.png}{Dashboard Trang 1: Tổng quan và tăng trưởng}{fig:page1}
 
@@ -25,9 +25,9 @@ Doanh thu bình quân (USD/chuyến) & 21,67 & 28,46 & 25,01\\
 \end{tabular}
 \end{table}
 
-Có thể tách chênh lệch doanh thu thành hai phần. Nếu giữ mức thu bình quân năm 2022 và chỉ thay số chuyến, doanh thu giảm 29.157.435,50 USD. Áp mức thu bình quân năm 2023 lên 38.310.128 chuyến làm doanh thu tăng 260.151.656,12 USD. Mức thu bình quân tăng 31,33\% vì vậy là yếu tố số học giải thích tăng trưởng.
+Có thể tách chênh lệch doanh thu thành hai phần. Nếu giữ mức thu bình quân năm 2022 và chỉ thay số chuyến, doanh thu giảm 29.157.435,50 USD. Áp mức thu bình quân năm 2023 lên 38.310.128 chuyến làm doanh thu tăng 260.151.656,12 USD. Như vậy, xét về mặt số học, toàn bộ mức tăng doanh thu đến từ doanh thu bình quân mỗi chuyến (+31,33\%).
 
-\subsubsection{C1: số chuyến giảm tập trung ở giai đoạn nào}
+\subsubsection{C1: biến động số chuyến theo thời gian}
 Phép Roll-up cộng số chuyến và lượt khách từ ngày lên tháng, quý và năm.
 
 \begin{table}[H]
@@ -46,9 +46,9 @@ IV & 10.327.639 & 10.238.527 & -0,86\% & 13.435.095\\
 \end{tabular}
 \end{table}
 
-Quý III giảm 932.806 chuyến, tương đương 69,33\% mức giảm ròng cả năm. Phép Drill-down theo nhánh 2023, quý III, tháng 9 dẫn tới ngày 22/09: chỉ có 4.633 chuyến, trong đó 20 chuyến có khai báo số khách. Ngày này cần được kiểm tra độ đầy đủ của dữ liệu trước khi diễn giải là nhu cầu giảm.
+Quý III giảm 932.806 chuyến, tương đương 69,33\% mức giảm ròng cả năm. Phép Drill-down theo nhánh 2023, quý III, tháng 9 cho thấy ba ngày 22, 23 và 24/09 chỉ có lần lượt 4.633, 5.732 và 4.813 chuyến, trong khi các ngày còn lại của tháng có trung bình khoảng 104.900 chuyến. Số chuyến có khai báo số khách trong ba ngày này cũng chỉ là 20, 16 và 95. Mức giảm đột ngột như vậy nhiều khả năng do nguồn thiếu bản ghi. Nếu ba ngày này đạt mức trung bình của tháng, quý III có thêm khoảng 0,3 triệu chuyến, tương đương gần một phần ba mức giảm của quý. Do đó, không nên diễn giải toàn bộ mức giảm là nhu cầu giảm. Trong năm 2022, ngày 18/09 có hiện tượng tương tự với 4.229 chuyến.
 
-\subsubsection{C8: các khoản tạo nên số tiền ghi nhận}
+\subsubsection{C8: tổng doanh thu và các cấu phần}
 \begin{table}[H]
 \centering\small
 \renewcommand{\arraystretch}{1.12}
@@ -71,17 +71,17 @@ Phí sân bay & 3.729.871,75 & 5.182.552,70 & 0,48\%\\
 \end{tabular}
 \end{table}
 
-Tám tỷ lệ cộng lại vượt 100\% vì với phần lớn bản ghi của Vendor 1, tổng tiền không gồm phụ phí ùn tắc hoặc phí sân bay (Bảng~\ref{tab:profile}). Theo OD-02, doanh thu luôn lấy từ \code{total\_amount} và không ép các khoản cộng khớp.
+Tám tỷ lệ cộng lại đạt 101,81\% vì ở phần lớn bản ghi của Vendor 1, khoản \code{extra} nhiều khả năng đã gộp phụ phí ùn tắc và phí sân bay, nên các phụ phí này bị tính hai lần khi cộng ngang (Mục~\ref{sec:profile}). Theo OD-02, doanh thu luôn lấy từ \code{total\_amount} và không ép các khoản cộng khớp.
 
-Năm 2022 cần đọc cẩn thận: tháng 12/2022 có tổng cước gốc âm 120.178.754,99 USD và tip 188.307.347,69 USD. Nguyên nhân là hai nhóm bản ghi ngày 14/12/2022 của Vendor 2 có cước và tip rất lớn, trái dấu và gần như triệt tiêu nhau. Nếu chỉ so tháng 1 đến tháng 11, tip năm 2023 tăng 24,81\% so với năm 2022.
+Cơ cấu năm 2022 chịu ảnh hưởng của một nhóm bản ghi bất thường: tháng 12/2022 có tổng cước gốc âm 120.178.754,99 USD và tip 188.307.347,69 USD. Nguyên nhân là hai nhóm bản ghi ngày 14/12/2022 của Vendor 2 có cước và tip rất lớn, trái dấu và gần như triệt tiêu nhau. Nếu chỉ so tháng 1 đến tháng 11, tip năm 2023 tăng 24,81\% so với năm 2022.
 
-\subsubsection{E4: tăng trưởng có đều trong năm không}
+\subsubsection{E4: tăng trưởng so với cùng kỳ và tháng trước}
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.86\linewidth]{figures/e4_tang_truong_yoy.png}
 \caption{Tăng trưởng doanh thu và số chuyến từng tháng năm 2023 so với cùng tháng năm 2022}\label{fig:e4_yoy}
 \end{figure}
 
-Doanh thu tăng so với cùng kỳ ở cả 12 tháng, còn số chuyến chỉ tăng ở tháng 1 và tháng 11 (Hình~\ref{fig:e4_yoy}). Tháng 1/2023 tăng 75,44\% nhưng dựa trên nền thấp của tháng 1/2022. Tháng 10/2023 có doanh thu cao nhất năm, 102.749.077,92 USD, dù số chuyến vẫn thấp hơn cùng kỳ 4,17\%.
+Doanh thu tăng so với cùng kỳ ở cả 12 tháng, còn số chuyến chỉ tăng ở tháng 1 và tháng 11 (Hình~\ref{fig:e4_yoy}). Doanh thu tháng 1/2023 tăng 75,44\% so với nền thấp của tháng 1/2022, nhưng giảm 0,72\% so với tháng 12/2022. Tháng 10/2023 có doanh thu cao nhất năm, 102.749.077,92 USD, dù số chuyến vẫn thấp hơn cùng kỳ 4,17\%.
 
 Khi Slice theo quận đón, Manhattan giảm 4,18\% số chuyến nhưng tăng 24,20\% doanh thu. Queens tăng 8,93\% số chuyến và 44,14\% doanh thu; với 9,82\% số chuyến, quận này tạo ra 24,08\% doanh thu năm 2023.

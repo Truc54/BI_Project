@@ -13,6 +13,7 @@ mage_data/
 
 # PDF documents (project brief, etc.)
 *.pdf
+!report/main.pdf
 
 # Legacy root-level reference files (reorganised under data/reference/)
 /taxi_zones.zip
@@ -25,3 +26,4 @@ dbt/logs/
 dbt/dbt_packages/
 dbt/.user.yml
 logs/
+*.dump

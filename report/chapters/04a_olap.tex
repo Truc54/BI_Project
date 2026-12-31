@@ -42,12 +42,12 @@ Mọi câu hỏi C1--C8 và E1--E5 đều trả lời được từ \path{fact_y
 \begin{itemize}
   \item \textbf{Chỉ lưu đại lượng cộng dồn.} Bảng tổng hợp giữ tổng và số đếm, không giữ trung bình hay tỷ lệ. Với tỷ lệ tip, thời lượng và vận tốc, bảng lưu riêng tử số và mẫu số đã lọc theo cờ hợp lệ. Measure trong Power BI chia lại từ hai tổng này, nên kết quả ở mọi cấp Roll-up bằng kết quả tính trên Fact.
   \item \textbf{Tách hai sự kiện đón và trả.} \path{agg_mobility_hourly} tổng hợp lượt đón theo ngày, giờ, vùng đón và lượt trả theo ngày, giờ, vùng trả, rồi ghép bằng \code{FULL OUTER JOIN}. Một cuốc đón lúc 23 giờ và trả lúc 0 giờ hôm sau được ghi vào hai ô khác nhau. Doanh thu chỉ gán cho vế đón để không tính hai lần.
-  \item \textbf{Dimension dùng chung.} Ba bảng cùng nối tới các Dimension chuẩn, nên một bộ lọc năm, tháng hoặc quận có cùng ý nghĩa ở mọi trang. Bộ lọc của Dimension mà một bảng không có khóa thì không được áp dụng cho biểu đồ dùng bảng đó.
-  \item \textbf{Một bộ measure duy nhất.} Bảng \code{\_Measures} có 36 measure. Mọi biểu đồ ở bốn trang chỉ dùng các measure này, không kéo trực tiếp cột số từ bảng tổng hợp.
+  \item \textbf{Dimension dùng chung.} Ba bảng cùng nối tới một tập Dimension, nên một bộ lọc năm, tháng hoặc quận có cùng ý nghĩa ở mọi trang. Bộ lọc của Dimension mà một bảng không có khóa thì không được áp dụng cho biểu đồ dùng bảng đó.
+  \item \textbf{Một bộ measure duy nhất.} Bảng \code{\_Measures} có 36 measure dùng chung, cộng thêm \code{Borough Total Revenue} phục vụ Trang 2. Mọi biểu đồ ở bốn trang chỉ dùng các measure này, không kéo trực tiếp cột số từ bảng tổng hợp.
 \end{itemize}
 
 \subsubsection{Đối soát lớp tổng hợp với dữ liệu nguồn}
-Để kiểm tra độc lập với PostgreSQL, nhóm dựng lại Fact từ 24 tệp Parquet gốc bằng DuckDB, chạy nguyên câu lệnh SQL của ba model \code{agg\_*}, rồi so với tổng của Fact (Bảng~\ref{tab:agg_recon}). Số dòng của cả ba bảng cũng trùng với bản nạp trên PostgreSQL.
+Để kiểm tra độc lập với PostgreSQL, nhóm dựng lại Fact từ 24 tệp Parquet gốc bằng DuckDB, chạy câu lệnh SQL của ba model \code{agg\_*}, rồi so với tổng của Fact (Bảng~\ref{tab:agg_recon}). Số dòng của cả ba bảng cũng trùng với bản nạp trên PostgreSQL.
 
 \begin{table}[H]
 \centering\small
@@ -116,7 +116,7 @@ E5 & Vùng, quận, giờ, tháng & Drill-down quận xuống vùng trên bản 
 \endgroup
 
 \subsubsection{Bố cục bốn trang}
-Dashboard gồm bốn trang tỷ lệ 16:9. Mỗi trang có tiêu đề và bộ lọc ở trên, nhóm thẻ KPI, rồi tới các biểu đồ chính. Bộ lọc năm, tháng và quận dùng chung vì có tác dụng với cả ba bảng tổng hợp. Màu vàng \code{\#F7B731} dành cho chỉ số chính, xanh dương \code{\#3B82F6} cho vế đối sánh. Hình~\ref{fig:wireframe} là bản phác thảo do Phúc thiết kế; màu sắc và một số biểu đồ trong bản Power BI có khác so với bản này.
+Dashboard gồm bốn trang tỷ lệ 16:9. Mỗi trang có tiêu đề và bộ lọc ở trên, nhóm thẻ KPI, rồi tới các biểu đồ chính. Bộ lọc năm, tháng và quận dùng chung vì có tác dụng với cả ba bảng tổng hợp. Màu vàng \code{\#F7B731} dành cho chỉ số chính, xanh dương \code{\#3B82F6} cho vế đối sánh. Hình~\ref{fig:wireframe} là bản phác thảo được thống nhất trước khi dựng; màu sắc và một số biểu đồ đã được điều chỉnh trong bản Power BI.
 
 % Ảnh kết xuất từ deliverables/phase3/dashboard_wireframes_preview.html (nhánh phase3_Phuc)
 \anhdashboard{wireframe_4_trang.png}{Thiết kế giao diện (wireframe) bốn trang dashboard; số trong hình chỉ để minh họa}{fig:wireframe}

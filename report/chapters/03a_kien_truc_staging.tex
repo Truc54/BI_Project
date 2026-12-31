@@ -7,9 +7,9 @@
 \subsection{Kiến trúc hệ thống ETL và luồng dữ liệu}
 \label{sec:etl_architecture}
 
-Từ đặc tả mô hình đa chiều ở các mục trước, hệ thống xử lý và nạp dữ liệu được tổ chức theo kiến trúc phân tầng từ tệp nguồn tới kho dữ liệu trên PostgreSQL~17. Thiết kế tách riêng vùng đệm chứa bản ghi thô, lớp làm sạch logic và lược đồ sao đích nhằm cô lập các khác biệt định dạng ở nguồn, hỗ trợ đối soát số dòng ở từng công đoạn và cho phép nạp lại từng phân đoạn tháng khi phát sinh sự cố.
+Từ đặc tả mô hình đa chiều ở các mục trước, hệ thống xử lý và nạp dữ liệu được tổ chức theo kiến trúc phân tầng từ tệp nguồn tới kho dữ liệu trên PostgreSQL~17. Thiết kế tách riêng vùng đệm chứa bản ghi thô, lớp làm sạch logic và lược đồ chòm sao đích nhằm cô lập khác biệt định dạng ở nguồn, hỗ trợ đối soát số dòng ở từng công đoạn và cho phép nạp lại từng phân đoạn tháng khi phát sinh sự cố.
 
-Kiến trúc tuân theo ba tầng Source, Staging và DDS mà đề bài yêu cầu; giữa Staging và DDS có thêm lớp view làm sạch \code{clean\_view}, và một schema \code{control} lưu metadata vận hành. Ở đầu vào, 24 tệp Parquet giai đoạn 2022-2023 cùng tệp danh mục \path{taxi+_zone_lookup.csv} được đọc và nạp nguyên trạng vào schema \code{stage} thông qua \textbf{Mage AI} và bộ thư viện Python (\code{pyarrow}, \code{psycopg2}). Tiến trình trích xuất ghi nhận mốc xử lý và lịch sử từng mẻ chạy vào schema \code{control} theo cơ chế watermark. Từ dữ liệu nền tại \code{stage}, \textbf{dbt Core} đảm nhận hai lớp chuyển đổi tiếp theo trên PostgreSQL: lớp \code{clean\_view} chuẩn hóa khóa thời gian, phân nhóm nghiệp vụ và gán cờ chất lượng; lớp mart (\code{dds}) dựng tám bảng Dimension, bảng Fact nạp tăng dần và ba bảng Fact tổng hợp phục vụ Power BI. Toàn bộ cơ sở dữ liệu, công cụ điều phối và giao diện quản trị được đóng gói trong \textbf{Docker Compose} để đồng nhất môi trường chạy giữa các máy phát triển.
+Hệ thống gồm ba tầng dữ liệu chính là Source, Staging và DDS, kết hợp lớp view làm sạch \code{clean\_view} ở giữa cùng schema \code{control} lưu metadata vận hành. Ở đầu vào, 24 tệp Parquet giai đoạn 2022-2023 cùng tệp danh mục \path{taxi+_zone_lookup.csv} được đọc và nạp nguyên trạng vào schema \code{stage} thông qua \textbf{Mage AI} và bộ thư viện Python (\code{pyarrow}, \code{psycopg2}). Tiến trình trích xuất ghi nhận mốc xử lý và lịch sử từng mẻ chạy vào schema \code{control} theo cơ chế watermark. Từ dữ liệu nền tại \code{stage}, \textbf{dbt Core} đảm nhận hai lớp chuyển đổi tiếp theo trên PostgreSQL: lớp \code{clean\_view} chuẩn hóa khóa thời gian, phân nhóm nghiệp vụ và gán cờ chất lượng; lớp mart (\code{dds}) tổ chức theo lược đồ chòm sao gồm tám bảng Dimension dùng chung, một bảng Fact giao dịch nạp tăng dần và ba bảng Fact tổng hợp phục vụ Power BI. Toàn bộ cơ sở dữ liệu, công cụ điều phối và giao diện quản trị được đóng gói trong \textbf{Docker Compose} để đồng nhất môi trường chạy.
 
 \begin{table}[H]
 \centering\footnotesize
@@ -27,9 +27,9 @@ Vùng đệm (\code{stage}) & \code{raw\_yellow\_\allowbreak tripdata}, \code{ra
 \midrule
 Làm sạch (\code{clean\_view}) & \code{stg\_yellow\_\allowbreak trips\_cleaned}, \code{stg\_taxi\_\allowbreak zones\_cleaned} & dbt Core (Views) & Chuẩn hóa khóa ngày/giờ, cờ \code{is\_in\_study\_period}, thời lượng, vận tốc, nhóm khách/cự ly và mã \code{-1}.\\
 \midrule
-Kho đa chiều (\code{dds}) & 8 bảng Dimension, \code{fact\_yellow\_\allowbreak taxi\_trip}, 3 bảng \code{agg\_*} & dbt Core (Tables / Incremental) & Ánh xạ 11 khóa ngoại từ Surrogate Key, nạp tăng dần theo tháng và đánh chỉ mục truy vấn.\\
+Kho đa chiều (\code{dds}) & 8 bảng Dimension, \code{fact\_yellow\_\allowbreak taxi\_trip}, 3 bảng \code{agg\_*} & dbt Core (Tables / Incremental) & Ánh xạ 11 khóa ngoại từ khóa đại diện, nạp tăng dần theo tháng và đánh chỉ mục truy vấn.\\
 \midrule
-Kiểm thử & Schema tests, custom tests, 13 truy vấn SQL & dbt Test, PostgreSQL~17 & Đối soát số dòng Source--Staging--DDS, cân đối doanh thu và xác thực truy vấn C1--C8, E1--E5.\\
+Kiểm thử & Schema tests, custom tests, 13 truy vấn SQL & dbt Test, PostgreSQL~17 & Đối soát số dòng Source-Staging-DDS, cân đối doanh thu và xác thực truy vấn C1-C8, E1-E5.\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -62,7 +62,7 @@ Cụm dịch vụ phục vụ phát triển và chạy ETL được khai báo tr
 
 
 \subsubsection{Thiết kế lược đồ Control và Staging}
-Khởi tạo ba schema \code{control}, \code{stage} và \code{dds} ngay lần đầu container cơ sở dữ liệu khởi chạy. Trong đó, schema \code{control} quản lý trạng thái nạp và nhật ký vận hành qua hai bảng:
+Kịch bản \path{postgres/init/01_init.sql} khởi tạo bốn schema \code{control}, \code{stage}, \code{clean\_view} và \code{dds} trong lần khởi chạy đầu tiên của container cơ sở dữ liệu. Trong đó, schema \code{control} quản lý trạng thái nạp và nhật ký vận hành qua hai bảng:
 \begin{itemize}
   \item \code{control.etl\_watermark}: lưu khóa chính \code{pipeline\_name}, hai mốc \code{lset} và \code{cet}, trạng thái gần nhất \code{last\_status} và thời điểm cập nhật \code{updated\_at}. Dòng khởi tạo cho \code{yellow\_taxi\_ingestion} đặt hai mốc thời gian về \code{1900-01-01 00:00:00} ở trạng thái \code{INIT}.
   \item \code{control.etl\_batch\_log}: lưu lịch sử từng mẻ chạy với khóa tự tăng \code{batch\_id}, tên tệp nguồn, \code{source\_file\_month}, chế độ nạp \code{load\_type} (\code{FULL} hoặc \code{INCREMENTAL}), số dòng đọc (\code{rows\_read}), số dòng ghi (\code{rows\_inserted}), trạng thái (\code{RUNNING}, \code{SUCCESS}, \code{FAILED}), thông báo lỗi cùng mốc thời gian bắt đầu và kết thúc.
@@ -71,7 +71,7 @@ Khởi tạo ba schema \code{control}, \code{stage} và \code{dds} ngay lần đ
 Schema \code{stage} đóng vai trò vùng đệm nguyên trạng, gồm bảng danh mục \code{stage.\allowbreak raw\_taxi\_zones} (bốn cột \code{location\_id}, \code{borough}, \code{zone}, \code{service\_zone}) và bảng chuyến đi \code{stage.\allowbreak raw\_yellow\_\allowbreak tripdata}. Bảng chuyến đi giữ nguyên 19 trường nguồn theo các kiểu dữ liệu rộng để bảo toàn cả những giá trị thiếu hoặc ngoại lệ trước bước chuẩn hóa ở tầng sau, đồng thời bổ sung hai cột truy vết là \code{source\_file\_month} và \code{source\_row\_number}. Hai cột truy vết hợp thành khóa chính của bảng và đi kèm chỉ mục \code{idx\_stg\_trip\_month} trên \code{source\_file\_month} phục vụ thao tác xóa hoặc nạp lại theo từng tháng.
 
 \subsubsection{Quy trình nạp Full Load và Incremental Load trên Mage AI}
-Trong phân hệ nạp dữ liệu vào tầng Staging trên Mage AI, hai chế độ \emph{Full Load} và \emph{Incremental Load} dùng chung bảy block xử lý, từ khâu xác định cửa sổ trích xuất đến khi xác nhận watermark. Hành vi của các block này rẽ nhánh theo biến runtime \code{load\_mode} (mặc định \code{incremental}) và tùy chọn \code{batch\_month} như trình bày tại Bảng~\ref{tab:mage_blocks}.
+Trong phân hệ nạp dữ liệu vào tầng Staging trên Mage AI, hai chế độ \emph{Full Load} và \emph{Incremental Load} dùng chung bảy block xử lý, từ khâu xác định cửa sổ trích xuất đến khi xác nhận watermark. Ngoài ra, block điều kiện \code{has\_pending\_months} gắn với \code{load\_source\_files} bỏ qua toàn bộ nhánh ghi khi không còn tháng nào cần nạp. Hành vi của các block này rẽ nhánh theo biến runtime \code{load\_mode} (mặc định \code{incremental}) và tùy chọn \code{batch\_month} như trình bày tại Bảng~\ref{tab:mage_blocks}.
 
 \begin{table}[H]
 \centering\footnotesize
@@ -89,7 +89,7 @@ Trong phân hệ nạp dữ liệu vào tầng Staging trên Mage AI, hai chế 
 \midrule
 \code{standardize\_and\_\allowbreak validate} & Transformer & Chuyển tên cột về chữ thường trước khi ánh xạ qua \code{COLUMN\_MAPPING} (đồng nhất \code{Airport\_fee} từ 02/2023 về \code{airport\_fee}, chuyển \code{VendorID}, \code{RatecodeID}, \code{PULocationID}, \code{DOLocationID} về snake\_case), điền \code{None} nếu thiếu cột và sắp xếp đủ 21 cột đích.\\
 \midrule
-\code{load\_stage} & Data exporter & Đẩy dữ liệu qua \code{StringIO} (phân tách tab, \code{header=False}, mã hóa NULL bằng \code{\textbackslash N}) kết hợp \code{COPY ... FROM STDIN}. Chế độ \code{full} thực hiện \code{TRUNCATE TABLE}; chế độ \code{incremental} thực hiện \code{DELETE} theo \code{source\_file\_month} trước khi chèn.\\
+\code{load\_stage} & Data exporter & Đẩy dữ liệu theo lô 250.000 dòng qua \code{StringIO} (phân tách tab, \code{header=False}, NULL mã hóa \code{\textbackslash N}) kết hợp \code{COPY ... FROM STDIN} trong một giao dịch duy nhất. Chế độ \code{full} chạy \code{TRUNCATE TABLE}; chế độ \code{incremental} chạy \code{DELETE} theo \code{source\_file\_month} trước khi chèn. Nếu xảy ra lỗi, thực hiện \code{rollback}, giữ nguyên \code{lset}, đặt \code{last\_status = 'FAILED'} và ghi bản ghi \code{FAILED} vào \code{control.etl\_batch\_log}.\\
 \midrule
 \code{run\_dbt\_\allowbreak transforms} & Custom & Chạy \code{dbt run} rồi \code{dbt test} cho \code{clean\_view} và \code{dds}. Khi một trong hai lệnh lỗi, ghi bản ghi \code{FAILED} vào \code{control.etl\_batch\_log}, giữ nguyên \code{lset} và dừng pipeline.\\
 \midrule
@@ -98,4 +98,11 @@ Trong phân hệ nạp dữ liệu vào tầng Staging trên Mage AI, hai chế 
 \end{tabularx}
 \end{table}
 
-Việc sử dụng lệnh \code{COPY} từ bộ đệm văn bản giúp nạp mỗi tháng (khoảng 2,4-3,7 triệu dòng) xuống PostgreSQL nhanh hơn đáng kể so với câu lệnh \code{INSERT} theo lô, đồng thời thao tác xóa trước theo \code{source\_file\_month} đảm bảo tính bất biến khi cần chạy lại một tháng đã nạp.
+Việc nạp dữ liệu bằng lệnh \code{COPY} theo lô 250.000 dòng giúp ghi mỗi tháng (khoảng 2,5 đến 3,7 triệu dòng) xuống PostgreSQL hiệu quả hơn chèn từng dòng bằng \code{INSERT} và giới hạn bộ nhớ đệm khi ghi; sau khi \code{commit}, DataFrame được giải phóng trước khi chạy dbt. Thao tác xóa trước theo \code{source\_file\_month} bảo đảm tính lũy đẳng (idempotency): nạp lại một tháng cũ không làm phát sinh bản ghi trùng.
+
+\subsubsection{Tự động hóa lịch chạy và xử lý lỗi khi nạp Staging}
+Lịch chạy định kỳ được khai báo trực tiếp trong mã nguồn tại \path{lab_project/pipelines/yellow_taxi_ingestion/triggers.yaml} để đồng bộ sẵn giữa các môi trường Docker:
+\begin{itemize}
+  \item \textbf{Schedule Trigger:} trigger \code{monthly\_yellow\_taxi\_incremental\_trigger} chạy theo biểu thức cron \code{0 2 1 * *} (02:00 ngày 01 hằng tháng, theo chu kỳ phát hành dữ liệu tháng của TLC) ở trạng thái \code{active}, bật \code{skip\_if\_previous\_running: true} và truyền bộ tham số \code{load\_mode = incremental}, \code{batch\_month = null}, \code{dbt\_run\_tests = true}. Mỗi lần kích hoạt, pipeline đối chiếu \code{lset} trong \code{control.etl\_watermark} để nạp tệp tháng kế tiếp.
+  \item \textbf{Xử lý lỗi tại \code{load\_stage}:} bước xóa phân đoạn tháng và các lô \code{COPY} nằm chung trong một giao dịch. Khi phát sinh lỗi, khối xử lý ngoại lệ thực hiện \code{conn.rollback()} để đưa \code{stage.raw\_yellow\_tripdata} về trạng thái trước khi nạp, giữ nguyên mốc \code{lset}, cập nhật \code{last\_status = 'FAILED'} trên \code{control.etl\_watermark} và ghi bản ghi \code{FAILED} kèm thông báo lỗi vào \code{control.etl\_batch\_log}.
+\end{itemize}

@@ -6,23 +6,23 @@
 
 \subsection{Kết quả đạt được}
 \begin{enumerate}
-  \item \textbf{Mô hình dữ liệu:} khảo sát 24 tệp với 77.966.324 dòng, chốt grain ở mức bản ghi nguồn, thiết kế lược đồ sao gồm một Fact và tám Dimension đáp ứng đủ 13 yêu cầu phân tích.
-  \item \textbf{ETL và chất lượng dữ liệu:} pipeline Mage AI và dbt nạp tăng dần theo tháng qua ba tầng Source, Staging, DDS. Watermark chỉ dịch chuyển sau khi dữ liệu đã được chuyển đổi và kiểm thử. Bản ghi bất thường được gắn cờ thay vì xóa, nên số dòng khớp ở mọi tầng.
+  \item \textbf{Mô hình dữ liệu:} khảo sát 24 tệp với 77.966.324 dòng, chốt grain ở mức bản ghi nguồn, thiết kế lược đồ sao gồm một Fact chi tiết và tám Dimension, mở rộng thành lược đồ chòm sao với ba Fact tổng hợp, đáp ứng đủ 13 yêu cầu phân tích.
+  \item \textbf{ETL và chất lượng dữ liệu:} pipeline Mage AI và dbt nạp tăng dần theo tháng qua ba tầng Source, Staging, DDS. Watermark chỉ dịch chuyển sau khi dữ liệu đã được chuyển đổi và kiểm thử. Bản ghi bất thường được gắn cờ thay vì xóa, nhờ đó số dòng được bảo toàn qua các tầng.
   \item \textbf{OLAP và dashboard:} ba bảng tổng hợp giảm từ 93,81\% đến 99,26\% số dòng cần đọc mà vẫn cho kết quả trùng với Fact chi tiết. Mô hình Power BI dùng chung 36 measure cho bốn trang.
 \end{enumerate}
 
 \subsection{Phát hiện chính từ dữ liệu}
 \begin{itemize}
-  \item Doanh thu năm 2023 tăng 26,88\% dù số chuyến giảm 3,39\%, do doanh thu mỗi chuyến tăng từ 21,67 lên 28,46 USD.
-  \item Thẻ tín dụng chiếm 76,88\% số chuyến và tiếp tục tăng; tiền mặt giảm từ 19,58\% xuống 16,72\%.
-  \item Đỉnh nhu cầu là 18 giờ. Manhattan dư đón vào ban ngày và dư trả vào buổi tối.
-  \item Phân khúc lõi là một khách, biểu giá Standard, 1--3 dặm (34,98\% số chuyến); chuyến trên 10 dặm chỉ chiếm 8,52\% số chuyến nhưng mang về 25,46\% doanh thu.
+  \item Doanh thu năm 2023 tăng 26,88\% dù số chuyến giảm 3,39\%, do doanh thu mỗi chuyến tăng từ 21,67 lên 28,46 USD. Mức tăng tập trung ở cước gốc và trùng với thời điểm biểu giá mới của TLC có hiệu lực (19/12/2022), trong khi cự ly trung bình của các chuyến hợp lệ gần như không đổi.
+  \item Thẻ tín dụng chiếm 76,88\% số chuyến, tăng từ 75,87\% năm 2022 lên 77,93\% năm 2023; tiền mặt giảm từ 19,58\% xuống 16,72\%.
+  \item Nhu cầu đạt đỉnh lúc 18 giờ. Manhattan dư đón vào ban ngày và dư trả vào buổi tối.
+  \item Phân khúc lớn nhất là một khách, biểu giá Standard, 1--3 dặm (34,98\% số chuyến); chuyến trên 10 dặm chỉ chiếm 8,52\% số chuyến nhưng đóng góp 25,46\% doanh thu.
 \end{itemize}
 
 \subsection{Giới hạn và hướng phát triển}
 \begin{itemize}
   \item Dữ liệu chỉ gồm hai năm 2022--2023, nên chưa đủ để kết luận về tính mùa vụ dài hạn. Các nhận xét mang tính mô tả, không chứng minh quan hệ nhân quả.
   \item 3,43\% số chuyến thiếu metadata về thanh toán, biểu giá và số khách. Tip tiền mặt không được nguồn ghi nhận.
-  \item Tháng 12/2022 có các khoản cước và tip trái dấu rất lớn; phân tích cơ cấu doanh thu năm 2022 cần tách riêng tháng này.
+  \item Tháng 12/2022 có các khoản cước và tip trái dấu rất lớn; phân tích cơ cấu doanh thu năm 2022 cần tách riêng tháng này. Bốn ngày 18/09/2022 và 22--24/09/2023 có dưới 6.000 chuyến mỗi ngày, nhiều khả năng do nguồn thiếu bản ghi, nên mức giảm số chuyến của năm 2023 có thể bị ước lượng cao hơn thực tế.
   \item Hướng tiếp theo là mở rộng khoảng thời gian, bổ sung dữ liệu thời tiết và sự kiện để giải thích biến động, và xây dựng mô hình dự báo nhu cầu theo vùng và giờ.
 \end{itemize}

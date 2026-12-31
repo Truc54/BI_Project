@@ -1,102 +1,88 @@
 % Mục 2.5. Đối chiếu yêu cầu với mô hình
-% Phụ trách: Phúc, Trực
+% Phụ trách: Trần Lê Trung Trực
 
 \subsection{Đối chiếu yêu cầu với mô hình}
 \label{sec:coverage}
 
 \subsubsection{Phương pháp đối chiếu và phạm vi xác thực}
-Để đánh giá mức độ bao phủ của mô hình, 13 yêu cầu phân tích gồm tám yêu cầu cốt lõi (C1-C8) và năm yêu cầu mở rộng (E1-E5) được đối chiếu với lược đồ DDS vật lý. Nội dung đối chiếu gồm:
+Để kiểm chứng độ bao phủ của lược đồ chòm sao trong schema \code{dds}, toàn bộ 13 yêu cầu phân tích gồm tám yêu cầu cơ bản (C1-C8) và năm yêu cầu mở rộng (E1-E5) được ánh xạ trực tiếp tới cả hai lớp bảng dữ kiện và tám bảng chiều dùng chung:
 \begin{itemize}
-  \item Xác định các số đo, thuộc tính và cờ lọc cần thiết trong bảng Fact.
-  \item Xác định các bảng Dimension, vai trò khóa ngoại và cấp độ phân cấp liên quan.
-  \item Ghi nhận công thức, quy tắc tổng hợp và điều kiện lọc theo định nghĩa chỉ số hiện có.
-  \item Đối chiếu các trường cần thiết với hồ sơ của 24 tệp Parquet giai đoạn 2022-2023, đồng thời nêu các giới hạn nguồn.
+  \item \textbf{Lớp Fact giao dịch chi tiết (\code{FactYellowTaxiTrip}):} phục vụ 13 truy vấn SQL đối soát và kiểm thử nghiệm thu trực tiếp trên PostgreSQL (lọc \code{IsInStudyPeriod = TRUE}).
+  \item \textbf{Lớp ba bảng Fact tổng hợp (\path{agg_trips_daily_core}, \path{agg_mobility_hourly}, \path{agg_route_monthly}):} phục vụ mô hình ngữ nghĩa OLAP và bốn trang dashboard trên Power BI.
+  \item \textbf{Tập bảng chiều dùng chung:} xác định các chiều, vai trò đón/trả và cấu trúc phân cấp chiều cần thiết cho từng câu hỏi.
 \end{itemize}
 
 \subsubsection{Ma trận đối chiếu chi tiết các yêu cầu phân tích}
-Bảng~\ref{tab:coverage_detail} ánh xạ từng yêu cầu nghiệp vụ tới các thành phần vật lý của DDS. Phạm vi phân tích mặc định gồm các dòng có \code{FactYellowTaxiTrip.IsInStudyPeriod = TRUE}, tức các dòng có thời điểm đón trong giai đoạn 2022-2023.
+Bảng~\ref{tab:coverage_detail} trình bày nội dung đầy đủ của 13 câu hỏi phân tích cùng các bảng Fact, cột độ đo và bảng Dimension tương ứng trong lược đồ vật lý.
 
 \begingroup
-\small
+\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.2}
-\begin{longtable}{P{2.0cm} P{4.2cm} P{4.2cm} P{4.6cm}}
-\caption{Ma trận đối chiếu 13 yêu cầu phân tích với lược đồ DDS vật lý}\label{tab:coverage_detail}\\
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{P{5.0cm} P{5.4cm} P{5.1cm}}
+\caption{Ma trận đối chiếu 13 yêu cầu phân tích với lược đồ chòm sao DDS vật lý}\label{tab:coverage_detail}\\
 \toprule
-\textbf{Mã yêu cầu} & \textbf{Chỉ số và cột Fact} & \textbf{Dimension và phân cấp} & \textbf{Công thức và điều kiện lọc}\\
+\textbf{Mã và nội dung câu hỏi phân tích} & \textbf{Bảng Fact và độ đo vật lý} & \textbf{Bảng Dimension, vai trò và phân cấp chiều}\\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Mã yêu cầu} & \textbf{Chỉ số và cột Fact} & \textbf{Dimension và phân cấp} & \textbf{Công thức và điều kiện lọc}\\
+\textbf{Mã và nội dung câu hỏi phân tích} & \textbf{Bảng Fact và độ đo vật lý} & \textbf{Bảng Dimension, vai trò và phân cấp chiều}\\
 \midrule
 \endhead
-\textbf{C1}\newline Chuyến và hành khách theo ngày, tháng, năm 
-  & Số dòng Fact,\newline  \code{PassengerCount} 
-  & \code{DimDate} : Năm $\rightarrow$ Quý $\rightarrow$ Tháng $\rightarrow$ Ngày; có thể phân tách theo \code{DimTaxiZone} 
-  & Số chuyến = \code{COUNT(*)}. Số khách = \code{SUM(PassengerCount)} trên các dòng có giá trị khác NULL.\\
+\textbf{C1.} Thống kê số lượng chuyến taxi và số lượng hành khách theo ngày $\rightarrow$ tháng $\rightarrow$ năm.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{COUNT(*)}, \code{PassengerCount}).\newline \emph{OLAP:} \path{agg_trips_daily_core} (\code{TripCount}, \code{PassengerSum}, \code{ReportedPassengerTrips}).
+  & \code{DimDate} (vai trò ngày đón): phân cấp \code{Year} $\rightarrow$ \code{Quarter} $\rightarrow$ \code{MonthName} $\rightarrow$ \code{FullDate}.\\
 \midrule
-\textbf{C2}\newline Doanh thu theo quận, nhà cung cấp, thời gian 
-  & \code{TotalAmount},\newline  \code{FareAmount},\newline  Số dòng Fact 
-  & \code{DimTaxiZone} : Quận $\rightarrow$ Khu vực; \code{DimVendor}; \code{DimDate} và \code{DimTime} 
-  & Tổng doanh thu = \code{SUM(TotalAmount)}. Doanh thu cước = \code{SUM(FareAmount)}. Phân rã theo Vendor và mốc thời gian đón.\\
+\textbf{C2.} Phân tích doanh thu của mỗi quận/khu vực (Manhattan, Brooklyn, Queens, Bronx, Staten Island) theo từng nhà cung cấp (CMT, VTS) tại một thời điểm cụ thể (ngày, giờ, tháng, năm).
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{TotalAmount}, \code{FareAmount}, \code{COUNT(*)}).\newline \emph{OLAP:} \path{agg_mobility_hourly} (\code{PickupRevenue}, \code{PickupBaseFare}, \code{PickupTrips}).
+  & \code{DimTaxiZone} (vai trò đón): \code{Borough} $\rightarrow$ \code{ZoneName}; \code{DimVendor} (\code{VendorShortName}); \code{DimDate} (\code{Year} $\rightarrow$ \code{MonthName} $\rightarrow$ \code{FullDate}); \code{DimTime} (\code{Hour24}).\\
 \midrule
-\textbf{C3}\newline Phương thức thanh toán theo quận và tháng 
-  & Số dòng Fact 
-  & \code{DimPaymentType}; \code{DimTaxiZone} (vùng đón); \code{DimDate}: Năm $\rightarrow$ Tháng, Quận $\rightarrow$ Khu vực 
-  & Tỷ trọng phương thức thanh toán = số chuyến từng loại chia tổng số chuyến cùng quận và tháng.\\
+\textbf{C3.} Thống kê số lượng chuyến đi thanh toán theo từng hình thức (Cash, Credit card, Dispute, No Charge, \ldots) ở từng quận/khu vực theo từng tháng trong năm.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{COUNT(*)}, \code{TotalAmount}).\newline \emph{OLAP:} \path{agg_trips_daily_core} (\code{TripCount}, \code{TotalAmountSum}).
+  & \code{DimPaymentType}: \code{PaymentGroup} $\rightarrow$ \code{PaymentDescription}; \code{DimTaxiZone} (vùng đón): \code{Borough} $\rightarrow$ \code{ZoneName}; \code{DimDate}: \code{Year} $\rightarrow$ \code{MonthName}.\\
 \midrule
-\textbf{C4}\newline Phân bố đón và trả theo giờ, thứ, tháng 
-  & Số dòng Fact 
-  & \code{DimDate} và \code{DimTime} theo hai vai trò đón và trả độc lập; phân đoạn ngày, giờ, thứ trong tuần, tháng 
-  & Hai truy vấn độc lập cho lượt đón và lượt trả, tổng hợp theo từng vai trò rồi đối sánh song song; không cộng gộp hai vai trò.\\
+\textbf{C4.} Thống kê số lượng chuyến đón xe và trả khách theo từng thời điểm (khung giờ trong ngày / ngày trong tuần / tháng trong năm).
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{COUNT(*)} theo hai vai trò đón và trả).\newline \emph{OLAP:} \path{agg_mobility_hourly} (\code{PickupTrips}, \code{DropoffTrips}).
+  & \code{DimTime}: \code{TimeOfDayBucket} $\rightarrow$ \code{Hour24}; \code{DimDate}: \code{Year} $\rightarrow$ \code{MonthName}, \code{DayName} (sắp theo \code{DayOfWeek}).\\
 \midrule
-\textbf{C5}\newline Chuyến đi theo nhóm khách, biểu giá, cự ly 
-  & Số dòng Fact,\newline  \code{PassengerCount},\newline  \code{TripDistance} 
-  & \code{DimPassengerGroup}; \code{DimRateCode}; \code{DimDistanceRange} 
-  & Bốn nhóm khách: 1, 2-4, 5+ và Unknown/Zero. Cự ly trung bình = tổng dặm chia số chuyến.\\
+\textbf{C5.} Thống kê số lượng chuyến đi theo nhóm số lượng khách đi (đi 1 mình, nhóm 2-4 người, nhóm từ 5 người trở lên) theo từng loại biểu phí và cự ly di chuyển.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{COUNT(*)}, \code{PassengerCount}, \code{TripDistance}, \code{TotalAmount}).\newline \emph{OLAP:} \path{agg_trips_daily_core} (\code{TripCount}, \code{PassengerSum}, \code{TripDistanceSum}, \code{TotalAmountSum}).
+  & \code{DimPassengerGroup} (\code{PassengerGroupName}); \code{DimRateCode} (\code{RateCategory} $\rightarrow$ \code{RateDescription}); \code{DimDistanceRange} (\code{DistanceRangeName}).\\
 \midrule
-\textbf{C6}\newline Vận hành theo quận và khu vực 
-  & Số dòng Fact,\newline  \code{TotalAmount},\newline  \code{FareAmount},\newline  \code{TripDistance} 
-  & \code{DimTaxiZone} theo hai vai trò đón và trả riêng biệt; \code{DimDate} (vai trò đón): Quận $\rightarrow$ Khu vực $\rightarrow$ Mã vùng 
-  & Lưu lượng ròng = số lượt đón trừ số lượt trả trên cùng khu vực. Cước và cự ly trung bình tính riêng theo phạm vi từng vùng.\\
+\textbf{C6.} Lập dashboard phân tích tình hình hoạt động vận tải taxi của từng quận/khu vực.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{COUNT(*)}, \code{TotalAmount}, \code{FareAmount}, \code{TripDistance}, \code{DurationMinutes}, \code{IsValidDuration}).\newline \emph{OLAP:} kết hợp \path{agg_mobility_hourly} (\code{PickupTrips}, \code{DropoffTrips}, \code{PickupRevenue}) và \path{agg_trips_daily_core} (\code{FareAmountSum}, \code{TripDistanceSum}, \code{ValidDurationMinutesSum}, \code{ValidDurationTrips}).
+  & \code{DimTaxiZone} (hai vai trò đón và trả qua khóa \code{ZoneKey}): phân cấp \code{Borough} $\rightarrow$ \code{ZoneName}; \code{DimDate} và \code{DimVendor}.\\
 \midrule
-\textbf{C7}\newline Top N tuyến đường phổ biến có xét hướng 
-  & Số dòng Fact,\newline  \code{DurationMinutes},\newline  \code{TotalAmount} 
-  & Cặp có thứ tự: (\code{PickupZoneKey}, \code{DropoffZoneKey}) tham chiếu \code{DimTaxiZone} 
-  & Nhóm theo cặp vùng đón và trả có thứ tự (A $\rightarrow$ B khác B $\rightarrow$ A). Xếp hạng theo số chuyến. Thời lượng lọc qua \code{IsValidDuration}.\\
+\textbf{C7.} Top n tuyến lộ trình phổ biến nhất.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{COUNT(*)}, \code{TotalAmount}, \code{TripDistance}, \code{DurationMinutes}, \code{IsValidDuration}).\newline \emph{OLAP:} \path{agg_route_monthly} (\code{TripCount}, \code{TotalAmountSum}, \code{TripDistanceSum}, \code{ValidDurationMinutesSum}, \code{ValidDurationTrips}, \code{RouteLabel}, \code{IsValidRouteZones}).
+  & \code{DimTaxiZone} đóng hai vai trò có thứ tự (\code{PickupZoneKey}, \code{DropoffZoneKey}); \code{DimDate} (\code{MonthDateKey}: \code{Year} $\rightarrow$ \code{MonthName}).\\
 \midrule
-\textbf{C8}\newline Tổng doanh thu và các cấu phần cước phí 
-  & \code{TotalAmount},\newline  \code{FareAmount},\newline  \code{Extra},\newline  \code{MtaTax},\newline  \code{TipAmount},\newline  \code{TollsAmount},\newline  các khoản phụ phí 
-  & \code{DimDate} (vai trò đón): Năm $\rightarrow$ Quý $\rightarrow$ Tháng $\rightarrow$ Ngày 
-  & Tổng doanh thu = \code{SUM(TotalAmount)}. Phân tích chi tiết từng khoản cấu phần; không ép tổng cấu phần bằng \code{TotalAmount} (OD-02).\\
+\textbf{C8.} Tổng doanh thu.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{TotalAmount} và 8 cột cấu phần: \code{FareAmount}, \code{Extra}, \code{MtaTax}, \code{TipAmount}, \code{TollsAmount}, \code{ImprovementSurcharge}, \code{CongestionSurcharge}, \code{AirportFee}).\newline \emph{OLAP:} \path{agg_trips_daily_core} (\code{TotalAmountSum} và 8 cột \code{*Sum} tương ứng).
+  & \code{DimDate} (vai trò ngày đón): \code{Year} $\rightarrow$ \code{Quarter} $\rightarrow$ \code{MonthName} $\rightarrow$ \code{FullDate}.\\
 \midrule
-\textbf{E1}\newline Tỷ lệ tip và tốc độ theo biểu giá 
-  & \code{TipAmount},\newline  \code{FareAmount},\newline  \code{TripDistance},\newline  \code{DurationMinutes},\newline  \code{IsValidForTipRatio},\newline  \code{IsValidForSpeed} 
-  & \code{DimRateCode};\newline  \code{DimPaymentType} 
-  & Tỷ lệ tip có trọng số = tổng tip chia tổng cước, lọc qua \code{IsValidForTipRatio}. Vận tốc trung bình = tổng dặm chia tổng giờ, lọc qua \code{IsValidForSpeed}.\\
+\textbf{E1.} So sánh tỷ lệ tiền boa trung bình và vận tốc di chuyển trung bình của từng loại biểu phí chuyến đi.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{TipAmount}, \code{FareAmount}, \code{TripDistance}, \code{DurationMinutes}, \code{IsValidForTipRatio}, \code{IsValidForSpeed}).\newline \emph{OLAP:} \path{agg_trips_daily_core} (\code{ValidTipAmountSum}, \code{ValidTipFareSum}, \code{ValidSpeedDistanceSum}, \code{ValidSpeedMinutesSum}).
+  & \code{DimRateCode} (\code{RateCategory} $\rightarrow$ \code{RateDescription}); \code{DimPaymentType} và \code{DimDate}.\\
 \midrule
-\textbf{E2}\newline So sánh tháng 5 và tháng 6, phân tích doanh thu 
-  & \code{TotalAmount},\newline  Số dòng Fact,\newline  \code{TripDistance},\newline  \code{DurationMinutes},\newline  các cấu phần tiền tệ 
-  & \code{DimDate}: Năm, Tháng; \code{DimTaxiZone}; \code{DimRateCode}; \code{DimVendor}; \code{DimTime} 
-  & Phân tích riêng từng năm 2022 và 2023. Chuẩn hóa doanh thu theo ngày (tháng 5 có 31 ngày, tháng 6 có 30 ngày). Phân tích biến động cước và cơ cấu chuyến.\\
+\textbf{E2.} Doanh thu tháng 5 tăng/giảm so với tháng 6? Vì sao? Giải thích nguyên nhân.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{TotalAmount}, \code{COUNT(*)}, \code{TripDistance}, \code{DurationMinutes}, 8 cấu phần tiền).\newline \emph{OLAP:} \path{agg_trips_daily_core} (\code{TotalAmountSum}, \code{TripCount}, \code{TripDistanceSum}, \code{ValidDurationMinutesSum}, các cột \code{*Sum}).
+  & \code{DimDate} (\code{Year}, \code{Month}, \code{MonthName}, \code{DaysInMonth}); \code{DimTaxiZone}; \code{DimRateCode}.\\
 \midrule
-\textbf{E3}\newline Động lực doanh thu khi số chuyến ổn định 
-  & \code{TotalAmount},\newline  Số dòng Fact,\newline  các cấu phần C8,\newline  \code{TripDistance},\newline  \code{DurationMinutes} 
-  & \code{DimDate}: Năm $\rightarrow$ Quý $\rightarrow$ Tháng; \code{DimRateCode}; \code{DimTaxiZone} 
-  & Doanh thu bình quân mỗi chuyến = \code{SUM(TotalAmount)} chia số chuyến. Phân tích đóng góp từ cự ly, thời lượng, phụ phí và tỷ lệ cước cố định.\\
+\textbf{E3.} Doanh thu tăng nhưng số chuyến gần như không đổi. Yếu tố nào làm doanh thu/chuyến tăng?
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{TotalAmount}, \code{COUNT(*)}, 8 cấu phần cước và phụ phí, \code{TripDistance}, \code{DurationMinutes}).\newline \emph{OLAP:} \path{agg_trips_daily_core} (\code{TotalAmountSum}, \code{TripCount}, 8 cột cấu phần \code{*Sum}, \code{TripDistanceSum}, \code{ValidDurationMinutesSum}).
+  & \code{DimDate} (\code{Year} $\rightarrow$ \code{Quarter} $\rightarrow$ \code{MonthName}); \code{DimRateCode}; \code{DimTaxiZone}.\\
 \midrule
-\textbf{E4}\newline Tăng trưởng so với tháng trước và cùng kỳ năm trước 
-  & \code{TotalAmount},\newline  Số dòng Fact,\newline  các chỉ số đo cộng dồn 
-  & \code{DimDate}, \code{YearMonth}, Năm $\rightarrow$ Tháng 
-  & Tính tỷ lệ tăng trưởng tháng liền trước và cùng kỳ năm trước trên các chỉ số cộng dồn. Chuẩn hóa theo số ngày thực tế của từng tháng.\\
+\textbf{E4.} So sánh doanh thu và số lượng chuyến đi cùng kỳ (tháng hiện tại và tháng trước / năm hiện tại và năm trước).
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{TotalAmount}, \code{COUNT(*)}).\newline \emph{OLAP:} \path{agg_trips_daily_core} (\code{TotalAmountSum}, \code{TripCount}).
+  & \code{DimDate} (\code{FullDate} liên tục đánh dấu Date Table, \code{YearMonth}, \code{Year} $\rightarrow$ \code{MonthName}, \code{DaysInMonth}); \code{DimTaxiZone}.\\
 \midrule
-\textbf{E5}\newline Phân bố không gian đón và trả theo quận, tháng, giờ 
-  & Số dòng Fact,\newline  \code{TotalAmount} 
-  & \code{DimTaxiZone}; \code{DimDate}; \code{DimTime}; liên kết dữ liệu hình học qua \code{LocationID} 
-  & Tổng hợp số lượt đón, số lượt trả và doanh thu theo quận, khu vực, tháng và khung giờ. Liên kết đa giác hiển thị bản đồ khi \code{HasGeometry = TRUE}.\\
+\textbf{E5.} Lập dashboard phân tích tình hình hoạt động vận tải taxi của từng quận/khu vực:\newline a) Hiển thị lượng chuyến đón/trả khách theo từng khu vực trên bản đồ không gian.\newline b) Lập bảng hiển thị doanh thu theo từng quận qua các tháng trong năm, vẽ đồ thị phân tích xu hướng theo các khung giờ trong ngày.
+  & \emph{Atomic:} \code{FactYellowTaxiTrip} (\code{COUNT(*)} đón/trả, \code{TotalAmount}).\newline \emph{OLAP:} \path{agg_mobility_hourly} (\code{PickupTrips}, \code{DropoffTrips}, \code{PickupRevenue}).
+  & \code{DimTaxiZone} (\code{Borough} $\rightarrow$ \code{ZoneName}, cờ \code{HasGeometry}, nối tệp bản đồ \path{nyc_taxi_zones.topo.json}); \code{DimDate} (\code{Year} $\rightarrow$ \code{MonthName}); \code{DimTime} (\code{TimeOfDayBucket} $\rightarrow$ \code{Hour24}).\\
 \bottomrule
 \end{longtable}
 \endgroup
 
 \subsubsection{Kết luận đánh giá độ bao phủ}
-Theo ma trận, cả 13 yêu cầu đều có thể được ánh xạ tới các số đo, bảng Dimension và vai trò tương ứng trong lược đồ vật lý. Đối chiếu trên mẫu đã chọn chưa cho thấy yêu cầu nào thiếu trường nguồn cần thiết. Các định nghĩa chỉ số và điều kiện lọc đã được chốt tại Mục~\ref{sec:open}; kết quả định lượng của từng yêu cầu nằm ở Mục~\ref{sec:etl_qa} và Mục~\ref{sec:part_olap}.
+Ma trận đối chiếu cho thấy lược đồ chòm sao trong schema \code{dds} đáp ứng đầy đủ cả 13 yêu cầu phân tích trên dữ liệu 24 tháng (2022-2023). Bảng giao dịch \code{FactYellowTaxiTrip} bảo toàn dữ liệu mức bản ghi để kiểm chứng truy vấn SQL, trong khi ba bảng Fact tổng hợp cung cấp đúng tập độ đo cộng dồn và khóa ngoại sang các bảng chiều dùng chung cho Power BI. Các quy ước nghiệp vụ được ghi nhận tại Mục~\ref{sec:open}; kết quả kiểm thử và phân tích OLAP trình bày tại Mục~\ref{sec:etl_qa} và Mục~\ref{sec:part_olap}.

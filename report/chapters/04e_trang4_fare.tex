@@ -1,18 +1,166 @@
 % Mục 4.6. Trang 4: Fare & Revenue Drivers (E1, E2, E3)
-% Phụ trách: Phúc
-%
-% Số liệu 24 tháng đã tính lại từ nguồn, dùng để đối chiếu khi viết:
-%   E1  Standard: tip 23,73%, 11,64 mph | JFK: 20,48%, 21,71 mph | Newark: 19,90%, 25,36 mph
-%       Nassau/Westchester: 15,37%, 30,49 mph | Negotiated: 14,55%, 24,13 mph
-%   E2  2022: T5 79.223.952 USD (2.555.611/ngày), T6 78.688.869 USD (2.622.962/ngày)
-%       2023: T5 101.766.021 USD (3.282.775/ngày), T6 96.137.360 USD (3.204.579/ngày)
-%       Số chuyến: 3.588.292, 3.557.692 (2022); 3.513.664, 3.307.259 (2023)
-%   E3  Doanh thu/chuyến 21,67 (2022) lên 28,46 (2023); cước gốc TB 11/2022 15,16, 11/2023 19,65
-%       Lưu ý: cước gốc tháng 12/2022 âm do ngoại lệ ngày 14/12 (xem Trang 1)
+% Phụ trách: Phúc. Bản nháp do Lộc soạn ngày 31/12/2026 từ kho 24 tháng, chờ Phúc rà và xác nhận.
+% Danh sách biểu đồ lấy theo Trang 4 trong Dashboard.pbix nhánh phase3_Phuc. Ảnh dashboard_trang4.png do Phúc chụp sau khi Refresh đủ 24 tháng.
 
 \subsection{Trang 4: Biểu giá và động lực doanh thu (E1, E2, E3)}
 \label{sec:page4}
 
-\phancho{Nguyễn Hồng Phúc}{Nội dung cần có: tỷ lệ tip và vận tốc theo biểu giá (E1), so sánh tháng 5 và tháng 6 (E2), yếu tố làm doanh thu mỗi chuyến tăng (E3).}
+Trang 4 phân tích ba nội dung: tỷ lệ tip và vận tốc theo biểu giá (E1); chênh lệch doanh thu giữa tháng 5 và tháng 6 (E2); các yếu tố làm doanh thu mỗi chuyến tăng trong khi số chuyến không tăng (E3).
 
 \anhdashboard{dashboard_trang4.png}{Dashboard Trang 4: Biểu giá và động lực doanh thu}{fig:page4}
+
+\subsubsection{Thiết kế trang}
+Trang có bốn bộ lọc (năm, tháng, quận, biểu giá), năm thẻ KPI và bốn biểu đồ (Bảng~\ref{tab:p4_visuals}). Tất cả đọc từ \path{agg_trips_daily_core}, nên mọi bộ lọc đều có tác dụng với mọi biểu đồ.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Biểu đồ, measure và phép toán OLAP trên Trang 4}\label{tab:p4_visuals}
+\begin{tabularx}{\textwidth}{P{0.8cm} P{4.3cm} P{5.0cm} Y}
+\toprule
+\textbf{Mã} & \textbf{Biểu đồ} & \textbf{Measure} & \textbf{Phép toán OLAP}\\
+\midrule
+E1 & Cột kết hợp đường theo biểu giá & \code{Weighted Tip Ratio \%}, \code{Avg Speed (mph)}, \code{Total Trips} & Slice chuyến hợp lệ; Dice biểu giá với quận hoặc thời gian\\
+\midrule
+E2 & Ma trận tháng 5 và tháng 6 & \code{Total Revenue}, \code{Daily Avg Revenue}, \code{Total Trips}, \code{Revenue per Trip}, \code{Avg Distance (Miles)} & Slice hai tháng; Pivot chỉ số thành cột\\
+\midrule
+E3 & Cột kết hợp đường theo tháng & \code{Total Trips}, \code{Revenue per Trip} & Roll-up từ ngày lên tháng\\
+\midrule
+E3 & Đường nhiều chuỗi theo tháng & \code{Avg Base Fare per Trip}, \code{Avg Tip per Trip}, \code{Avg Surcharges per Trip}, \code{Avg Tolls per Trip}, \code{Avg Airport Fee per Trip} & Pivot các cấu phần thành chuỗi\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Giá trị năm thẻ KPI của Trang 4}\label{tab:p4_kpi}
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Thẻ KPI} & \textbf{2022} & \textbf{2023} & \textbf{Cả kỳ}\\
+\midrule
+Tổng số chuyến & 39.655.573 & 38.310.128 & 77.965.701\\
+Doanh thu (USD) & 859.384.673,38 & 1.090.378.894,00 & 1.949.763.567,38\\
+Doanh thu mỗi chuyến (USD) & 21,67 & 28,46 & 25,01\\
+Tỷ lệ tip có trọng số & 23,22\% & 22,19\% & 22,63\%\\
+Vận tốc trung bình (mph) & 13,40 & 12,82 & 13,11\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{E1: tỷ lệ tip và vận tốc theo biểu giá}
+Tỷ lệ tip bằng tổng tip chia tổng cước gốc của các chuyến trả thẻ có cước dương. Vận tốc bằng tổng cự ly chia tổng thời gian của các chuyến hợp lệ theo OD-07.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/e1_tip_van_toc.png}
+\caption{Tỷ lệ tip và vận tốc trung bình của năm biểu giá chính, 2022--2023}\label{fig:e1}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{Tip, vận tốc và cự ly theo biểu giá, 2022--2023}\label{tab:e1}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Biểu giá} & \textbf{Số chuyến} & \textbf{Tỷ lệ tip} & \textbf{Tip mỗi chuyến (USD)} & \textbf{Vận tốc (mph)} & \textbf{Cự ly (dặm)}\\
+\midrule
+Standard rate & 71.069.386 & 23,73\% & 3,49 & 11,64 & 2,81\\
+JFK & 2.975.005 & 20,48\% & 12,53 & 21,71 & 18,17\\
+Newark & 236.652 & 19,90\% & 16,43 & 25,36 & 17,96\\
+Nassau or Westchester & 129.165 & 15,37\% & 15,26 & 30,49 & 21,01\\
+Negotiated fare & 530.146 & 14,55\% & 10,09 & 24,13 & 14,52\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize Tip mỗi chuyến chỉ tính trên các chuyến trả thẻ có cước dương. Vận tốc và cự ly chỉ tính trên các chuyến hợp lệ để tính vận tốc.}
+\end{table}
+
+\textbf{Chuyến có cước càng cao thì tỷ lệ tip có xu hướng càng thấp, nhưng số tiền tip lại lớn hơn.} Biểu giá Standard có tỷ lệ tip cao nhất, 23,73\%, nhưng tiền tip bình quân chỉ đạt 3,49 USD/chuyến. Chuyến JFK có tỷ lệ 20,48\% nhưng tiền tip bình quân đạt 12,53 USD/chuyến, gấp 3,6 lần. Vì vậy, cần xét đồng thời hai chỉ số khi so sánh thu nhập từ tip.
+
+\textbf{Các biểu giá có cự ly dài hơn đạt vận tốc cao hơn.} Chuyến Standard dài trung bình 2,81 dặm, phần lớn đón tại Manhattan, và chỉ đạt 11,64 mph. Bốn biểu giá còn lại dài từ 14 đến 21 dặm và đạt từ 21,71 đến 30,49 mph.
+
+Ba nhóm không đưa vào so sánh. Mã 99 có tỷ lệ tip gần bằng 0 (0,01\%) trên 346.336 chuyến thẻ, cho thấy nguồn gần như không ghi tip cho nhóm này. Nhóm thiếu mã biểu giá không có chuyến nào đủ điều kiện tính tip. Group ride chỉ có 51 chuyến đủ điều kiện, quá ít để kết luận.
+
+\subsubsection{E2: doanh thu tháng 5 và tháng 6}
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{So sánh tháng 5 và tháng 6 theo năm}\label{tab:e2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r r r r}
+\toprule
+ & \textbf{05/2022} & \textbf{06/2022} & \textbf{05/2023} & \textbf{06/2023}\\
+\midrule
+Doanh thu (USD) & 79.223.952 & 78.688.869 & 101.766.021 & 96.137.360\\
+Doanh thu mỗi ngày (USD) & 2.555.611 & 2.622.962 & 3.282.775 & 3.204.579\\
+Số chuyến & 3.588.292 & 3.557.692 & 3.513.664 & 3.307.259\\
+Số chuyến mỗi ngày & 115.751 & 118.590 & 113.344 & 110.242\\
+Doanh thu mỗi chuyến (USD) & 22,08 & 22,12 & 28,96 & 29,07\\
+Thời lượng trung bình (phút) & 18,22 & 18,07 & 18,07 & 17,70\\
+Tỷ trọng chuyến JFK và Newark & 4,43\% & 4,25\% & 4,37\% & 4,40\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Phân rã thay đổi doanh thu từ tháng 5 sang tháng 6}\label{tab:e2_decomp}
+\begin{tabular}{l r r}
+\toprule
+\textbf{Thành phần} & \textbf{2022 (USD)} & \textbf{2023 (USD)}\\
+\midrule
+Do số chuyến thay đổi & -675.601 & -5.978.095\\
+Do doanh thu mỗi chuyến thay đổi & +140.518 & +349.434\\
+\midrule
+\textbf{Tổng thay đổi} & \textbf{-535.083 (-0,68\%)} & \textbf{-5.628.661 (-5,53\%)}\\
+Thay đổi tính theo ngày & +2,64\% & -2,38\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Cả hai năm, doanh thu tháng 6 đều thấp hơn tháng 5, nhưng nguyên nhân khác nhau.} Năm 2022, chênh lệch do tháng 6 ít hơn một ngày: tính theo ngày, doanh thu tăng 2,64\% và số chuyến tăng 2,45\%. Năm 2023, nhu cầu giảm cả khi quy về cùng số ngày: số chuyến mỗi ngày giảm 2,74\% và doanh thu mỗi ngày giảm 2,38\%.
+
+Doanh thu mỗi chuyến gần như không đổi giữa hai tháng (tăng 0,18\% năm 2022 và 0,37\% năm 2023), nên số chuyến là yếu tố chi phối. Dữ liệu không cho phép xác định nguyên nhân của mức giảm trong tháng 6/2023.
+
+\subsubsection{E3: các yếu tố làm tăng doanh thu mỗi chuyến}
+So sánh dưới đây dùng tháng 1 đến tháng 11 của hai năm. Tháng 12/2022 bị loại vì các bản ghi cước và tip trái dấu ngày 14/12 làm sai lệch cơ cấu cấu phần (Mục~\ref{sec:page1}). Trong phạm vi này, số chuyến giảm 3,65\% còn doanh thu mỗi chuyến tăng 32,96\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/e3_doanh_thu_moi_chuyen.png}
+\caption{Doanh thu và cước gốc mỗi chuyến theo tháng (trái, bỏ cước gốc tháng 12/2022); mức tăng theo cấu phần, tháng 1 đến tháng 11 năm 2023 so với cùng kỳ (phải)}\label{fig:e3}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Cấu phần doanh thu mỗi chuyến, tháng 1 đến tháng 11 (USD)}\label{tab:e3}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Cấu phần} & \textbf{2022} & \textbf{2023} & \textbf{Thay đổi} & \textbf{Phần trong mức tăng}\\
+\midrule
+Cước gốc & 14,65 & 19,51 & +4,86 & 68,9\%\\
+Phụ phí và thuế & 3,98 & 5,22 & +1,24 & 17,6\%\\
+\quad trong đó phụ phí cải thiện dịch vụ & 0,30 & 0,98 & +0,68 & 9,7\%\\
+\quad trong đó phụ phí khác (extra) & 0,99 & 1,56 & +0,57 & 8,1\%\\
+Tip ghi nhận & 2,72 & 3,52 & +0,80 & 11,4\%\\
+Phí cầu đường và sân bay & 0,63 & 0,73 & +0,10 & 1,4\%\\
+\midrule
+\textbf{Doanh thu mỗi chuyến} & \textbf{21,40} & \textbf{28,45} & \textbf{+7,05} & \textbf{100\%}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bốn nhóm cộng lại chiếm 99,3\% mức tăng; phần còn lại là chênh lệch giữa tổng cấu phần và \code{total\_amount} đã nêu ở OD-02.
+
+\textbf{Biểu giá mới là yếu tố giải thích phù hợp nhất, không phải cự ly chuyến.} Dữ liệu theo ngày cho thấy mức tăng đột ngột vào ngày 19/12/2022: so với ngày 18/12, cước gốc bình quân của biểu giá JFK tăng từ 50,62 lên 64,88 USD, của biểu giá Standard từ 12,64 lên 15,49 USD, còn phụ phí cải thiện dịch vụ từ 0,30 lên 0,92 USD. Mốc này trùng với ngày biểu giá mới của TLC có hiệu lực, trong đó cước cố định Manhattan và JFK tăng từ 52 lên 70 USD và phụ phí cải thiện tăng từ 0,30 lên 1,00 USD [4], [5].
+
+Hai phép kiểm tra củng cố nhận định này. Cự ly trung bình của các chuyến hợp lệ gần như không đổi, 3,56 dặm ở cả hai năm. Nếu giữ nguyên cơ cấu dải cự ly của năm 2022, doanh thu mỗi chuyến năm 2023 vẫn là 28,59 USD, xấp xỉ mức thực tế 28,45 USD. Doanh thu mỗi chuyến tăng ở cả năm dải cự ly.
+
+Tip tăng về số tiền chủ yếu vì cước tăng: tỷ lệ tip cả năm lại giảm từ 23,22\% xuống 22,19\%. Vận tốc giảm từ 13,40 xuống 12,82 mph, có thể góp một phần nhỏ vào cước vì đồng hồ tính cả thời gian xe chạy chậm; dữ liệu không cho phép tách riêng phần này.
+
+\emph{Phép toán OLAP.} E1 dùng Slice để giữ các chuyến hợp lệ rồi so sánh theo biểu giá. E2 dùng Slice hai tháng và Pivot để đặt các chỉ số cạnh nhau. E3 dùng Roll-up từ ngày lên tháng để thấy xu hướng, rồi Drill-down về ngày để xác định mốc thay đổi 19/12/2022 mà cấp tháng không thể hiện được.

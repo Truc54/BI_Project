@@ -4,10 +4,10 @@
 \subsection{Xây dựng kho dữ liệu đa chiều DDS}
 \label{sec:etl_dds}
 
-Tầng Data Delivery Store (DDS), hay lớp Marts phục vụ phân tích, được xây dựng trên PostgreSQL~17 bằng dbt Core. Mô hình tách các thuộc tính mô tả thành tám Dimension và lưu mỗi bản ghi chuyến xe ở một bảng Fact trung tâm. Cách tổ chức này tạo cấu trúc truy vấn nhất quán theo thời gian, địa lý, nhà cung cấp, biểu cước, phương thức thanh toán, nhóm hành khách và dải cự ly, đồng thời duy trì liên kết về dòng dữ liệu nguồn thông qua các thuộc tính lineage.
+Tầng DDS (Dimensional Data Store), tức lớp mart phục vụ phân tích, được xây dựng trên PostgreSQL~17 bằng dbt Core. Mô hình tách các thuộc tính mô tả thành tám Dimension và lưu mỗi bản ghi chuyến xe ở một bảng Fact trung tâm. Cách tổ chức này tạo cấu trúc truy vấn nhất quán theo thời gian, địa lý, nhà cung cấp, biểu giá, phương thức thanh toán, nhóm hành khách và dải cự ly, đồng thời duy trì liên kết về dòng dữ liệu nguồn thông qua các thuộc tính lineage.
 
 \subsubsection{Hiện thực hóa tám bảng Dimension trong schema DDS}
-Các Dimension được materialize thành bảng trong schema \code{dds}. Cấu hình ở cấp nhóm model trong \path{dbt_project.yml} quy định \code{materialized='table'} cho các bảng chiều. Ví dụ, cấu hình của một model có thể được biểu diễn như sau:
+Các Dimension được hiện thực hóa thành bảng trong schema \code{dds}. Cấu hình ở cấp nhóm model trong \path{dbt_project.yml} quy định \code{materialized='table'} cho các bảng chiều. Ví dụ, cấu hình của một model có thể được biểu diễn như sau:
 
 \begin{verbatim}
 {{ config(
@@ -16,7 +16,7 @@ Các Dimension được materialize thành bảng trong schema \code{dds}. Cấu
 ) }}
 \end{verbatim}
 
-Các bảng được xây dựng từ dữ liệu đã chuẩn hóa tại tầng \code{clean\_view} hoặc từ các miền giá trị nghiệp vụ được xác định cho dự án. Bảng~\ref{tab:dds-dimension-spec} tổng hợp khóa, số dòng và ngữ nghĩa phân tích. Với Dimension có member mặc định, số dòng được nêu rõ để phân biệt các giá trị lịch/danh mục hợp lệ với thành viên đại diện cho dữ liệu thiếu hoặc không hợp lệ.
+Các bảng được xây dựng từ dữ liệu đã chuẩn hóa tại tầng \code{clean\_view} hoặc từ các miền giá trị nghiệp vụ được xác định cho dự án. Bảng~\ref{tab:dds-dimension-spec} tổng hợp khóa, số dòng và ngữ nghĩa phân tích. Với Dimension có thành viên mặc định, số dòng được nêu rõ để phân biệt các giá trị lịch/danh mục hợp lệ với thành viên đại diện cho dữ liệu thiếu hoặc không hợp lệ.
 
 \begingroup
 \small
@@ -32,26 +32,26 @@ Các bảng được xây dựng từ dữ liệu đã chuẩn hóa tại tầng
 \textbf{Bảng} & \textbf{Khóa chính} & \textbf{Số dòng} & \textbf{Ngữ nghĩa và cấu trúc phân cấp}\\
 \midrule
 \endhead
-\path{dim_date} & \path{date_key} & 1.462 & Sinh lịch liên tục từ 01/01/2021 đến 31/12/2024 (1.461 ngày lịch) và một member mặc định \path{-1}, đại diện ngày 1900-01-01. Khóa ngày là số nguyên dạng \path{YYYYMMDD}. Các thuộc tính \path{year}, \path{quarter}, \path{month}, \path{day}, \path{day_of_week}, \path{day_name}, \path{is_weekend}, \path{year_month} và \path{days_in_month} hỗ trợ phân cấp Năm $\rightarrow$ Quý $\rightarrow$ Tháng $\rightarrow$ Ngày. Cờ kỳ nghiên cứu chỉ lưu ở Fact.\\
+\path{dim_date} & \path{date_key} & 1.462 & Sinh lịch liên tục từ 01/01/2021 đến 31/12/2024 (1.461 ngày lịch) và một thành viên mặc định \path{-1}, đại diện ngày 1900-01-01. Khóa ngày là số nguyên dạng \path{YYYYMMDD}. Các thuộc tính \path{year}, \path{quarter}, \path{month}, \path{day}, \path{day_of_week}, \path{day_name}, \path{is_weekend}, \path{year_month} và \path{days_in_month} hỗ trợ phân cấp Năm $\rightarrow$ Quý $\rightarrow$ Tháng $\rightarrow$ Ngày. Cờ kỳ nghiên cứu chỉ lưu ở Fact.\\
 \midrule
-\path{dim_time} & \path{time_key} & 1.441 & Mỗi dòng đại diện một phút trong ngày, từ 00:00 đến 23:59 (1.440 dòng) cùng member mặc định \path{-1}. Khóa là số phút trong ngày \code{hour*60 + minute}, miền liên tục 0--1439, khớp với khóa do tầng \code{clean\_view} sinh ra (Mục~\ref{sec:etl_clean_view}). Các thuộc tính giờ, phút, nhãn \path{HH24:MI}, \path{time_of_day_bucket} và \path{daypart_sort_order} hỗ trợ tổng hợp và sắp xếp theo thời điểm. Theo OD-08, Daypart gồm NIGHT (00--05), MORN (06--10), MID (11--13), AFT (14--17) và EVE (18--23).\\
+\path{dim_time} & \path{time_key} & 1.441 & Mỗi dòng đại diện một phút trong ngày, từ 00:00 đến 23:59 (1.440 dòng) cùng thành viên mặc định \path{-1}. Khóa là số phút trong ngày \code{hour*60 + minute}, miền liên tục 0--1439, khớp với khóa do tầng \code{clean\_view} sinh ra (Mục~\ref{sec:etl_clean_view}). Các thuộc tính giờ, phút, nhãn \path{HH24:MI}, \path{time_of_day_bucket} và \path{daypart_sort_order} hỗ trợ tổng hợp và sắp xếp theo thời điểm. Theo OD-08, Daypart gồm NIGHT (00--05), MORN (06--10), MID (11--13), AFT (14--17) và EVE (18--23).\\
 \midrule
-\path{dim_taxi_zone} & \path{zone_key} & 266 & Khóa vùng lấy theo \path{location_id}; gồm 265 mã TLC cùng member \path{-1}. Các thuộc tính gồm \path{borough}, \path{zone_name}, \path{service_zone} và \path{has_geometry}. Hai mã hợp lệ 264 (Unknown, NV/N/A) và 265 (N/A, Outside of NYC) được giữ lại dù không có polygon; \path{has_geometry} giúp phân biệt chúng khi hiển thị bản đồ. Có thể tổng hợp theo Borough $\rightarrow$ Zone.\\
+\path{dim_taxi_zone} & \path{zone_key} & 266 & Khóa vùng lấy theo \path{location_id}; gồm 265 mã TLC cùng thành viên \path{-1}. Các thuộc tính gồm \path{borough}, \path{zone_name}, \path{service_zone} và \path{has_geometry}. Hai mã hợp lệ 264 (Unknown, N/A) và 265 (N/A, Outside of NYC) được giữ lại dù không có polygon; \path{has_geometry} giúp phân biệt chúng khi hiển thị bản đồ. Có thể tổng hợp theo Borough $\rightarrow$ Zone.\\
 \midrule
-\path{dim_vendor} & \path{vendor_key} & 5 & Bảo toàn mã nguồn TPEP: 1 (CMT), 2 (VeriFone), 5 và 6; hai mã hiếm 5/6 được giữ thành member độc lập thay vì gộp vào nhóm thiếu mã. Member \path{-1} biểu diễn Unknown.\\
+\path{dim_vendor} & \path{vendor_key} & 5 & Bảo toàn mã nguồn TPEP: 1 (CMT), 2 (VeriFone), 5 và 6; hai mã hiếm 5/6 được giữ là thành viên độc lập thay vì gộp vào nhóm thiếu mã. Thành viên \path{-1} biểu diễn Unknown.\\
 \midrule
 \path{dim_rate_code} & \path{rate_code_key} & 8 & Lưu các mã 1--6: Standard, JFK, Newark, Nassau/Westchester, Negotiated và Group ride; mã 99 được giữ riêng với nhãn biểu giá linh hoạt; mã \path{-1} đại diện Unknown. Việc giữ mã 99 độc lập theo OD-05 bảo toàn khả năng phân tích các chuyến có mã này.\\
 \midrule
-\path{dim_payment_type} & \path{payment_type_key} & 8 & Lưu mã 0--6 và member \path{-1}: mã 0 được giữ thành giá trị nguồn riêng do xuất hiện trong nhóm bản ghi thiếu metadata ở profile; các mã 1--6 lần lượt là Credit Card, Cash, No Charge, Dispute, Unknown và Voided. Tập chuyến dùng cho tỷ lệ tip được xác định bằng cờ \path{is_valid_for_tip_ratio} ở Fact.\\
+\path{dim_payment_type} & \path{payment_type_key} & 8 & Lưu mã 0--6 và thành viên \path{-1}: mã 0 được giữ thành giá trị nguồn riêng do xuất hiện trong nhóm bản ghi thiếu metadata; các mã 1--6 lần lượt là Credit Card, Cash, No Charge, Dispute, Unknown và Voided. Tập chuyến dùng cho tỷ lệ tip được xác định bằng cờ \path{is_valid_for_tip_ratio} ở Fact.\\
 \midrule
-\path{dim_passenger_group} & \path{passenger_group_key} & 4 & Gom số khách được báo cáo thành Solo (1), Small (2--4), Large (5 trở lên) và Unknown/Zero (khóa \path{-1}, gồm 0 hoặc NULL), theo QĐ3. Dimension cho phép phân đoạn chuyến mà vẫn giữ nguyên số khách gốc trong Fact.\\
+\path{dim_passenger_group} & \path{passenger_group_key} & 4 & Gom số khách được báo cáo thành \code{1 passenger}, \code{2-4 passengers}, \code{5+ passengers} và \code{Unknown/Zero} (khóa \path{-1}, gồm 0 hoặc NULL). Dimension cho phép phân đoạn chuyến mà vẫn giữ nguyên số khách gốc trong Fact.\\
 \midrule
-\path{dim_distance_range} & \path{distance_range_key} & 6 & Phân nhóm cự ly thành \code{0-1 mile}, \code{1-3 miles}, \code{3-5 miles}, \code{5-10 miles}, \code{>10 miles} và \code{Invalid/Unknown} (khóa \path{-1}, gồm giá trị âm hoặc NULL), theo QĐ4; cột \path{sort_order} giữ đúng thứ tự hiển thị. Các dải là thuộc tính phân loại để tổng hợp; số dặm gốc vẫn được bảo toàn trong Fact.\\
+\path{dim_distance_range} & \path{distance_range_key} & 6 & Phân nhóm cự ly thành \code{0-1 mile}, \code{1-3 miles}, \code{3-5 miles}, \code{5-10 miles}, \code{>10 miles} và \code{Invalid/Unknown} (khóa \path{-1}, gồm giá trị âm hoặc NULL); dải trên 10 dặm là dải mở theo OD-09; cột \path{sort_order} giữ đúng thứ tự hiển thị. Các dải là thuộc tính phân loại để tổng hợp; số dặm gốc vẫn được bảo toàn trong Fact.\\
 \bottomrule
 \end{longtable}
 \endgroup
 
-Các khóa trong Dimension lịch và địa lý có ý nghĩa nghiệp vụ (ngày dạng YYYYMMDD, phút/giờ, LocationID); chúng không phải khóa số thứ tự ngẫu nhiên. Những member đặc biệt như \path{-1} có vai trò chuẩn hóa phép nối và tránh loại bỏ bản ghi Fact khi mã nguồn thiếu hoặc không hợp lệ. Các mã nguồn hợp lệ nhưng hiếm hoặc có ý nghĩa riêng, chẳng hạn VendorID 5/6, RatecodeID 99 và Payment Type 0, đều có member riêng trong Dimension theo OD-03 đến OD-05. Miền mã hợp lệ tại \code{clean\_view} đã được mở rộng tương ứng, nên Fact tham chiếu trực tiếp tới các member này (Mục~\ref{sec:etl_clean_view}).
+Các khóa trong Dimension lịch và địa lý có ý nghĩa nghiệp vụ (ngày dạng YYYYMMDD, phút/giờ, LocationID); chúng không phải số thứ tự tự tăng. Các thành viên đặc biệt như \path{-1} có vai trò chuẩn hóa phép nối và tránh loại bỏ bản ghi Fact khi mã nguồn thiếu hoặc không hợp lệ. Các mã nguồn hợp lệ nhưng hiếm hoặc có ý nghĩa riêng, chẳng hạn VendorID 5/6, RatecodeID 99 và Payment Type 0, đều có thành viên riêng trong Dimension theo OD-03 đến OD-05. Miền mã hợp lệ tại \code{clean\_view} đã được mở rộng tương ứng, nên Fact tham chiếu trực tiếp tới các thành viên này (Mục~\ref{sec:etl_clean_view}).
 
 \subsubsection{Thiết kế Fact và cơ chế nạp tăng dần}
 Model \path{fact_yellow_taxi_trip} có hạt dữ liệu (grain) là một dòng cho mỗi bản ghi cuốc xe nguồn. Do dữ liệu đầu vào không cung cấp mã chuyến ổn định, model tạo khóa nhận diện bản ghi từ hai thuộc tính lineage là tháng tệp nguồn và số thứ tự dòng trong tệp. Biểu thức MD5 được áp dụng nhất quán trên cặp giá trị đã phân cách:
@@ -110,7 +110,7 @@ Khóa thời gian & \path{pickup_date_key}, \path{dropoff_date_key}, \path{picku
 \midrule
 Khóa địa lý & \path{pickup_zone_key}, \path{dropoff_zone_key} & Hai vai trò tới \path{dim_taxi_zone}; hỗ trợ vùng đón, vùng trả và tuyến có hướng.\\
 \midrule
-Khóa danh mục & \path{vendor_key}, \path{rate_code_key}, \path{payment_type_key}, \path{passenger_group_key}, \path{distance_range_key} & Năm khóa tới nhà cung cấp, biểu cước, phương thức thanh toán, nhóm hành khách và dải cự ly.\\
+Khóa danh mục & \path{vendor_key}, \path{rate_code_key}, \path{payment_type_key}, \path{passenger_group_key}, \path{distance_range_key} & Năm khóa tới nhà cung cấp, biểu giá, phương thức thanh toán, nhóm hành khách và dải cự ly.\\
 \midrule
 Số đo vận hành & \path{passenger_count}, \path{trip_distance}, \path{duration_minutes} & Tổng hợp số khách được báo cáo, cự ly và thời lượng. Số chuyến là \code{COUNT(*)}; vận tốc tính lại từ cự ly và thời lượng.\\
 \midrule
@@ -123,8 +123,8 @@ Cờ nghiệp vụ & \path{is_in_study_period}, \path{is_negative_charge}, \path
 
 Mười một khóa ngoại nêu trên tạo nên liên kết hình sao giữa Fact và tám Dimension. Các cột độ đo chi tiết được giữ ở grain bản ghi nguồn để có thể tổng hợp linh hoạt theo nhiều chiều; số chuyến được đếm trực tiếp bằng số dòng Fact. Các chỉ báo hợp lệ không thay thế số đo gốc mà cung cấp điều kiện lọc thống nhất cho các KPI, đặc biệt khi dữ liệu đầu vào có thời lượng, khoản tiền hoặc cự ly bất thường.
 
-\subsubsection{Tối ưu hóa chỉ mục và hiệu năng truy vấn trên PostgreSQL}
-Bảng \code{dds.fact\_yellow\_taxi\_trip} lưu gần 78 triệu bản ghi trong toàn kỳ nghiên cứu; một phân đoạn tháng có thể vượt 2,46 triệu dòng. Nếu các truy vấn C1--C8 và E1--E5 phải quét tuần tự toàn bộ Fact, chi phí I/O và thời gian phản hồi có thể tăng đáng kể. Vì vậy, script \path{sql/02_dds_indexes.sql} thiết lập tám chỉ mục B-tree trên các khóa thường dùng để lọc, ghép và phân nhóm:
+\subsubsection{Chỉ mục hỗ trợ truy vấn trên PostgreSQL}
+Bảng \code{dds.fact\_yellow\_taxi\_trip} lưu gần 78 triệu bản ghi trong toàn kỳ nghiên cứu; mỗi tháng có từ 2,46 đến 3,68 triệu dòng. Nếu các truy vấn C1--C8 và E1--E5 phải quét tuần tự toàn bộ Fact, chi phí I/O và thời gian phản hồi có thể tăng đáng kể. Vì vậy, script \path{sql/02_dds_indexes.sql} thiết lập tám chỉ mục B-tree trên các khóa thường dùng để lọc, ghép và phân nhóm:
 
 {\footnotesize
 \begin{verbatim}
@@ -174,11 +174,11 @@ ON dds.fact_yellow_taxi_trip (rate_code_key);
 \midrule
 \path{idx_fact_pickup_time} & \path{pickup_time_key} & Hỗ trợ truy cập theo phút đón và tổng hợp Daypart, phục vụ khung giờ cao điểm (C4, E5).\\
 \midrule
-\path{idx_fact_passenger_distance} & \code{(passenger\_group\_key, distance\_range\_key)} & Tối ưu truy vấn phân đoạn đồng thời theo nhóm hành khách và dải cự ly (C5).\\
+\path{idx_fact_passenger_distance} & \code{(passenger\_group\_key, distance\_range\_key)} & Hỗ trợ truy vấn phân đoạn đồng thời theo nhóm hành khách và dải cự ly (C5).\\
 \midrule
-\path{idx_fact_rate_code} & \path{rate_code_key} & Hỗ trợ so sánh tỷ lệ tip và tốc độ theo biểu cước (E1), kết hợp cờ hợp lệ của Fact.\\
+\path{idx_fact_rate_code} & \path{rate_code_key} & Hỗ trợ so sánh tỷ lệ tip và vận tốc theo biểu giá (E1), kết hợp cờ hợp lệ của Fact.\\
 \bottomrule
 \end{longtable}
 \endgroup
 
-Chỉ mục ghép tuân theo thứ tự khóa đã khai báo, nên khả năng khai thác phụ thuộc điều kiện lọc trên các cột đầu của chỉ mục. Chỉ mục không đảm bảo mọi truy vấn đều nhanh hơn: PostgreSQL vẫn có thể chọn Sequential Scan nếu truy vấn đọc tỷ lệ lớn dữ liệu. Cần đánh giá kế hoạch thực thi và I/O bằng \code{EXPLAIN (ANALYZE, BUFFERS)}, đồng thời cân nhắc dung lượng lưu trữ và chi phí cập nhật chỉ mục khi nạp Fact.
+Chỉ mục ghép tuân theo thứ tự khóa đã khai báo, nên khả năng khai thác phụ thuộc điều kiện lọc trên các cột đầu của chỉ mục. Chỉ mục không bảo đảm mọi truy vấn đều nhanh hơn: PostgreSQL vẫn có thể chọn quét tuần tự nếu truy vấn đọc tỷ lệ lớn dữ liệu. Báo cáo chưa đo lợi ích của từng chỉ mục; khi vận hành cần đánh giá kế hoạch thực thi và I/O bằng \code{EXPLAIN (ANALYZE, BUFFERS)}, đồng thời cân nhắc dung lượng lưu trữ và chi phí cập nhật chỉ mục khi nạp Fact.

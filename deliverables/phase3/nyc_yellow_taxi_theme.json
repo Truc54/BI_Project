@@ -1,0 +1,113 @@
+{
+  "name": "NYC Yellow Taxi V2",
+  "dataColors": [
+    "#E9AC32",
+    "#182638",
+    "#238D87",
+    "#527FAF",
+    "#B7758A",
+    "#B7C4D4",
+    "#EBD18A"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#203047",
+  "tableAccent": "#E9AC32",
+  "good": "#10B981",
+  "bad": "#EF4444",
+  "neutral": "#94A3B8",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI",
+      "fontSize": 12,
+      "color": "#1E293B"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#65748A"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 17,
+      "color": "#203047"
+    },
+    "header": {
+      "fontFace": "Segoe UI",
+      "fontSize": 16,
+      "color": "#1E293B"
+    }
+  },
+  "visualStyles": {
+    "cardVisual": {
+      "*": {
+        "value": [
+          {
+            "$id": "default",
+            "fontSize": 17,
+            "fontFamily": "Segoe UI Semibold",
+            "fontColor": {
+              "solid": {
+                "color": "#203047"
+              }
+            }
+          }
+        ],
+        "label": [
+          {
+            "$id": "default",
+            "fontSize": 9,
+            "fontColor": {
+              "solid": {
+                "color": "#65748A"
+              }
+            }
+          }
+        ],
+        "borderCustom": [
+          {
+            "$id": "default",
+            "show": false
+          }
+        ],
+        "outline": [
+          {
+            "$id": "default",
+            "show": false
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "dropdown": [
+          {
+            "borderColor": {
+              "solid": {
+                "color": "#26374B"
+              }
+            },
+            "borderRadius": 9,
+            "accentBarShow": false
+          }
+        ],
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#26374B"
+              }
+            },
+            "textSize": 10,
+            "padding": 2,
+            "accessibilityContrastProperties": false
+          }
+        ]
+      }
+    }
+  }
+}

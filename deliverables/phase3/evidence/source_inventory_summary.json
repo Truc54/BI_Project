@@ -1,0 +1,8 @@
+{
+  "source_files": 24,
+  "matching_files": 24,
+  "footer_rows": 77966324,
+  "expected_rows": 77966324,
+  "status": "PASS",
+  "scope": "Raw Parquet footer and byte length only; not checksum, row-content, ETL or DW acceptance."
+}

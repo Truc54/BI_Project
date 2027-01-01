@@ -4,14 +4,35 @@
 \subsection{Trang 1: Tổng quan và tăng trưởng (C1, C8, E4)}
 \label{sec:page1}
 
-Năm 2023, Yellow Taxi thực hiện ít hơn 1.345.445 chuyến (-3,39\%) nhưng thu thêm 230.994.220,62 USD so với năm 2022. Doanh thu bình quân tăng từ 21,67 lên 28,46 USD/chuyến, đủ bù phần giảm do số chuyến đi xuống.
+Năm 2023, Yellow Taxi thực hiện ít hơn 1.345.445 chuyến (-3,39\%) nhưng doanh thu tăng 230.994.220,62 USD so với năm 2022. Doanh thu bình quân tăng từ 21,67 lên 28,46 USD/chuyến, đủ bù phần giảm do số chuyến đi xuống.
 
 \begingroup
 \setlength{\intextsep}{7pt}
 \anhdashboard{dashboard_trang1.png}{Trang 1 với cả hai năm, tất cả các tháng và các quận đón khách}{fig:page1}
 
-\newpage
-\noindent\textbf{Cách đọc thẻ tăng trưởng.} Khi chọn cả hai năm (Hình~\ref{fig:page1}), kỳ gốc 2021--2022 chỉ có dữ liệu năm 2022. Thẻ 126,88\% so sánh 24 tháng với 12 tháng. Chọn năm 2023 (Hình~\ref{fig:p1_kpi_2023}) để so hai kỳ 12 tháng và đọc mức tăng \textbf{26,88\%} so với năm 2022.
+\subsubsection{Thiết kế trang}
+Trang có ba bộ lọc dùng chung (năm, tháng, quận đón), sáu thẻ KPI và bốn biểu đồ (Bảng~\ref{tab:p1_visuals}). Tất cả đọc từ \path{agg_trips_daily_core}, nên mọi bộ lọc đều có tác dụng với mọi biểu đồ. Bộ lọc cấp trang giới hạn dữ liệu trong hai năm 2022-2023. Các truy vấn SQL dùng để đối chiếu số liệu của trang được trình bày tại \hyperref[app:sql_page1]{Phụ lục~A}.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\caption{Biểu đồ, measure và phép toán OLAP trên Trang 1}\label{tab:p1_visuals}
+\begin{tabularx}{\textwidth}{P{0.8cm} P{4.0cm} P{6.0cm} Y}
+\toprule
+\textbf{Mã} & \textbf{Biểu đồ} & \textbf{Measure} & \textbf{Phép toán OLAP}\\
+\midrule
+C1 & Cột kết hợp đường theo thời gian & \code{Total Trips}, \code{Reported Passengers}, \code{Avg Passengers per Trip} & Roll-up và Drill-down theo phân cấp năm, quý, tháng, ngày\\
+\midrule
+C8 & Ma trận doanh thu và tám cấu phần theo tháng & \code{Total Revenue}, \code{Base Fare}, \code{Recorded Tips}, \code{Congestion Surcharge}, \code{Tolls Amount}, \code{Airport Fee}, \code{Improvement Surcharge}, \code{Extra Surcharge}, \code{MTA Tax} & Slice theo năm; Pivot các cấu phần thành cột\\
+\midrule
+E4 & Cột doanh thu kết hợp hai đường tăng trưởng & \code{Total Revenue}, \code{Revenue MoM \%}, \code{Revenue YoY \%} & Slice theo năm hoặc quận; so sánh với kỳ gốc\\
+\midrule
+E4 & Ma trận MoM và YoY theo tháng & \code{Total Revenue}, \code{Revenue MoM \%}, \code{Revenue YoY \%}, \code{Total Trips}, \code{Trips MoM \%}, \code{Trips YoY \%} & Pivot các chỉ số thành cột; Slice theo quận\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{Cách đọc thẻ tăng trưởng.} Khi chọn cả hai năm (Hình~\ref{fig:page1}), kỳ gốc 2021-2022 chỉ có dữ liệu năm 2022. Thẻ 126,88\% so sánh 24 tháng với 12 tháng. Chọn năm 2023 (Hình~\ref{fig:p1_kpi_2023}) để so hai kỳ 12 tháng và đọc mức tăng \textbf{26,88\%} so với năm 2022.
 
 \begin{figure}[H]
 \centering
@@ -37,10 +58,10 @@ Doanh thu bình quân (USD/chuyến) & 21,67 & 28,46 & 25,01\\
 \end{tabular}
 \end{table}
 
-Với mức thu bình quân năm 2022, phần doanh thu giảm do sản lượng là 29.157.435,50 USD. Trên 38.310.128 chuyến năm 2023, mức thu bình quân tăng 31,33\% làm doanh thu tăng 260.151.656,12 USD. Chênh lệch giữa hai khoản, tính trước khi làm tròn, khớp với mức tăng thực tế.
+Với mức thu bình quân năm 2022, phần doanh thu giảm do sản lượng là 29.157.435,50 USD. Trên 38.310.128 chuyến năm 2023, mức thu bình quân tăng 31,33\% làm doanh thu tăng 260.151.656,12 USD. Chênh lệch giữa hai khoản khớp với mức tăng thực tế.
 
 \subsubsection{C1: biến động số chuyến theo thời gian}
-Trên C1, cột biểu diễn số chuyến và đường biểu diễn lượt khách ghi nhận. Phép \textit{Roll-up} cộng từ ngày lên tháng, quý và năm để xác định quý đóng góp nhiều nhất vào mức giảm cả năm.
+Trên biểu đồ C1, cột biểu diễn số chuyến và đường biểu diễn lượt khách ghi nhận. Phép \textit{Roll-up} cộng từ ngày lên tháng, quý và năm để xác định quý đóng góp nhiều nhất vào mức giảm cả năm.
 
 \begin{table}[H]
 \centering\small
@@ -58,12 +79,11 @@ IV & 10.327.639 & 10.238.527 & -0,86\% & 13.435.095\\
 \end{tabular}
 \end{table}
 
-Quý III giảm 932.806 chuyến, chiếm 69,33\% mức giảm ròng cả năm. Khi \textit{Drill-down} từ năm 2023 qua quý III tới tháng 9, các ngày 22, 23 và 24/09 chỉ có 4.633, 5.732 và 4.813 chuyến. Nếu đạt mức trung bình của 27 ngày còn lại (104.900 chuyến/ngày), ba ngày này sẽ có thêm khoảng 300.000 chuyến. Báo cáo giữ nguyên số liệu gốc.
+Quý III giảm 932.806 chuyến, chiếm 69,33\% mức giảm ròng cả năm. Khi \textit{Drill-down} từ năm 2023 qua quý III tới tháng 9, các ngày 22, 23 và 24/09 chỉ có 4.633, 5.732 và 4.813 chuyến. Nếu đạt mức trung bình của 27 ngày còn lại (khoảng 104.900 chuyến/ngày), ba ngày này sẽ có thêm khoảng 300.000 chuyến, tương đương 22\% mức giảm của cả năm. Hiện tượng tương tự xuất hiện ngày 18/09/2022 với 4.229 chuyến. Báo cáo giữ nguyên số liệu gốc.
 
-Ba ngày trên lần lượt có 20, 16 và 95 chuyến khai báo số khách dương. Ngày 22/09, 34 lượt khách trên 20 chuyến cho ra 1,70 khách/chuyến. Mẫu này chỉ chiếm 0,43\% số chuyến trong ngày, so với 94,84\% toàn kỳ. Cần kiểm tra độ đầy đủ của nguồn trước khi kết luận nhu cầu giảm.
+Ba ngày trong tháng 9/2023 lần lượt chỉ có 20, 16 và 95 chuyến khai báo số khách dương; riêng ngày 22/09, tỷ lệ này là 0,43\% số chuyến, so với 94,84\% của toàn kỳ. Nguồn nhiều khả năng thiếu bản ghi, nên chưa thể kết luận nhu cầu giảm trong ba ngày đó.
 
 \endgroup
-\newpage
 \subsubsection{C8: tổng doanh thu và các cấu phần}
 Ma trận C8 đặt tám khoản tiền cạnh tổng doanh thu theo tháng. Lọc từng năm giúp xác định khoản nào thay đổi mạnh. Xem tiếp từng tháng cho biết chênh lệch xuất hiện thường xuyên hay chỉ tập trung ở một kỳ.
 
@@ -108,11 +128,10 @@ Năm 2023, tổng tám khoản là 1.110.144.036,60 USD, bằng 101,81\% doanh t
 \end{tabular}
 \end{table}
 
-Mỗi dòng trong Bảng~\ref{tab:p1_vendor2} là một nhóm trên \path{agg_trips_daily_core}. Hai nhóm gồm 12 chuyến với tổng tiền chỉ 206,90 USD. Vì vậy, việc đối soát đúng tổng doanh thu chưa đủ để xác nhận độ tin cậy của từng khoản.
+Mỗi dòng trong Bảng~\ref{tab:p1_vendor2} là một nhóm trên \path{agg_trips_daily_core}. Nhóm 5 chuyến đón tại Midtown East, nhóm 7 chuyến đón tại Gramercy; cả 12 chuyến có tổng tiền chỉ 206,90 USD. Vì vậy, việc đối soát đúng tổng doanh thu chưa đủ để xác nhận độ tin cậy của từng khoản.
 
 Tính đủ 12 tháng, tip ghi nhận năm 2023 giảm \textbf{52,97\%}. Khi cùng giới hạn ở tháng 1 đến tháng 11 của mỗi năm, tổng tip tăng từ 98.600.146,51 lên 123.062.975,71 USD, tức \textbf{tăng 24,81\%}. Kết quả đảo chiều khi thay đổi phạm vi so sánh. Do đó, chưa thể suy ra hành khách đã giảm mức trả tip từ số liệu cả năm.
 
-\newpage
 \begingroup
 \setlength{\intextsep}{7pt}
 \subsubsection{E4: tăng trưởng so với cùng kỳ và tháng trước}
@@ -161,58 +180,6 @@ Queens & 3.761.524 & +8,93\% & 262.533.951,21 & +44,14\% & 69,79\\
 \end{tabular}
 \end{table}
 
-Manhattan giảm 1.475.210 chuyến, vượt mức giảm ròng của toàn hệ thống. Queens tăng 308.276 chuyến, bù một phần mức giảm trên. Queens chiếm 9,82\% số chuyến nhưng tạo ra 24,08\% doanh thu năm 2023. Cần so sánh thêm quãng đường và biểu giá để lý giải mức thu bình quân 69,79 USD/chuyến tại đây.
+Manhattan giảm 1.475.210 chuyến, vượt mức giảm ròng của toàn hệ thống. Queens tăng 308.276 chuyến, bù một phần mức giảm trên. Queens chiếm 9,82\% số chuyến nhưng tạo ra 24,08\% doanh thu năm 2023. Mức thu bình quân 69,79 USD/chuyến tại đây gắn với các chuyến sân bay có cự ly dài, được phân tích ở Mục~\ref{sec:page2}.
 
 \endgroup
-\newpage
-\subsubsection*{Phụ lục SQL của Trang 1}
-Sau khi khôi phục bản sao lưu 11 bảng vào PostgreSQL, chạy các truy vấn trên schema \code{dds}. Bảng tổng hợp ngày đã giới hạn theo ngày đón trong giai đoạn 2022--2023. Vì mỗi dòng đại diện cho một nhóm chuyến, sản lượng được tính bằng \code{SUM(trip\_count)}.
-
-\medskip
-\noindent\textbf{C1 và phép lọc theo quận.} Truy vấn trả về nhiều cấp tổng hợp. Chọn một cấp trong cột \code{report\_level} để tránh cộng trùng. Ở cấp ngày, lọc ngày 22/09/2023 để kiểm tra 4.633 chuyến và 34 lượt khách. Ở cấp quận, dùng hai năm của cùng quận để tính YoY cho Bảng~\ref{tab:p1_borough}.
-
-\begingroup
-\footnotesize\setstretch{1.0}
-\begin{verbatim}
-SELECT CASE
-         WHEN GROUPING(z.borough) = 0 THEN 'borough'
-         WHEN GROUPING(d.full_date) = 0 THEN 'day'
-         WHEN GROUPING(d.year_month) = 0 THEN 'month'
-         WHEN GROUPING(d.quarter) = 0 THEN 'quarter'
-         ELSE 'year'
-       END AS report_level,
-       d.year, d.quarter, d.year_month, d.full_date, z.borough,
-       SUM(a.trip_count) AS trips,
-       SUM(a.reported_passenger_trips) AS reported_trips,
-       SUM(a.passenger_sum) AS passengers,
-       ROUND(SUM(a.passenger_sum)::numeric
-             / NULLIF(SUM(a.reported_passenger_trips), 0), 2) AS avg_passengers,
-       ROUND(SUM(a.total_amount_sum), 2) AS revenue,
-       ROUND(SUM(a.total_amount_sum)
-             / NULLIF(SUM(a.trip_count), 0), 2) AS revenue_per_trip
-FROM dds.agg_trips_daily_core AS a
-JOIN dds.dim_date AS d ON d.date_key = a.pickup_date_key
-JOIN dds.dim_taxi_zone AS z ON z.zone_key = a.pickup_zone_key
-GROUP BY GROUPING SETS (
-    (d.year), (d.year, d.quarter), (d.year, d.quarter, d.year_month),
-    (d.year, d.quarter, d.year_month, d.full_date), (d.year, z.borough)
-)
-ORDER BY d.year, report_level, d.quarter, d.year_month, d.full_date, z.borough;
-\end{verbatim}
-\endgroup
-
-\noindent\textbf{C8 và ngoại lệ của Vendor 2.} Ngưỡng 10 triệu USD chỉ dùng để tìm hai nhóm trong Bảng~\ref{tab:p1_vendor2}. Khi tính tổng doanh thu, nhóm giữ nguyên mọi khoản ghi nhận.
-\begingroup
-\footnotesize\setstretch{1.0}
-\begin{verbatim}
-SELECT daily_core_key, trip_count, fare_amount_sum,
-       tip_amount_sum, total_amount_sum
-FROM dds.agg_trips_daily_core
-WHERE pickup_date_key = 20221214 AND vendor_key = 2
-  AND fare_amount_sum < -10000000 AND tip_amount_sum > 10000000
-ORDER BY trip_count;
-\end{verbatim}
-\endgroup
-
-\noindent\textbf{E4 và đối chiếu 24 tháng.} Tệp \path{deliverables/phase3/dung/doi_chieu_24_thang.sql} tái lập các chỉ tiêu theo tháng, kèm kết quả trong tệp CSV cùng tên. Truy vấn dùng \code{LAG} với độ trễ 1 và 12 trên chuỗi tháng liên tục trước khi lọc năm 2023. Cách này giữ được cả tháng 12/2022 và tháng 1/2022 làm hai kỳ gốc cho tháng 1/2023.
-\clearpage

@@ -4,11 +4,11 @@
 \section{Phân tích OLAP và dashboard Power BI}
 \label{sec:part_olap}
 
-\subsection{Lớp Fact tổng hợp và mô hình ngữ nghĩa}
+\subsection{Lớp Fact tổng hợp phục vụ OLAP}
 \label{sec:olap_layer}
 
 \subsubsection{Lý do bổ sung lớp tổng hợp}
-Mọi câu hỏi C1--C8 và E1--E5 đều trả lời được từ \path{fact_yellow_taxi_trip}. Tuy vậy, dashboard cần mở và lọc được ngoại tuyến ở chế độ Import, còn Fact có gần 78 triệu dòng. Nhóm vì thế dựng ba bảng Fact tổng hợp bằng dbt, mỗi bảng phục vụ một nhóm câu hỏi có cùng grain (Bảng~\ref{tab:agg_tables}, Hình~\ref{fig:olap_layer}). Power BI nhập tám Dimension và ba bảng này; Fact chi tiết ở lại PostgreSQL để truy vết và đối soát.
+Mọi câu hỏi C1-C8 và E1-E5 đều trả lời được từ \path{fact_yellow_taxi_trip}. Tuy vậy, dashboard cần mở và lọc được ngoại tuyến ở chế độ Import, còn Fact có gần 78 triệu dòng. Nhóm vì thế dựng ba bảng Fact tổng hợp bằng dbt, mỗi bảng phục vụ một nhóm câu hỏi có cùng grain (Bảng~\ref{tab:agg_tables}, Hình~\ref{fig:olap_layer}). Power BI nhập tám Dimension và ba bảng này; Fact chi tiết ở lại PostgreSQL để truy vết và đối soát.
 
 \begin{table}[H]
 \centering\footnotesize
@@ -19,7 +19,7 @@ Mọi câu hỏi C1--C8 và E1--E5 đều trả lời được từ \path{fact_y
 \toprule
 \textbf{Bảng} & \textbf{Grain của một dòng} & \textbf{Số dòng} & \textbf{Giảm} & \textbf{Yêu cầu}\\
 \midrule
-\path{agg_trips_daily_core} & Ngày đón, vùng đón, nhà cung cấp, biểu giá, thanh toán, nhóm khách, dải cự ly & 4.269.256 & 94,52\% & C1, C3, C5, C6, C8, E1--E4\\
+\path{agg_trips_daily_core} & Ngày đón, vùng đón, nhà cung cấp, biểu giá, thanh toán, nhóm khách, dải cự ly & 4.269.256 & 94,52\% & C1, C3, C5, C6, C8, E1-E4\\
 \midrule
 \path{agg_mobility_hourly} & Ngày, giờ, vùng, nhà cung cấp; lượt đón và lượt trả đặt cạnh nhau & 4.823.189 & 93,81\% & C2, C4, C6, E5\\
 \midrule
@@ -52,7 +52,7 @@ Mọi câu hỏi C1--C8 và E1--E5 đều trả lời được từ \path{fact_y
 \begin{table}[H]
 \centering\small
 \renewcommand{\arraystretch}{1.15}
-\caption{Đối soát ba bảng tổng hợp với Fact, kỳ nghiên cứu 2022--2023}\label{tab:agg_recon}
+\caption{Đối soát ba bảng tổng hợp với Fact, kỳ nghiên cứu 2022-2023}\label{tab:agg_recon}
 \begin{tabular}{l r r r}
 \toprule
 \textbf{Bảng} & \textbf{Số chuyến} & \textbf{Doanh thu (USD)} & \textbf{Chênh lệch}\\
@@ -110,13 +110,13 @@ E3 & Tháng, cấu phần & Roll-up lên tháng; Pivot cấu phần bình quân 
 \midrule
 E4 & Tháng, năm & Roll-up lên tháng rồi so với tháng trước và cùng tháng năm trước.\\
 \midrule
-E5 & Vùng, quận, giờ, tháng & Drill-down quận xuống vùng trên bản đồ; Pivot giờ với tháng cho bảng nhiệt.\\
+E5 & Vùng, quận, giờ, tháng & Drill-down quận xuống vùng trên bản đồ; Pivot quận với tháng; Drill-down khung giờ xuống giờ để xem xu hướng.\\
 \bottomrule
 \end{longtable}
 \endgroup
 
 \subsubsection{Bố cục bốn trang}
-Dashboard gồm bốn trang tỷ lệ 16:9. Mỗi trang có tiêu đề và bộ lọc ở trên, nhóm thẻ KPI, rồi tới các biểu đồ chính. Bộ lọc năm, tháng và quận dùng chung vì có tác dụng với cả ba bảng tổng hợp. Màu vàng \code{\#F7B731} dành cho chỉ số chính, xanh dương \code{\#3B82F6} cho vế đối sánh. Hình~\ref{fig:wireframe} là bản phác thảo được thống nhất trước khi dựng; màu sắc và một số biểu đồ đã được điều chỉnh trong bản Power BI.
+Dashboard gồm bốn trang tỷ lệ 16:9. Mỗi trang có tiêu đề và bộ lọc ở trên, nhóm thẻ KPI, rồi tới các biểu đồ chính. Cả bốn trang đều lọc được theo thời gian và quận, vì hai chiều này có khóa ở cả ba bảng tổng hợp: Trang 1, 3 và 4 dùng bộ lọc năm, tháng; Trang 2 dùng khoảng ngày và bổ sung bộ lọc giờ, nhà cung cấp. Hình~\ref{fig:wireframe} là bản phác thảo được thống nhất trước khi dựng; màu sắc, bộ lọc và một số biểu đồ đã được điều chỉnh trong bản Power BI.
 
 % Ảnh kết xuất từ deliverables/phase3/dashboard_wireframes_preview.html (nhánh phase3_Phuc)
 \anhdashboard{wireframe_4_trang.png}{Thiết kế giao diện (wireframe) bốn trang dashboard; số trong hình chỉ để minh họa}{fig:wireframe}

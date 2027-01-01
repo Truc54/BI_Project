@@ -42,6 +42,10 @@
 \AddToHook{env/longtable/end}{\let\vss\LongtableOriginalVss}
 \emergencystretch=3em
 \raggedbottom
+% Bảng nổi chỉ chiếm riêng một trang khi cao trên 85% trang
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
 \renewcommand{\thesection}{\arabic{section}}
 \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
 \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
@@ -74,3 +78,6 @@
     {\includegraphics[width=\linewidth,keepaspectratio]{figures/#1}}%
     {\fbox{\parbox[c][3.2cm][c]{0.96\linewidth}{\centering\small Chờ ảnh chụp dashboard\\ \path{figures/#1}}}}%
   \caption{#2}\label{#3}\end{figure}}
+
+% Tên hai danh mục đầu báo cáo
+\addto\captionsvietnamese{\renewcommand{\listfigurename}{Danh mục hình}\renewcommand{\listtablename}{Danh mục bảng}}

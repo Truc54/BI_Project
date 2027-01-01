@@ -5,7 +5,7 @@
 \label{sec:concept}
 
 \subsubsection{Quy trình nghiệp vụ}
-Quy trình được mô hình hóa là \emph{ghi nhận một cuốc Yellow Taxi trên thiết bị tính cước TPEP}. Với mỗi cuốc xe, thiết bị của nhà cung cấp công nghệ tạo một bản ghi gồm thời điểm và vùng đón/trả, số khách do tài xế nhập, quãng đường, biểu giá, phương thức thanh toán và các khoản tiền; TLC công bố các bản ghi này theo tệp tháng. Một quy trình là đủ cho C1--C8 và E1--E5, vì mọi câu hỏi đều là phép tổng hợp trên tập bản ghi cuốc xe theo các góc nhìn khác nhau; ở mức chi tiết, mô hình chỉ cần một Fact giao dịch. Ba bảng Fact tổng hợp bổ sung ở giai đoạn 3 (Mục~\ref{sec:olap_layer}) được dẫn xuất hoàn toàn từ Fact này để phục vụ OLAP, không ghi nhận thêm quy trình nào khác.
+Quy trình được mô hình hóa là \emph{ghi nhận một cuốc Yellow Taxi trên thiết bị tính cước TPEP}. Với mỗi cuốc xe, thiết bị của nhà cung cấp công nghệ tạo một bản ghi gồm thời điểm và vùng đón/trả, số khách do tài xế nhập, quãng đường, biểu giá, phương thức thanh toán và các khoản tiền; TLC công bố các bản ghi này theo tệp tháng. Một quy trình là đủ cho C1-C8 và E1-E5, vì mọi câu hỏi đều là phép tổng hợp trên tập bản ghi cuốc xe theo các góc nhìn khác nhau; ở mức chi tiết, mô hình chỉ cần một Fact giao dịch. Ba bảng Fact tổng hợp bổ sung ở giai đoạn 3 (Mục~\ref{sec:olap_layer}) được dẫn xuất hoàn toàn từ Fact này để phục vụ OLAP, không ghi nhận thêm quy trình nào khác.
 
 \subsubsection{Tuyên bố grain và định danh bản ghi}
 \begin{quote}
@@ -15,9 +15,9 @@ Grain là \emph{bản ghi nguồn}, không phải ``một chuyến đi duy nhấ
 
 Do nguồn không có khóa nghiệp vụ, bản ghi được nhận diện bằng nguồn gốc: cặp \code{(SourceFileMonth, SourceRowNumber)}, tức tháng của tệp và số thứ tự dòng trong tệp. Hai thuộc tính này là degenerate dimension trong Fact và được lưu vật lý (OD-13). \code{TripRecordKey} là khóa thay thế do DDS sinh, không mang ý nghĩa ngoài kho.
 
-Mô hình giữ toàn bộ 77.966.324 dòng đầu vào; \code{IsInStudyPeriod} đánh dấu 77.965.701 dòng pickup trong 2022--2023 (OD-10), còn dòng có tổng tiền âm được giữ và gắn cờ \code{IsNegativeCharge}. Mỗi bản ghi mang hai sự kiện đón và trả, nên ngày, giờ và taxi zone có vai trò riêng cho pickup và \mbox{drop-off}; phân tích mặc định gán theo pickup nhưng luôn chọn được drop-off trên cùng dòng.
+Mô hình giữ toàn bộ 77.966.324 dòng đầu vào; \code{IsInStudyPeriod} đánh dấu 77.965.701 dòng pickup trong 2022-2023 (OD-10), còn dòng có tổng tiền âm được giữ và gắn cờ \code{IsNegativeCharge}. Mỗi bản ghi mang hai sự kiện đón và trả, nên ngày, giờ và taxi zone có vai trò riêng cho pickup và \mbox{drop-off}; phân tích mặc định gán theo pickup nhưng luôn chọn được drop-off trên cùng dòng.
 
-Timestamp nguồn là giờ địa phương New York không kèm múi giờ, nên thời lượng của cuốc vắt qua thời điểm đổi giờ có thể lệch $\pm 1$ giờ (đêm 13/03/2022, 06/11/2022, 12/03/2023, 05/11/2023). Ngoài ra có 16.088 dòng drop-off trước pickup, 31.516 dòng thời lượng bằng 0 và 558 dòng dài hơn 24 giờ; các dòng này được giữ trong Fact và loại khỏi chỉ số thời lượng, vận tốc qua cờ \code{IsValidDuration}, \code{IsValidForSpeed}.
+Timestamp nguồn là giờ địa phương New York không kèm múi giờ, nên thời lượng của cuốc vắt qua thời điểm đổi giờ có thể lệch $\pm 1$ giờ (đêm 13/03/2022, 06/11/2022, 12/03/2023, 05/11/2023). Ngoài ra có 16.088 dòng có thời điểm trả trước thời điểm đón, 31.516 dòng thời lượng bằng 0 và 558 dòng dài hơn 24 giờ; các dòng này được giữ trong Fact và loại khỏi chỉ số thời lượng, vận tốc qua cờ \code{IsValidDuration}, \code{IsValidForSpeed}.
 
 \subsubsection{Sơ đồ khái niệm}
 Hình~\ref{fig:conceptual_model} thể hiện các khái niệm nghiệp vụ cốt lõi và mối liên hệ của chúng với sự kiện trung tâm là \emph{bản ghi cuốc xe} do thiết bị TPEP ghi nhận. Ở mức khái niệm, sơ đồ chỉ gồm thực thể và quan hệ, chưa có thuộc tính hay khóa. Mỗi bản ghi cuốc xe gắn với đúng một thành viên của từng khái niệm phân tích; ngược lại, một thành viên có thể liên quan đến nhiều bản ghi. Ngày lịch, thời điểm trong ngày và vùng taxi đều xuất hiện hai lần theo hai vai trò đón và trả, nên một khái niệm phục vụ cả hai đầu của chuyến đi. Nhà cung cấp TPEP, biểu giá và phương thức thanh toán là các danh mục mã nguồn; nhóm hành khách và dải cự ly là các phân loại dẫn xuất. Sơ đồ này do Lộc và Dũng đồng thiết kế, được thống nhất làm đầu vào cho mô hình logic (OD-15).
@@ -28,7 +28,7 @@ Hình~\ref{fig:conceptual_model} thể hiện các khái niệm nghiệp vụ c�
 \label{fig:conceptual_model}
 \end{figure}
 
-\subsection{Mô hình logic sao}
+\subsection{Mô hình logic dạng sao}
 \label{sec:logical}
 Mô hình logic có một Fact ở grain bản ghi nguồn và tám Dimension. Taxi Zone, Date và Time được dùng lặp lại theo vai trò. Tuyến không có Dimension riêng: cặp khóa vùng đón/trả có thứ tự tạo grain phân tích tuyến.
 
@@ -42,21 +42,21 @@ Mô hình logic có một Fact ở grain bản ghi nguồn và tám Dimension. T
 \midrule
 \code{FactYellowTaxiTrip} & Một dòng mỗi bản ghi nguồn & Truy vết dòng; ngày/giờ/vùng pickup và drop-off; vendor, rate, payment, nhóm khách, dải cự ly; timestamp gốc, số khách, dặm và các khoản tiền.\\
 \midrule
-\code{DimDate} & Một ngày lịch & Năm, quý, tháng, ngày, thứ, cuối tuần, nhãn năm-tháng, số ngày trong tháng; miền 2021--2024; dùng cho pickup/drop-off.\\
+\code{DimDate} & Một ngày lịch & Năm, quý, tháng, ngày, thứ, cuối tuần, nhãn năm-tháng, số ngày trong tháng; miền 2021-2024; dùng cho pickup/drop-off.\\
 \midrule
 \code{DimTime} & Một phút trong ngày & Giờ, phút và Daypart theo OD-08; dùng cho pickup/drop-off.\\
 \midrule
-\code{DimTaxiZone} & Một LocationID trong lookup & Borough, zone, service zone, cờ hình học; ID 1--265 và thành viên thiếu riêng.\\
+\code{DimTaxiZone} & Một LocationID trong lookup & Borough, zone, service zone, cờ hình học; ID 1-265 và thành viên thiếu riêng.\\
 \midrule
 \code{DimVendor} & Một mã nhà cung cấp & Giữ mã gốc; VendorID 5/6 là thành viên riêng, tên Vendor 2 theo nhãn dự án.\\
 \midrule
-\code{DimRateCode} & Một mã biểu giá & Mã 1--6, mã 99 riêng và thành viên thiếu/lỗi.\\
+\code{DimRateCode} & Một mã biểu giá & Mã 1-6, mã 99 riêng và thành viên thiếu/lỗi.\\
 \midrule
-\code{DimPaymentType} & Một mã thanh toán & Mã nguồn 0--6 và thành viên thiếu/lỗi; mã 0 giữ riêng, không nhập với -1.\\
+\code{DimPaymentType} & Một mã thanh toán & Mã nguồn 0-6 và thành viên thiếu/lỗi; mã 0 giữ riêng, không nhập với -1.\\
 \midrule
 \code{DimPassengerGroup} & Một nhóm số khách & Bốn nhóm: 1 passenger, 2-4 passengers, 5+ passengers, Unknown/Zero (khóa -1, gồm 0 và NULL).\\
 \midrule
-\code{DimDistanceRange} & Một dải cự ly dẫn xuất & Dải 0--1, >1--3, >3--5, >5--10, >10 dặm; -1 cho NULL/âm.\\
+\code{DimDistanceRange} & Một dải cự ly dẫn xuất & Dải 0-1, >1-3, >3-5, >5-10, >10 dặm; -1 cho NULL/âm.\\
 \bottomrule
 \end{tabularx}
 \end{table}

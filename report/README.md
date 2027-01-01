@@ -17,9 +17,10 @@
 | `04d` | Trang 3 | Lộc |
 | `04e` | Trang 4, **bản nháp do Lộc soạn, chờ Phúc xác nhận** | Phúc |
 | `05_ket_luan.tex` | Kết luận | Lộc, cả nhóm rà |
+| `07_phu_luc.tex` | Phụ lục A: truy vấn SQL của Trang 1 | Dũng |
 
 ## Ảnh cần bổ sung vào `figures/`
-Còn thiếu `dashboard_trang1.png` (Dũng) và `dashboard_trang4.png` (Phúc). Chụp sau khi Refresh đủ 24 tháng, bộ lọc để "Tất cả". Có ảnh đúng tên thì khung "Chờ ảnh" tự được thay.
+Còn thiếu `dashboard_trang4.png` (Phúc). Chụp sau khi Refresh đủ 24 tháng, bộ lọc để "Tất cả". Có ảnh đúng tên thì khung "Chờ ảnh" tự được thay.
 
 ## Nội dung đã sửa trong phần của thành viên khác, cần chủ phần xác nhận
 | Tệp | Thay đổi |
@@ -43,5 +44,23 @@ Còn thiếu `dashboard_trang1.png` (Dũng) và `dashboard_trang4.png` (Phúc). 
 | `03a` (Trực) | Bốn schema khởi tạo, thêm block `has_pending_months`, "tính lũy đẳng" thay "tính bất biến" |
 | `03c` (Dũng) | DDS là Dimensional Data Store; tên nhóm khách theo kho; bỏ mã QĐ3, QĐ4 |
 | `03d` (Phúc) | Bảy kiểm thử tùy biến; phần chạy lại và phục hồi viết theo thiết kế và 9 kiểm thử đơn vị |
+
+### Đợt rà soát ngày 01/01/2027
+Toàn báo cáo chỉ dùng dấu gạch ngắn "-", kể cả trong `c4_don_tra_theo_gio.png` và `wireframe_4_trang.png`.
+
+| Tệp | Thay đổi về nội dung |
+|---|---|
+| `01` (Phúc) | Nhãn mã 2, 5, 6 của DimVendor theo từ điển TLC 05/11/2026 |
+| `03d` (Phúc) | E5: cao điểm 17-19 giờ (trước ghi 17-18 giờ); C7: cặp vùng 264 không hiển thị trên dashboard |
+| `04a` (Phúc) | Mô tả bộ lọc đúng theo từng trang; phép toán OLAP của E5 theo biểu đồ hiện có |
+| `04b` (Dũng) | Thêm ngày 18/09/2022 (4.229 chuyến) vào nhóm ngày nghi thiếu bản ghi; nơi đón của 12 chuyến bất thường |
+| `04c` (Trực) | Tuyến doanh thu cao nhất khi tính cả vùng bị lọc là JFK ra ngoài thành phố (14,83 triệu USD); tháng cao nhất năm 2022 là tháng 12; Gramercy cũng có cước trung bình âm; cước và cự ly sau khi loại giá trị bất thường |
+| `04d` (Lộc) | Khung NIGHT cao nhất vào Chủ nhật (16.197 lượt/ngày); mã thanh toán 0 là Flex Fare |
+| `04e` (Phúc) | Chi tiết biểu giá ngày 19/12/2022 theo TLC |
+| `04b` (Dũng) | Thêm mục "Thiết kế trang" và bảng biểu đồ, measure theo `deliverables/phase3/dung/pages`; chuyển phần SQL sang `07_phu_luc.tex` |
+| `01`, `02a`, `02b`, `02c`, `03c`, `04a`, `04d` | Đổi tên một số đề mục cho gọn và thống nhất; nội dung không đổi |
+| `main.tex`, `preamble.tex` | Thêm danh mục hình và danh mục bảng |
+| `05` | Thêm kết luận cho Trang 2 và Trang 4 |
+| `06` | Sửa liên kết [3] đã hỏng; thêm phiên bản từ điển 05/11/2026 |
 
 Bản báo cáo gốc trước khi tách chương nằm trong lịch sử git: `git show 7db1794:report/_goc/main_giai_doan_1_2.tex`.

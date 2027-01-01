@@ -36,13 +36,13 @@ Model \path{stg_taxi_zones_cleaned} đọc \path{stage.raw_taxi_zones} và thự
 \begin{enumerate}
   \item Chuẩn hóa tên quận về sáu giá trị Manhattan, Queens, Brooklyn, Bronx, Staten Island và EWR, kể cả khi nguồn viết thường, thừa khoảng trắng hoặc ghi ``The Bronx''.
   \item Khôi phục nhãn \code{N/A}: khi đọc tệp CSV, pandas hiểu chuỗi ``N/A'' là giá trị thiếu nên Staging lưu NULL. Model trả lại nhãn gốc để ID 264 = (Unknown, N/A, N/A) và ID 265 = (N/A, Outside of NYC, N/A), đúng với lookup (OD-06).
-  \item Gán \path{has_geometry} = TRUE cho ID 1--263; ID 264 và 265 là mã hợp lệ nhưng không có polygon.
+  \item Gán \path{has_geometry} = TRUE cho ID 1-263; ID 264 và 265 là mã hợp lệ nhưng không có đa giác bản đồ.
   \item Bổ sung thành viên \code{-1} (Unknown, Unknown Zone, N/A) với \path{is_unknown_member} = TRUE, tách biệt với ID 264.
 \end{enumerate}
 Kết quả gồm 266 dòng (265 mã TLC và thành viên \code{-1}). View này cũng là danh sách mã hợp lệ để model cuốc xe kiểm tra \code{PULocationID} và \code{DOLocationID}.
 
 \subsubsection{Chuẩn hóa bản ghi cuốc xe}
-Model \path{stg_yellow_trips_cleaned} gồm bốn CTE nối tiếp. CTE \code{source} đọc \path{stage.raw_yellow_tripdata}; \path{valid_zones} lấy các \path{location_id} hợp lệ từ \path{stg_taxi_zones_cleaned} (bỏ thành viên \code{-1}); \code{base} đổi tên timestamp, tính \path{duration_seconds} bằng \code{extract(epoch from dropoff - pickup)}, ép kiểu các mã nguồn và \code{LEFT JOIN} hai lần với \path{valid_zones} cho vùng đón và vùng trả; \code{final} áp dụng sáu nhóm quy tắc B1--B6 tóm tắt trong Bảng~\ref{tab:clean_rules}.
+Model \path{stg_yellow_trips_cleaned} gồm bốn CTE nối tiếp. CTE \code{source} đọc \path{stage.raw_yellow_tripdata}; \path{valid_zones} lấy các \path{location_id} hợp lệ từ \path{stg_taxi_zones_cleaned} (bỏ thành viên \code{-1}); \code{base} đổi tên timestamp, tính \path{duration_seconds} bằng \code{extract(epoch from dropoff - pickup)}, ép kiểu các mã nguồn và \code{LEFT JOIN} hai lần với \path{valid_zones} cho vùng đón và vùng trả; \code{final} áp dụng sáu nhóm quy tắc B1-B6 tóm tắt trong Bảng~\ref{tab:clean_rules}.
 
 \begingroup
 \footnotesize
@@ -58,11 +58,11 @@ Model \path{stg_yellow_trips_cleaned} gồm bốn CTE nối tiếp. CTE \code{so
 \textbf{Nhóm} & \textbf{Cột đầu ra} & \textbf{Quy tắc}\\
 \midrule
 \endhead
-B1. Khóa ngày, giờ & \path{pickup_date_key}, \path{dropoff_date_key}, \path{pickup_time_key}, \path{dropoff_time_key} & Khóa ngày dạng số nguyên \path{YYYYMMDD}; timestamp NULL hoặc ngày ngoài \([\text{date\_dim\_start}, \text{date\_dim\_end}]\) nhận \code{-1}. Khóa giờ là số phút trong ngày \code{hour*60 + minute}, miền 0--1439; NULL nhận \code{-1}.\\
+B1. Khóa ngày, giờ & \path{pickup_date_key}, \path{dropoff_date_key}, \path{pickup_time_key}, \path{dropoff_time_key} & Khóa ngày dạng số nguyên \path{YYYYMMDD}; timestamp NULL hoặc ngày ngoài \([\text{date\_dim\_start}, \text{date\_dim\_end}]\) nhận \code{-1}. Khóa giờ là số phút trong ngày \code{hour*60 + minute}, miền 0-1439; NULL nhận \code{-1}.\\
 \midrule
 B2. Kỳ nghiên cứu & \path{is_in_study_period} & TRUE khi pickup thuộc \([2022\text{-}01\text{-}01, 2024\text{-}01\text{-}01)\); pickup NULL nhận FALSE.\\
 \midrule
-B3. Thời lượng, vận tốc & \path{duration_minutes}, \path{speed_mph}, \path{is_valid_duration}, \path{is_valid_for_speed} & \path{duration_minutes} có dấu, làm tròn hai chữ số, giữ cả giá trị âm và 0. \path{speed_mph} = cự ly / số giờ, đặt NULL khi thời lượng \(\leq 0\), cự ly NULL hoặc âm, hoặc vận tốc vượt 120 mph. \path{is_valid_duration}: \(0 < d \leq 86.400\) giây (M7). \path{is_valid_for_speed}: thời lượng \(\geq 60\) giây, cự ly \(> 0{,}1\) dặm, vận tốc 1--80 mph (M9, OD-07).\\
+B3. Thời lượng, vận tốc & \path{duration_minutes}, \path{speed_mph}, \path{is_valid_duration}, \path{is_valid_for_speed} & \path{duration_minutes} có dấu, làm tròn hai chữ số, giữ cả giá trị âm và 0. \path{speed_mph} = cự ly / số giờ, đặt NULL khi thời lượng \(\leq 0\), cự ly NULL hoặc âm, hoặc vận tốc vượt 120 mph. \path{is_valid_duration}: \(0 < d \leq 86.400\) giây (M7). \path{is_valid_for_speed}: thời lượng \(\geq 60\) giây, cự ly \(> 0{,}1\) dặm, vận tốc 1-80 mph (M9, OD-07).\\
 \midrule
 B4. Nhóm khách, dải cự ly & \path{passenger_group_name}, \path{distance_range_name} & Phân nhóm theo Bảng~\ref{tab:clean_groups}; \path{passenger_count} và \path{trip_distance} gốc vẫn được giữ.\\
 \midrule
@@ -103,7 +103,7 @@ Khóa ngày và khóa giờ dùng đúng quy ước của \path{dim_date} và \p
 \textbf{Tên nhóm} & \textbf{Điều kiện} & \textbf{Khóa DDS} & \textbf{Tên dải} & \textbf{Điều kiện} & \textbf{Khóa DDS}\\
 \midrule
 \code{1 passenger} & = 1 & 1 & \code{0-1 mile} & \(0 \leq d \leq 1\) & 1\\
-\code{2-4 passengers} & 2--4 & 2 & \code{1-3 miles} & \(1 < d \leq 3\) & 2\\
+\code{2-4 passengers} & 2-4 & 2 & \code{1-3 miles} & \(1 < d \leq 3\) & 2\\
 \code{5+ passengers} & \(\geq 5\) & 3 & \code{3-5 miles} & \(3 < d \leq 5\) & 3\\
 \code{Unknown/Zero} & NULL hoặc \(\leq 0\) & \code{-1} & \code{5-10 miles} & \(5 < d \leq 10\) & 4\\
  & & & \code{>10 miles} & \(d > 10\) & 5\\
@@ -122,11 +122,11 @@ Khóa ngày và khóa giờ dùng đúng quy ước của \path{dim_date} và \p
 \midrule
 \path{vendor_id} & 1, 2, 5, 6 & NULL, mã khác ngoài miền & \path{vendor_id_source}\\
 \midrule
-\path{rate_code_id} & 1--6, 99 & NULL, mã khác & \path{rate_code_id_source}\\
+\path{rate_code_id} & 1-6, 99 & NULL, mã khác & \path{rate_code_id_source}\\
 \midrule
-\path{payment_type} & 0--6 & NULL, mã khác ngoài miền & \path{payment_type_source}\\
+\path{payment_type} & 0-6 & NULL, mã khác ngoài miền & \path{payment_type_source}\\
 \midrule
-\path{pu_location_id}, \path{do_location_id} & 1--265 (có trong danh mục zone) & NULL, mã không có trong danh mục & \path{pu_location_id_source}, \path{do_location_id_source}\\
+\path{pu_location_id}, \path{do_location_id} & 1-265 (có trong danh mục zone) & NULL, mã không có trong danh mục & \path{pu_location_id_source}, \path{do_location_id_source}\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -146,12 +146,12 @@ Bộ kiểm thử của tầng gồm 41 test. Phần generic khai báo trong \pa
 \midrule
 \path{assert_stg_trips_unique_source_row} & Cặp \code{(source\_file\_month, source\_row\_number)} xuất hiện nhiều hơn một lần.\\
 \midrule
-\path{assert_stg_trips_derived_logic} & Sáu quy tắc dẫn xuất: \path{speed_mph} khác NULL khi thời lượng \(\leq 0\); \path{speed_mph} âm hoặc vượt 120; khóa giờ ngoài 0--1439; khóa ngày khác \code{to\_char(pickup, 'YYYYMMDD')}; cờ kỳ nghiên cứu và cờ tiền âm không khớp quy tắc.\\
+\path{assert_stg_trips_derived_logic} & Sáu quy tắc dẫn xuất: \path{speed_mph} khác NULL khi thời lượng \(\leq 0\); \path{speed_mph} âm hoặc vượt 120; khóa giờ ngoài 0-1439; khóa ngày khác \code{to\_char(pickup, 'YYYYMMDD')}; cờ kỳ nghiên cứu và cờ tiền âm không khớp quy tắc.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Lần chạy ngày 24/12/2026, theo bộ quy tắc hiện hành, trên mẫu hai tháng 2022-01 và 2023-02 (5.377.886 dòng) cho kết quả \code{dbt run --select staging} tạo thành công 2/2 view và \code{dbt test --select staging} đạt 41/41. Bảng~\ref{tab:clean_result} thống kê số dòng mang mã đặc biệt hoặc bị gắn cờ trong lần chạy này. Không dòng nào có mã vendor, thanh toán hay vùng đón rơi về \code{-1}, vì mã 5, 6 và 0 đã được giữ là các thành viên riêng.
+Lần chạy ngày 24/12/2026, theo bộ quy tắc hiện hành, trên mẫu hai tháng 2022-01 và 2023-02 (5.377.886 dòng) cho kết quả \code{dbt run -{}-select staging} tạo thành công 2/2 view và \code{dbt test -{}-select staging} đạt 41/41. Bảng~\ref{tab:clean_result} thống kê số dòng mang mã đặc biệt hoặc bị gắn cờ trong lần chạy này. Không dòng nào có mã vendor, thanh toán hay vùng đón rơi về \code{-1}, vì mã 5, 6 và 0 đã được giữ là các thành viên riêng.
 
 {\footnotesize
 \begin{verbatim}
@@ -181,9 +181,9 @@ Tổng & 5.377.886 & 6.800 & 148.320 & 148.320 & 43 & 37.842\\
 \end{tabular}
 \end{table}
 
-Kết quả trên mẫu hai tháng phù hợp với kết quả khảo sát ở giai đoạn 1: không có LocationID nào nằm ngoài dải 1--265. 43 dòng có thời điểm đón ngoài kỳ nghiên cứu đều mang cờ \path{is_in_study_period} = FALSE; trong đó, chỉ những dòng có ngày đón ngoài miền \path{dim_date} mới nhận \path{pickup_date_key} = \code{-1}.
+Kết quả trên mẫu hai tháng phù hợp với kết quả khảo sát ở giai đoạn 1: không có LocationID nào nằm ngoài dải 1-265. 43 dòng có thời điểm đón ngoài kỳ nghiên cứu đều mang cờ \path{is_in_study_period} = FALSE; trong đó, chỉ những dòng có ngày đón ngoài miền \path{dim_date} mới nhận \path{pickup_date_key} = \code{-1}.
 
-Sau bước chạy thử trên mẫu hai tháng, toàn bộ 24 tệp Parquet giai đoạn 2022--2023 được nạp tăng dần qua pipeline. Kiểm thử đối soát \path{assert_stg_trips_row_count_matches_stage} trên 24 tháng cho thấy tổng số dòng tại \path{stage.raw_yellow_tripdata} (\(77.966.324\) dòng) và \path{clean_view.stg_yellow_trips_cleaned} (\(77.966.324\) dòng) khớp nhau, không có tháng nào lệch số dòng. Bảng~\ref{tab:clean_full} thống kê tác động của các quy tắc làm sạch trên toàn bộ 24 tệp.
+Sau bước chạy thử trên mẫu hai tháng, toàn bộ 24 tệp Parquet giai đoạn 2022-2023 được nạp tăng dần qua pipeline. Kiểm thử đối soát \path{assert_stg_trips_row_count_matches_stage} trên 24 tháng cho thấy tổng số dòng tại \path{stage.raw_yellow_tripdata} (\(77.966.324\) dòng) và \path{clean_view.stg_yellow_trips_cleaned} (\(77.966.324\) dòng) khớp nhau, không có tháng nào lệch số dòng. Bảng~\ref{tab:clean_full} thống kê tác động của các quy tắc làm sạch trên toàn bộ 24 tệp.
 
 \begin{table}[H]
 \centering\footnotesize

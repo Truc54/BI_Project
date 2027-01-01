@@ -7,7 +7,7 @@
 \subsection{Mục tiêu, bài toán và phạm vi}
 \label{sec:scope}
 
-\subsubsection{Mục tiêu mô hình hóa}
+\subsubsection{Mục tiêu đồ án}
 Đề tài hướng đến phân tích hoạt động Yellow Taxi theo thời gian, địa lý, nhà cung cấp, biểu giá, phương thức thanh toán, quy mô khách, cự ly và tuyến di chuyển. Giai đoạn 1 chuyển các yêu cầu đó thành từ điển chỉ số và lược đồ DDS; giai đoạn 2 hiện thực luồng nạp, mô hình dữ liệu và kiểm thử; giai đoạn 3 bổ sung lớp tổng hợp phục vụ OLAP và dashboard Power BI trả lời 13 câu hỏi phân tích. Thiết kế dựa trên trường, miền giá trị và giới hạn thực tế trong dữ liệu đã chọn.
 
 \subsubsection{Phạm vi ba giai đoạn}
@@ -15,7 +15,7 @@ Giai đoạn 1 gồm làm rõ yêu cầu và quy tắc đo; kiểm kê và khả
 
 \subsubsection{Yêu cầu phân tích}
 Bảng~\ref{tab:req} tóm lược các câu hỏi cần mô hình hỗ trợ. Vai trò Dimension, công thức và điều kiện lọc của từng câu hỏi được trình bày tại Mục~\ref{sec:coverage}.
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\footnotesize
 \renewcommand{\arraystretch}{1.12}
 \caption{Tóm tắt yêu cầu cốt lõi và mở rộng}\label{tab:req}
@@ -23,7 +23,7 @@ Bảng~\ref{tab:req} tóm lược các câu hỏi cần mô hình hỗ trợ. Va
 \toprule
 \textbf{Mã} & \textbf{Phân tích cần hỗ trợ} & \textbf{Trọng tâm mô hình}\\
 \midrule
-C1 & Số chuyến và khách báo cáo theo ngày/tháng/năm. & Fact, ngày đón, bộ đếm và số khách.\\
+C1 & Số chuyến và số khách ghi nhận theo ngày, tháng, năm. & Fact, ngày đón, bộ đếm và số khách.\\
 C2 & Doanh thu theo borough/zone, nhà cung cấp và thời điểm. & Pickup Zone mặc định; Vendor; Date/Time đón; số đo tiền.\\
 C3 & Phương thức thanh toán theo vùng và tháng. & Pickup Zone; Payment Type; tháng; số chuyến/tỷ trọng.\\
 C4 & Lượt đón và trả theo giờ, thứ và tháng. & Các vai trò pickup/drop-off cho Date, Time và Zone.\\
@@ -32,8 +32,8 @@ C6 & Hoạt động vận tải theo borough/zone. & Hai vai trò Zone; doanh th
 C7 & Top N tuyến phổ biến, phân biệt hướng. & Cặp Pickup Zone $\rightarrow$ Drop-off Zone có thứ tự.\\
 C8 & Tổng doanh thu và cấu phần. & \code{total\_amount} và các khoản tiền chi tiết.\\
 E1 & Tỷ lệ tip và vận tốc theo biểu giá. & Rate Code; mẫu số và điều kiện hợp lệ.\\
-E2--E3 & So tháng 5/6 và phân tích động lực doanh thu/chuyến. & Năm/tháng, trip count, revenue/trip, mix, cấu phần.\\
-E4 & So sánh tháng liền trước và cùng tháng năm trước. & Date hierarchy, kỳ đủ ngày và so sánh cùng số ngày.\\
+E2-E3 & So tháng 5/6 và phân tích động lực doanh thu/chuyến. & Năm/tháng, trip count, revenue/trip, mix, cấu phần.\\
+E4 & So sánh tháng liền trước và cùng tháng năm trước. & Phân cấp thời gian; so sánh giữa các kỳ đủ ngày.\\
 E5 & Phân bố đón/trả và xu hướng theo borough, tháng, giờ. & Zone geometry, vai trò địa lý và thời gian.\\
 \bottomrule
 \end{tabularx}
@@ -43,14 +43,14 @@ E5 & Phân bố đón/trả và xu hướng theo borough, tháng, giờ. & Zone 
 \label{sec:profile}
 
 \subsubsection{Nguồn và phạm vi quan sát}
-Nguồn chính gồm 24 tệp Yellow Taxi Parquet theo tháng do NYC TLC công bố [1], từ \path{yellow_tripdata_2022-01.parquet} đến \path{yellow_tripdata_2023-12.parquet}, tổng dung lượng 1.250.843.281 byte. Nguồn tham chiếu địa lý gồm bảng tra cứu có 265 \code{LocationID} với borough, zone và service zone; shapefile có 263 polygon cho ID 1--263. Theo hướng dẫn của TLC [3], bản ghi do các nhà cung cấp dịch vụ công nghệ (technology service providers, TSP) gửi lên; TLC công bố các bản ghi này nhưng không bảo đảm độ chính xác của dữ liệu do TSP cung cấp.
+Nguồn chính gồm 24 tệp Yellow Taxi Parquet theo tháng do NYC TLC công bố [1], từ \path{yellow_tripdata_2022-01.parquet} đến \path{yellow_tripdata_2023-12.parquet}, tổng dung lượng 1.250.843.281 byte. Nguồn tham chiếu địa lý gồm bảng tra cứu có 265 \code{LocationID} với borough, zone và service zone; shapefile có 263 đa giác cho ID 1-263. Theo hướng dẫn của TLC [3], bản ghi do các nhà cung cấp dịch vụ công nghệ (technology service providers, TSP) gửi lên; TLC công bố các bản ghi này nhưng không bảo đảm độ chính xác của dữ liệu do TSP cung cấp.
 
-Đề bài tổng thể nêu dữ liệu 2009--2026, nhưng mẫu được chọn chỉ gồm 2022--2023. Mọi số liệu khảo sát và kết luận về miền giá trị ở đây đều giới hạn trong 24 tệp đó.
+Đề bài tổng thể nêu dữ liệu giai đoạn 2009-2026, trong khi phạm vi được chọn chỉ gồm 2022-2023. Mọi số liệu khảo sát và kết luận về miền giá trị ở đây đều giới hạn trong 24 tệp đó.
 
 \subsubsection{Khối lượng, cấu trúc và độ phủ}
-Kết quả khảo sát ghi nhận 77.966.324 dòng trong 24 tệp. Có 77.965.701 dòng có pickup trong khoảng \([2022\text{-}01\text{-}01, 2024\text{-}01\text{-}01)\); 623 dòng ngoài kỳ (24 dòng năm 2021, 6 dòng năm 2024 và 593 dòng năm 2001--2014) được giữ và đánh dấu \code{IsInStudyPeriod}. Ngoài ra, 2.194 dòng có tháng đón khác tháng của tệp.
+Kết quả khảo sát ghi nhận 77.966.324 dòng trong 24 tệp. Trong đó, 77.965.701 dòng có thời điểm đón trong khoảng \([2022\text{-}01\text{-}01, 2024\text{-}01\text{-}01)\); 623 dòng ngoài kỳ (24 dòng năm 2021, 6 dòng năm 2024 và 593 dòng năm 2001-2014) được giữ và đánh dấu \code{IsInStudyPeriod}. Ngoài ra, 2.194 dòng có tháng đón khác tháng của tệp.
 
-Schema nguồn có 19 cột và thay đổi từ 02/2023: \code{airport\_fee} đổi cách viết thành \code{Airport\_fee}; một số kiểu số cũng khác giữa hai năm. Hai tên phí sân bay được ánh xạ về cùng thuộc tính logic. Timestamp là giờ địa phương New York, không kèm múi giờ. Nguồn không có \code{trip\_id} ổn định. Từ điển dữ liệu của TLC [2] được cập nhật theo phiên bản; vì vậy, báo cáo giữ mã gốc và phân biệt nhãn dùng cho mẫu 2022--2023 với định nghĩa trong các phiên bản công bố sau đó.
+Schema nguồn có 19 cột và thay đổi từ 02/2023: \code{airport\_fee} đổi cách viết thành \code{Airport\_fee}; một số kiểu số cũng khác giữa hai năm. Hai tên phí sân bay được ánh xạ về cùng thuộc tính logic. Timestamp là giờ địa phương New York, không kèm múi giờ. Nguồn không có \code{trip\_id} ổn định. Từ điển dữ liệu của TLC [2] được cập nhật theo phiên bản; vì vậy, báo cáo giữ mã gốc và phân biệt nhãn dùng cho mẫu 2022-2023 với định nghĩa trong các phiên bản công bố sau đó. Bản hiện hành ngày 05/11/2026 vẫn giữ nhãn của \code{payment\_type} 0 và \code{RatecodeID} 99 như bản ngày 18/03/2025.
 
 \subsubsection{Từ điển trường và mã nguồn}
 Từ điển trường nguồn nhóm 19 trường theo vai trò trong DDS. Các timestamp tạo vai trò ngày/giờ đón và trả; \code{PULocationID} và \code{DOLocationID} nối vào cùng \code{DimTaxiZone}; mã vendor/rate/payment được giữ nguyên trong Dimension tương ứng. Các trường tiền được lưu thành số đo riêng, không chỉ giữ tổng.
@@ -64,18 +64,18 @@ Từ điển trường nguồn nhóm 19 trường theo vai trò trong DDS. Các 
 \midrule
 \code{tpep\_pickup\_datetime}, \code{tpep\_dropoff\_datetime} & \code{DimDate}, \code{DimTime}; timestamp gốc và duration trong Fact & Giờ địa phương NYC, không kèm múi giờ; hai vai trò đón/trả.\\
 \midrule
-\code{PULocationID}, \code{DOLocationID} & Hai vai trò \code{DimTaxiZone} & Mã TLC 1--265; 264/265 không có polygon.\\
+\code{PULocationID}, \code{DOLocationID} & Hai vai trò \code{DimTaxiZone} & Mã TLC 1-265; mã 264 và 265 không có đa giác bản đồ.\\
 \midrule
 \code{VendorID}, \code{RatecodeID}, \code{payment\_type}, \code{store\_and\_fwd\_flag} & \code{DimVendor}, \code{DimRateCode}, \code{DimPaymentType}; flag trong Fact & Giữ mã gốc, kể cả mã chưa được mô tả và mã không xuất hiện trong mẫu.\\
 \midrule
-\code{passenger\_count}, \code{trip\_distance} & Measure Fact; nhóm khách/dải cự ly dẫn xuất & Passenger count do tài xế báo; distance tính bằng dặm.\\
+\code{passenger\_count}, \code{trip\_distance} & Measure Fact; nhóm khách/dải cự ly dẫn xuất & Số khách do tài xế nhập; cự ly tính bằng dặm.\\
 \midrule
-\code{fare\_amount}, \code{extra}, \code{mta\_tax}, \code{tip\_amount}, \code{tolls\_amount}, surcharge, airport fee, \code{total\_amount} & Các measure tiền trong Fact & USD; tip tiền mặt không được ghi nhận đầy đủ; total không gồm tip tiền mặt.\\
+\code{fare\_amount}, \code{extra}, \code{mta\_tax}, \code{tip\_amount}, \code{tolls\_amount}, surcharge, airport fee, \code{total\_amount} & Các measure tiền trong Fact & Đơn vị USD; \code{tip\_amount} và \code{total\_amount} không gồm tip tiền mặt.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\footnotesize
 \renewcommand{\arraystretch}{1.12}
 \caption{Miền mã nguồn chính được giữ trong Dimension}\label{tab:codes}
@@ -83,7 +83,7 @@ Từ điển trường nguồn nhóm 19 trường theo vai trò trong DDS. Các 
 \toprule
 \textbf{Dimension} & \textbf{Mã / nhãn được giữ} & \textbf{Lưu ý theo kết quả khảo sát và tài liệu nguồn}\\
 \midrule
-\code{DimVendor} & 1 CMT; 2 VeriFone Inc. (VeriFone / Curb / VTS); 5; 6 & Mã 5 có 143 dòng, mã 6 có 68.269 dòng; giữ thành viên riêng cho cả hai mã hiếm.\\
+\code{DimVendor} & 1 CMT; 2 VeriFone Inc. (VeriFone / Curb / VTS); 5; 6 & Mã 5 có 143 dòng, mã 6 có 68.269 dòng; giữ thành viên riêng cho cả hai mã hiếm. Từ điển TLC 05/11/2026 ghi mã 2 là Curb Mobility, LLC, mã 6 là Myle Technologies Inc và không mô tả mã 5.\\
 \midrule
 \code{DimRateCode} & 1 Standard; 2 JFK; 3 Newark; 4 Nassau/Westchester; 5 Negotiated; 6 Group ride; 99 Special/Flexible (nhãn dự án) & Mã 99 có 347.274 dòng; là thành viên riêng, khác NULL/-1. Từ điển TLC 18/03/2025 gọi 99 là Null/unknown.\\
 \midrule
@@ -94,7 +94,7 @@ Từ điển trường nguồn nhóm 19 trường theo vai trò trong DDS. Các 
 
 \subsubsection{Phát hiện ảnh hưởng đến mô hình}
 Các số đo dưới đây được tính trên toàn bộ 24 tệp bằng DuckDB. Báo cáo phân biệt số đo với diễn giải nguyên nhân; các bản ghi ngoại lệ được giữ lại để bảo toàn số dòng nguồn.
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\footnotesize
 \renewcommand{\arraystretch}{1.14}
 \caption{Kết quả khảo sát dữ liệu có tác động đến DDS}\label{tab:profile}
@@ -108,15 +108,15 @@ Miền mã & VendorID 1, 2, 5, 6; RatecodeID 99 có 347.274 dòng; payment type 
 \midrule
 Giá trị âm & 634.550 dòng có fare âm; 632.589 dòng có total âm; tổng total âm khoảng -14,4 triệu USD. & Giữ trong Fact; Operational Trip Count loại total âm theo quy ước phân tích, không dựa trên cờ xác nhận của TLC.\\
 \midrule
-Cự ly/thời gian & 1.347.516 dòng có cự ly 0; 2.833 dòng trên 100 dặm (max 389.678,46); 16.088 dòng drop-off trước pickup. & Giữ số đo gốc; cần bộ lọc hợp lệ cho trung bình và vận tốc.\\
+Cự ly/thời gian & 1.347.516 dòng có cự ly 0; 2.833 dòng trên 100 dặm (lớn nhất 389.678,46); 16.088 dòng có thời điểm trả trước thời điểm đón. & Giữ số đo gốc; cần bộ lọc hợp lệ cho trung bình và vận tốc.\\
 \midrule
 Bản ghi trùng & 3 dòng dư trùng hoàn toàn trên 19 cột; 558.184 cặp âm/dương cùng khóa ứng viên, 98,5\% đối xứng về 0; 88,2\% dòng total âm có dòng dương tương ứng. & Đặc điểm tương tự bút toán đảo nhưng nguồn không có cờ xác nhận. Không khử trùng; nhận diện bằng cờ \code{IsNegativeCharge} (OD-01).\\
 \midrule
-Đối soát doanh thu & Trong 75.288.665 dòng payment type khác 0, 26,0\% lệch ngoài dung sai 0,011 USD; VendorID 1 lệch 94,6\% số dòng, và 99,95\% trong đó lệch đúng bằng $-$congestion và/hoặc $-$airport fee. & Dùng \code{total\_amount} làm doanh thu chuẩn, không ép cộng khớp. Dạng lệch này phù hợp với giả thuyết cột \code{extra} của VendorID 1 đã gộp hai phụ phí trên (xem đoạn phân tích bên dưới).\\
+Đối soát doanh thu & Trong 75.288.665 dòng payment type khác 0, 26,0\% lệch ngoài dung sai 0,011 USD; VendorID 1 lệch 94,6\% số dòng, và 99,95\% trong đó có tổng tiền thấp hơn tổng cấu phần đúng bằng phụ phí ùn tắc, phí sân bay hoặc tổng của hai khoản này. & Dùng \code{total\_amount} làm doanh thu chuẩn, không ép cộng khớp. Dạng lệch này phù hợp với giả thuyết cột \code{extra} của VendorID 1 đã gộp hai phụ phí trên (xem đoạn phân tích bên dưới).\\
 \midrule
-Ngày ngoài miền & 593 dòng ngày đón (2001--2014) và 455 dòng ngày trả (sớm nhất 1970) ngoài miền \code{DimDate} 2021--2024. & \code{DateKey=-1}; giữ timestamp gốc trong Fact.\\
+Ngày ngoài miền & 593 dòng ngày đón (2001-2014) và 455 dòng ngày trả (sớm nhất 1970) ngoài miền \code{DimDate} 2021-2024. & \code{DateKey=-1}; giữ timestamp gốc trong Fact.\\
 \midrule
-Không gian & ID 264 và 265 có trong dữ liệu nhưng không có polygon; có 49.932 cặp pickup/drop-off có thứ tự. & Giữ 264/265; đặt \code{HasGeometry=FALSE}; A$\rightarrow$B khác B$\rightarrow$A.\\
+Không gian & ID 264 và 265 có trong dữ liệu nhưng không có đa giác; có 49.932 cặp vùng đón - trả có thứ tự. & Giữ 264/265; đặt \code{HasGeometry=FALSE}; A$\rightarrow$B khác B$\rightarrow$A.\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -130,4 +130,4 @@ Fact lưu độc lập tám cấu phần doanh thu (fare, extra, MTA tax, tip, t
 Manhattan chiếm 88,61\% lượt đón và 88,25\% lượt trả trong mẫu. Theo nhãn trong bảng tra cứu, ID 264 có Borough \code{Unknown}, Zone \code{N/A}; ID 265 có Borough \code{N/A}, Zone \code{Outside of NYC}. Cả hai là mã hợp lệ trong bảng tra cứu, \code{HasGeometry=FALSE}, khác thành viên \code{-1} dành cho mã vùng thiếu/không ánh xạ.
 
 \paragraph{Cơ sở sử dụng số liệu.}
-Kết quả khảo sát trên 24 tệp là cơ sở định lượng của báo cáo; các số liệu ước lượng không có kết quả chạy đối chiếu không được sử dụng. Các số liệu này mô tả mẫu 2022--2023, không suy rộng sang các năm khác.
+Kết quả khảo sát trên 24 tệp là cơ sở định lượng của báo cáo. Báo cáo không sử dụng số liệu ước lượng chưa được đối chiếu bằng kết quả chạy. Các số liệu này mô tả mẫu 2022-2023, không suy rộng sang các năm khác.

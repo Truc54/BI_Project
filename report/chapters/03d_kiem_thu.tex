@@ -5,7 +5,7 @@
 \label{sec:etl_qa}
 
 \subsubsection{Chiến lược kiểm thử}
-Kiểm thử được tổ chức theo ba lớp: kiểm tra cấu trúc và miền giá trị trên các Dimension/Fact; kiểm tra quy tắc nghiệp vụ và đối soát giữa các tầng; cuối cùng là chạy truy vấn C1--C8, E1--E5 để xác nhận mô hình hỗ trợ các lát cắt đã đặc tả. Bộ kiểm thử dbt phát hiện các vi phạm có thể biểu diễn thành điều kiện dữ liệu; truy vấn nghiệm thu kiểm tra kết quả tổng hợp theo đúng grain và bộ lọc. Các kết quả dưới đây áp dụng cho phạm vi 24 tháng 2022--2023.
+Kiểm thử được tổ chức theo ba lớp: kiểm tra cấu trúc và miền giá trị trên các Dimension/Fact; kiểm tra quy tắc nghiệp vụ và đối soát giữa các tầng; cuối cùng là chạy truy vấn C1-C8, E1-E5 để xác nhận mô hình hỗ trợ các lát cắt đã đặc tả. Bộ kiểm thử dbt phát hiện các vi phạm có thể biểu diễn thành điều kiện dữ liệu; truy vấn nghiệm thu kiểm tra kết quả tổng hợp theo đúng grain và bộ lọc. Các kết quả dưới đây áp dụng cho phạm vi 24 tháng 2022-2023.
 
 \subsubsection{Kiểm thử cấu trúc và toàn vẹn tham chiếu}
 Các kiểm thử schema trong \code{schema.yml} áp dụng \code{not\_null} và \code{unique} cho khóa chính của tám Dimension và \code{trip\_record\_key} của Fact. Kiểm thử \code{relationships} bao phủ 11 khóa ngoại của Fact tới các Dimension vai trò; thành viên mặc định \code{-1} tiếp nhận giá trị thiếu hoặc không xác định. Kiểm thử \code{accepted\_values} giới hạn miền của năm cờ Boolean, nhóm khách, dải cự ly và khung giờ \path{time_of_day_bucket} (\code{NIGHT}, \code{MORN}, \code{MID}, \code{AFT}, \code{EVE}, cùng \code{UNKNOWN} cho thành viên \code{-1}). Phép kiểm tra trên ba bảng tổng hợp, vốn kế thừa đủ các vai trò khóa ngoại của Fact trong kỳ nghiên cứu, không phát hiện khóa mồ côi.
@@ -13,14 +13,19 @@ Các kiểm thử schema trong \code{schema.yml} áp dụng \code{not\_null} và
 \subsubsection{Kiểm thử quy tắc nghiệp vụ tùy biến}
 Bảy kiểm thử SQL bổ sung ở tầng \code{dds} tập trung vào đối soát số dòng, cấu phần tiền, phạm vi nghiên cứu, logic thời lượng và vận tốc, cùng độ khớp giữa bảng tổng hợp với Fact. Hai kiểm thử cuối chỉ được kích hoạt bằng biến \path{phase3_acceptance} khi kho đã nạp đủ 24 tháng. Bảng~\ref{tab:custom-qa} nêu điều kiện kiểm thử và kết quả đối chiếu tương ứng.
 
-\begin{table}[H]
-\centering\footnotesize
+\begingroup
+\footnotesize
 \renewcommand{\arraystretch}{1.14}
-\caption{Các kiểm thử quy tắc nghiệp vụ tùy biến}\label{tab:custom-qa}
-\begin{tabularx}{\textwidth}{P{3.7cm} Y Y}
+\begin{longtable}{P{3.7cm} P{6.4cm} P{6.0cm}}
+\caption{Các kiểm thử quy tắc nghiệp vụ tùy biến}\label{tab:custom-qa}\\
 \toprule
 \textbf{Kiểm thử} & \textbf{Điều kiện phát hiện lỗi} & \textbf{Kết quả đối chiếu}\\
 \midrule
+\endfirsthead
+\toprule
+\textbf{Kiểm thử} & \textbf{Điều kiện phát hiện lỗi} & \textbf{Kết quả đối chiếu}\\
+\midrule
+\endhead
 \path{assert_fact_count_matches_stage.sql} & Đối chiếu số dòng Stage và Fact theo \path{source_file_month}; phát hiện tháng thiếu, thừa hoặc chỉ xuất hiện ở một tầng. & Tổng số dòng là 77.966.324, bằng số dòng của 24 tệp nguồn.\\
 \midrule
 \path{assert_revenue_components_balance.sql} & So sánh \path{total_amount} với tổng \path{fare_amount}, \path{extra}, \path{mta_tax}, \path{tip_amount}, \path{tolls_amount}, \path{improvement_surcharge}, \path{congestion_surcharge} và \path{airport_fee}; xử lý NULL bằng \code{COALESCE} và cho phép sai số tối đa 0,01 USD. & Cấu hình \code{severity='warn'}: các dòng lệch (chủ yếu của VendorID 1, phù hợp với kết quả khảo sát ở Bảng~\ref{tab:profile}) được cảnh báo để theo dõi chất lượng, không chặn pipeline và không bị điều chỉnh (OD-02).\\
@@ -35,20 +40,20 @@ Bảy kiểm thử SQL bổ sung ở tầng \code{dds} tập trung vào đối s
 \midrule
 \path{assert_phase3_source_24_months.sql} & So số dòng của từng tháng tệp với kết quả khảo sát ban đầu; phát hiện thiếu tháng nguồn. & Mốc đối chiếu: đủ 24 tháng, tổng 77.966.324 dòng.\\
 \bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}
+\endgroup
 
-Đối soát doanh thu phải dùng cùng bản ghi và cùng quy tắc xử lý NULL ở cả hai vế. Cần phân biệt hai ngưỡng vận tốc: 120 mph chỉ là ngưỡng kiểm soát kỹ thuật của \path{speed_mph} tại \code{clean\_view}; còn KPI vận tốc (M9, E1) luôn lọc bằng cờ \path{is_valid_for_speed} theo từ điển chỉ số: thời lượng từ 60 giây, cự ly lớn hơn 0,1 dặm và tốc độ trong 1--80 mph.
+Đối soát doanh thu phải dùng cùng bản ghi và cùng quy tắc xử lý NULL ở cả hai vế. Cần phân biệt hai ngưỡng vận tốc: 120 mph chỉ là ngưỡng kiểm soát kỹ thuật của \path{speed_mph} tại \code{clean\_view}; còn KPI vận tốc (M9, E1) luôn lọc bằng cờ \path{is_valid_for_speed} theo từ điển chỉ số: thời lượng từ 60 giây, cự ly lớn hơn 0,1 dặm và tốc độ trong 1-80 mph.
 
 \subsubsection{Nghiệm thu truy vấn nghiệp vụ}
-Nhóm xây dựng và chạy 13 truy vấn SQL tương ứng với yêu cầu C1--C8 và E1--E5. Các con số trong Bảng~\ref{tab:summary_queries} tính trên đủ 24 tháng, gồm 77.965.701 chuyến thuộc kỳ nghiên cứu.
+Nhóm xây dựng và chạy 13 truy vấn SQL tương ứng với yêu cầu C1-C8 và E1-E5. Các con số trong Bảng~\ref{tab:summary_queries} tính trên đủ 24 tháng, gồm 77.965.701 chuyến thuộc kỳ nghiên cứu.
 
 \begingroup
 \small
 \setlength{\tabcolsep}{3.5pt}
 \renewcommand{\arraystretch}{1.18}
 \begin{longtable}{P{0.9cm} P{3.0cm} P{3.7cm} P{4.4cm} P{3.7cm}}
-\caption{Tổng hợp kết quả nghiệm thu 13 truy vấn nghiệp vụ (C1--C8, E1--E5)}\label{tab:summary_queries}\\
+\caption{Tổng hợp kết quả nghiệm thu 13 truy vấn nghiệp vụ (C1-C8, E1-E5)}\label{tab:summary_queries}\\
 \toprule
 \textbf{Mã} & \textbf{Yêu cầu phân tích} & \textbf{Chỉ số nghiệm thu} & \textbf{Kết quả định lượng} & \textbf{Nhận xét}\\
 \midrule
@@ -63,32 +68,32 @@ Nhóm xây dựng và chạy 13 truy vấn SQL tương ứng với yêu cầu C1
 \midrule
 \textbf{C3} & Phương thức thanh toán theo vùng và tháng & Tỷ trọng phương thức thanh toán (\% số chuyến) & \code{Credit card} 76,88\%; \code{Cash} 18,17\%; \code{Code 0} 3,43\% & Thẻ chiếm đa số ở cả năm quận; riêng Brooklyn có tới 26,10\% số chuyến thiếu thông tin thanh toán.\\
 \midrule
-\textbf{C4} & Lượt đón/trả theo giờ, thứ, tháng & Đối sánh song song lượt đón (\code{pickup}) và trả (\code{dropoff}) & Đỉnh cả ngày lúc 18 giờ: đón 5,50 triệu, trả 5,67 triệu. Manhattan dư đón từ 1 đến 14 giờ, dư trả từ 18 đến 0 giờ & Lượt đón biến động sớm hơn lượt trả; Brooklyn dư trả ở mọi khung giờ.\\
+\textbf{C4} & Lượt đón/trả theo giờ, thứ, tháng & Đối sánh song song lượt đón (\code{pickup}) và trả (\code{dropoff}) & Đỉnh cả ngày lúc 18 giờ: đón 5,50 triệu, trả 5,67 triệu. Manhattan dư đón từ 1 đến 14 giờ, dư trả từ 18 đến 0 giờ & Lượt đón thay đổi sớm hơn lượt trả; Brooklyn dư trả ở cả năm khung giờ.\\
 \midrule
-\textbf{C5} & Phân đoạn nhóm khách, biểu giá, cự ly & Số chuyến theo \code{DimPassengerGroup}, \code{DimDistanceRange} & 1 khách: 71,93\%; cự ly 1--3 dặm: 47,92\%; trên 10 dặm: 8,52\% số chuyến, 25,46\% doanh thu & Chuyến một khách ở cự ly ngắn là phân khúc lớn nhất; chuyến dài có tỷ trọng doanh thu cao hơn tỷ trọng số chuyến.\\
+\textbf{C5} & Phân đoạn nhóm khách, biểu giá, cự ly & Số chuyến theo \code{DimPassengerGroup}, \code{DimDistanceRange} & 1 khách: 71,93\%; cự ly 1-3 dặm: 47,92\%; trên 10 dặm: 8,52\% số chuyến, 25,46\% doanh thu & Chuyến một khách ở cự ly ngắn là phân khúc lớn nhất; chuyến dài có tỷ trọng doanh thu cao hơn tỷ trọng số chuyến.\\
 \midrule
 \textbf{C6} & Tình hình vận hành theo quận & Lưu lượng ròng (Net Flow), doanh thu TB, cự ly TB từng quận & Manhattan chiếm 88,6\% chuyến, 20,95 USD/chuyến; Queens 9,3\% chuyến, 61,63 USD/chuyến & Hai sân bay JFK và LaGuardia chiếm 91,65\% doanh thu của Queens.\\
 \midrule
-\textbf{C7} & Top N tuyến đường phổ biến có hướng & Đếm chuyến theo cặp \code{(PU, DO)}, thời lượng TB & Dẫn đầu là Upper East Side South $\rightarrow$ Upper East Side North (517.265 chuyến). Chín trong mười cặp đầu nằm trong Manhattan, cặp còn lại là vùng 264 không xác định & Các tuyến đông nhất là chặng ngắn trong nội bộ Manhattan.\\
+\textbf{C7} & Top N tuyến đường phổ biến có hướng & Đếm chuyến theo cặp \code{(PU, DO)}, thời lượng TB & Dẫn đầu là Upper East Side South $\rightarrow$ Upper East Side North (517.265 chuyến). Chín trong mười cặp đầu nằm trong Manhattan, cặp còn lại là vùng 264 không xác định, được loại khỏi dashboard (Mục~\ref{sec:page2}) & Các tuyến đông nhất là chặng ngắn trong nội bộ Manhattan.\\
 \midrule
 \textbf{C8} & Tổng doanh thu và phân rã cấu phần & Tỷ trọng từng thành phần cước so với tổng doanh thu & Năm 2023: cước gốc 68,6\%; tip 12,4\%; phí ùn tắc 7,7\% tổng doanh thu & Dùng năm 2023 vì tháng 12/2022 có các khoản cước và tip trái dấu rất lớn, làm lệch cơ cấu cả năm 2022.\\
 \midrule
 \textbf{E1} & Tỷ lệ tip và vận tốc theo biểu giá & Tỷ lệ tip có trọng số (\%), vận tốc trung bình (mph) & Standard: tip 23,73\%, 11,64 mph; JFK: tip 20,48\%, 21,71 mph; Newark: tip 19,90\%, 25,36 mph & Chuyến Standard ngắn và chậm hơn; chuyến sân bay dài hơn và có vận tốc cao hơn.\\
 \midrule
-\textbf{E2} & So sánh tháng 5 và 6, giải thích biến động & Doanh thu tổng, doanh thu/ngày, doanh thu/chuyến (\code{revenue/trip}) & Doanh thu tháng 6 giảm 0,7\% (2022) và 5,5\% (2023); doanh thu/ngày tăng 2,6\% (2022) và giảm 2,4\% (2023) & Năm 2022 giảm do ít hơn một ngày lịch; năm 2023 còn do số chuyến mỗi ngày giảm 2,7\%.\\
+\textbf{E2} & So sánh tháng 5 và 6, giải thích biến động & Doanh thu tổng, doanh thu/ngày, doanh thu/chuyến (\code{revenue/trip}) & Doanh thu tháng 6 giảm 0,7\% (2022) và 5,5\% (2023); doanh thu/ngày tăng 2,6\% (2022) và giảm 2,4\% (2023) & Năm 2022, tháng 6 giảm do ít hơn một ngày; năm 2023, số chuyến mỗi ngày cũng giảm 2,7\%.\\
 \midrule
 \textbf{E3} & Động lực tăng doanh thu khi chuyến ổn định & Cước gốc và các phụ phí bình quân mỗi chuyến & Doanh thu/chuyến tăng từ 21,67 USD (2022) lên 28,46 USD (2023); cước gốc TB tháng 11 tăng từ 15,16 lên 19,65 USD & Mức tăng bắt đầu từ tháng 12/2022 và tập trung ở cước gốc, trùng thời điểm biểu giá TLC thay đổi.\\
 \midrule
 \textbf{E4} & Tăng trưởng chuỗi thời gian MoM và YoY & Tỷ lệ thay đổi so với tháng trước và cùng tháng năm trước (\%) & Năm 2023 so với 2022: doanh thu +26,88\%, số chuyến -3,39\% & Doanh thu tăng ở cả 12 tháng, còn số chuyến chỉ tăng ở tháng 1 và tháng 11.\\
 \midrule
-\textbf{E5} & Phân bố không gian và bản đồ nhiệt & Mật độ đón/trả GIS theo 263 Zone và khung giờ & Cao điểm rơi vào 17--18 giờ các ngày thứ Ba đến thứ Sáu; cao nhất là 18 giờ thứ Năm (882.418 lượt đón) & 263 vùng có đa giác được hiển thị trên bản đồ; mã 264 và 265 không có hình học.\\
+\textbf{E5} & Phân bố không gian và bản đồ nhiệt & Mật độ đón/trả GIS theo 263 Zone và khung giờ & Cao điểm rơi vào 17-19 giờ các ngày thứ Ba đến thứ Sáu; cao nhất là 18 giờ thứ Năm (882.418 lượt đón) & 263 vùng có đa giác được hiển thị trên bản đồ; mã 264 và 265 không có hình học.\\
 \bottomrule
 \end{longtable}
 \endgroup
 
 Phân tích chi tiết theo từng câu hỏi, kèm phép toán OLAP tương ứng, được trình bày cùng dashboard ở Mục~\ref{sec:part_olap}. Khi tái sử dụng số liệu, cần giữ nguyên định nghĩa tại Mục~\ref{sec:metrics}.
 
-Các kết quả trên mang tính mô tả cho giai đoạn 2022--2023, không đại diện cho toàn bộ lịch sử dữ liệu TLC. Khi diễn giải tính mùa vụ, biến động giá hoặc khác biệt giữa các quận, cần xét cùng mẫu số, phạm vi ngày và tiêu chí loại trừ của từng truy vấn.
+Các kết quả trên mang tính mô tả cho giai đoạn 2022-2023, không đại diện cho toàn bộ lịch sử dữ liệu TLC. Khi diễn giải tính mùa vụ, biến động giá hoặc khác biệt giữa các quận, cần xét cùng mẫu số, phạm vi ngày và tiêu chí loại trừ của từng truy vấn.
 
 \subsubsection{Chạy lại và phục hồi sau lỗi}
 Tính lũy đẳng (idempotency) được bảo đảm bằng thiết kế ở hai tầng. Ở Stage, pipeline xóa phân đoạn theo \path{source_file_month} trước khi nạp lại trong cùng một giao dịch. Ở Fact, khóa \path{trip_record_key} sinh từ \path{source_file_month} và \path{source_row_number} không đổi giữa các lần chạy, nên chiến lược \code{delete+insert} thay thế bản ghi cũ thay vì thêm bản sao. Khi nạp lại một tháng cũ như \code{2022-01}, pipeline nhận tháng này qua \code{batch\_month}, xử lý đúng tháng đó ở cả hai tầng và giữ nguyên watermark đã đạt.

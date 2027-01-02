@@ -1,4 +1,4 @@
-% Mục 3.5. Kiểm thử và nghiệm thu
+% Mục 3.6. Kiểm thử và nghiệm thu
 % Phụ trách: Phúc
 
 \subsection{Kiểm thử chất lượng dữ liệu và nghiệm thu hệ thống}
@@ -6,6 +6,8 @@
 
 \subsubsection{Chiến lược kiểm thử}
 Kiểm thử được tổ chức theo ba lớp: kiểm tra cấu trúc và miền giá trị trên các Dimension/Fact; kiểm tra quy tắc nghiệp vụ và đối soát giữa các tầng; cuối cùng là chạy truy vấn C1-C8, E1-E5 để xác nhận mô hình hỗ trợ các lát cắt đã đặc tả. Bộ kiểm thử dbt phát hiện các vi phạm có thể biểu diễn thành điều kiện dữ liệu; truy vấn nghiệm thu kiểm tra kết quả tổng hợp theo đúng grain và bộ lọc. Các kết quả dưới đây áp dụng cho phạm vi 24 tháng 2022-2023.
+
+Bộ kiểm thử dbt có 156 test: 41 test ở tầng \code{clean\_view} (Mục~\ref{sec:etl_clean_view}) và 115 test ở tầng \code{dds}, gồm 108 test generic cùng bảy test SQL tùy biến. Mỗi lần pipeline chạy, \code{dbt test} được gọi trước bước cập nhật watermark. Để có căn cứ độc lập với kho PostgreSQL, các số đếm và tổng tiền trong mục này còn được tính lại từ 24 tệp nguồn bằng DuckDB.
 
 \subsubsection{Kiểm thử cấu trúc và toàn vẹn tham chiếu}
 Các kiểm thử schema trong \code{schema.yml} áp dụng \code{not\_null} và \code{unique} cho khóa chính của tám Dimension và \code{trip\_record\_key} của Fact. Kiểm thử \code{relationships} bao phủ 11 khóa ngoại của Fact tới các Dimension vai trò; thành viên mặc định \code{-1} tiếp nhận giá trị thiếu hoặc không xác định. Kiểm thử \code{accepted\_values} giới hạn miền của năm cờ Boolean, nhóm khách, dải cự ly và khung giờ \path{time_of_day_bucket} (\code{NIGHT}, \code{MORN}, \code{MID}, \code{AFT}, \code{EVE}, cùng \code{UNKNOWN} cho thành viên \code{-1}). Phép kiểm tra trên ba bảng tổng hợp, vốn kế thừa đủ các vai trò khóa ngoại của Fact trong kỳ nghiên cứu, không phát hiện khóa mồ côi.
@@ -38,7 +40,7 @@ Bảy kiểm thử SQL bổ sung ở tầng \code{dds} tập trung vào đối s
 \midrule
 \path{assert_phase3_aggregates_by_month.sql} & So số chuyến, doanh thu theo tháng đón và lượt trả theo tháng trả giữa ba bảng \code{agg\_*} với Fact. & Ba bảng tổng hợp có cùng số chuyến và doanh thu theo tháng đón ở cả 24 tháng.\\
 \midrule
-\path{assert_phase3_source_24_months.sql} & So số dòng của từng tháng tệp với kết quả khảo sát ban đầu; phát hiện thiếu tháng nguồn. & Mốc đối chiếu: đủ 24 tháng, tổng 77.966.324 dòng.\\
+\path{assert_phase3_source_24_months.sql} & So số dòng của từng tháng tệp với kết quả khảo sát ban đầu; phát hiện thiếu tháng nguồn. & Số dòng kỳ vọng của cả 24 tháng trùng với số dòng trong 24 tệp Parquet, tổng 77.966.324 dòng.\\
 \bottomrule
 \end{longtable}
 \endgroup
@@ -49,9 +51,9 @@ Bảy kiểm thử SQL bổ sung ở tầng \code{dds} tập trung vào đối s
 Nhóm xây dựng và chạy 13 truy vấn SQL tương ứng với yêu cầu C1-C8 và E1-E5. Các con số trong Bảng~\ref{tab:summary_queries} tính trên đủ 24 tháng, gồm 77.965.701 chuyến thuộc kỳ nghiên cứu.
 
 \begingroup
-\small
+\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.18}
+\renewcommand{\arraystretch}{1.15}
 \begin{longtable}{P{0.9cm} P{3.0cm} P{3.7cm} P{4.4cm} P{3.7cm}}
 \caption{Tổng hợp kết quả nghiệm thu 13 truy vấn nghiệp vụ (C1-C8, E1-E5)}\label{tab:summary_queries}\\
 \toprule
@@ -91,7 +93,7 @@ Nhóm xây dựng và chạy 13 truy vấn SQL tương ứng với yêu cầu C1
 \end{longtable}
 \endgroup
 
-Phân tích chi tiết theo từng câu hỏi, kèm phép toán OLAP tương ứng, được trình bày cùng dashboard ở Mục~\ref{sec:part_olap}. Khi tái sử dụng số liệu, cần giữ nguyên định nghĩa tại Mục~\ref{sec:metrics}.
+Phân tích chi tiết theo từng câu hỏi, kèm phép toán OLAP tương ứng, được trình bày cùng dashboard ở Mục~\ref{sec:part_olap}. Định nghĩa các chỉ số nằm ở Mục~\ref{sec:metrics}.
 
 Các kết quả trên mang tính mô tả cho giai đoạn 2022-2023, không đại diện cho toàn bộ lịch sử dữ liệu TLC. Khi diễn giải tính mùa vụ, biến động giá hoặc khác biệt giữa các quận, cần xét cùng mẫu số, phạm vi ngày và tiêu chí loại trừ của từng truy vấn.
 
@@ -100,4 +102,4 @@ Tính lũy đẳng (idempotency) được bảo đảm bằng thiết kế ở h
 
 Khi bước nạp Stage gặp lỗi, giao dịch được hoàn tác, watermark giữ nguyên và nhật ký mẻ ghi trạng thái \code{FAILED} kèm thông báo lỗi. Khi lỗi xảy ra ở bước dbt, block \path{run_dbt_transforms} ghi trạng thái \code{FAILED}, giữ nguyên \code{lset} và không cho \path{commit_watermark} chạy. Ở lần chạy sau, tháng chưa được xác nhận thành công được chọn để nạp lại.
 
-Logic điều phối này được kiểm tra bằng chín kiểm thử đơn vị trong \path{tests/phase3/test_dung_pipeline.py}. Bộ kiểm thử chạy mã thật của các block với kết nối cơ sở dữ liệu, tệp Parquet và tiến trình dbt được mô phỏng, gồm các tình huống nạp lại tháng cũ, lỗi \code{dbt run}, lỗi \code{dbt test}, bỏ qua tháng, thiếu tệp nguồn và hết dữ liệu cần nạp. Lần chạy ngày 31/12/2026 đạt 9/9. Phạm vi kiểm thử chưa bao gồm việc ngắt kết nối cơ sở dữ liệu thật giữa chừng; nội dung này cần được diễn tập khi triển khai vận hành.
+Logic điều phối này được kiểm tra bằng chín kiểm thử đơn vị. Bộ kiểm thử chạy mã thật của các block với kết nối cơ sở dữ liệu, tệp Parquet và tiến trình dbt được mô phỏng, gồm các tình huống nạp lại tháng cũ, lỗi \code{dbt run}, lỗi \code{dbt test}, bỏ qua tháng, thiếu tệp nguồn và hết dữ liệu cần nạp. Lần chạy ngày 31/12/2026 đạt 9/9. Phạm vi kiểm thử chưa bao gồm việc ngắt kết nối cơ sở dữ liệu thật giữa chừng.

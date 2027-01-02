@@ -6,7 +6,7 @@
 \section*{Phụ lục A. Truy vấn SQL của Trang 1}
 \addcontentsline{toc}{section}{Phụ lục A. Truy vấn SQL của Trang 1}
 \label{app:sql_page1}
-Sau khi khôi phục bản sao lưu 11 bảng vào PostgreSQL, chạy các truy vấn trên schema \code{dds}. Bảng tổng hợp ngày đã giới hạn theo ngày đón trong giai đoạn 2022-2023. Vì mỗi dòng đại diện cho một nhóm chuyến, sản lượng được tính bằng \code{SUM(trip\_count)}.
+Các truy vấn dưới đây chạy trên schema \code{dds} của PostgreSQL. Bảng tổng hợp ngày đã giới hạn theo ngày đón trong giai đoạn 2022-2023. Vì mỗi dòng đại diện cho một nhóm chuyến, sản lượng được tính bằng \code{SUM(trip\_count)}.
 
 \medskip
 \noindent\textbf{C1 và phép lọc theo quận.} Truy vấn trả về nhiều cấp tổng hợp. Chọn một cấp trong cột \code{report\_level} để tránh cộng trùng. Ở cấp ngày, lọc ngày 22/09/2023 để kiểm tra 4.633 chuyến và 34 lượt khách. Ở cấp quận, dùng hai năm của cùng quận để tính YoY cho Bảng~\ref{tab:p1_borough}.
@@ -54,4 +54,4 @@ ORDER BY trip_count;
 \end{verbatim}
 \endgroup
 
-\noindent\textbf{E4 và đối chiếu 24 tháng.} Tệp \path{deliverables/phase3/dung/doi_chieu_24_thang.sql} tái lập các chỉ tiêu theo tháng, kèm kết quả trong tệp CSV cùng tên. Truy vấn dùng \code{LAG} với độ trễ 1 và 12 trên chuỗi tháng liên tục trước khi lọc năm 2023. Cách này giữ được cả tháng 12/2022 và tháng 1/2022 làm hai kỳ gốc cho tháng 1/2023.
+\noindent\textbf{E4 và đối chiếu 24 tháng.} Các chỉ tiêu MoM và YoY theo tháng được tính bằng hàm \code{LAG} với độ trễ 1 và 12 trên chuỗi tháng liên tục trước khi lọc năm 2023. Cách này giữ được cả tháng 12/2022 và tháng 1/2022 làm hai kỳ gốc cho tháng 1/2023.

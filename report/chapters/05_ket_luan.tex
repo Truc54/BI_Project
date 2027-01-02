@@ -26,5 +26,7 @@
   \item Dữ liệu chỉ gồm hai năm 2022-2023, nên chưa đủ để kết luận về tính mùa vụ dài hạn. Các nhận xét mang tính mô tả, không chứng minh quan hệ nhân quả.
   \item 3,43\% số chuyến thiếu metadata về thanh toán, biểu giá và số khách. Tip tiền mặt không được nguồn ghi nhận.
   \item Tháng 12/2022 có các khoản cước và tip trái dấu rất lớn; phân tích cơ cấu doanh thu năm 2022 cần tách riêng tháng này. Bốn ngày 18/09/2022 và 22-24/09/2023 có dưới 6.000 chuyến mỗi ngày, nhiều khả năng do nguồn thiếu bản ghi, nên mức giảm số chuyến của năm 2023 có thể bị ước lượng cao hơn thực tế.
+  \item Kết quả chạy dbt trong báo cáo thuộc mẫu hai tháng; số liệu 24 tháng được đối soát bằng cách tính lại từ 24 tệp nguồn. Cơ chế phục hồi sau lỗi được kiểm tra bằng kiểm thử đơn vị, chưa kiểm tra với sự cố ngắt kết nối trên cơ sở dữ liệu thật.
+  \item Danh sách tháng nạp trong pipeline đang cố định ở 24 tháng. Để nạp dữ liệu từ năm 2024, cần mở rộng danh sách này cùng kỳ nghiên cứu (\code{study\_end}); dữ liệu sau năm 2024 cần thêm việc mở rộng miền \path{dim_date}.
   \item Hướng tiếp theo là mở rộng khoảng thời gian, bổ sung dữ liệu thời tiết và sự kiện để giải thích biến động, và xây dựng mô hình dự báo nhu cầu theo vùng và giờ.
 \end{itemize}

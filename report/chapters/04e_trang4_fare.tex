@@ -1,6 +1,5 @@
 % Mục 4.6. Trang 4: Fare & Revenue Drivers (E1, E2, E3)
-% Phụ trách: Phúc. Bản nháp do Lộc soạn ngày 31/12/2026 từ kho 24 tháng, chờ Phúc rà và xác nhận.
-% Danh sách biểu đồ lấy theo Trang 4 trong Dashboard.pbix nhánh phase3_Phuc. Ảnh dashboard_trang4.png do Phúc chụp sau khi Refresh đủ 24 tháng.
+% Phụ trách: Phúc
 
 \subsection{Trang 4: Biểu giá và động lực doanh thu (E1, E2, E3)}
 \label{sec:page4}
@@ -8,6 +7,8 @@
 Trang 4 phân tích ba nội dung: tỷ lệ tip và vận tốc theo biểu giá (E1); chênh lệch doanh thu giữa tháng 5 và tháng 6 (E2); các yếu tố làm doanh thu mỗi chuyến tăng trong khi số chuyến không tăng (E3).
 
 \anhdashboard{dashboard_trang4.png}{Dashboard Trang 4: Biểu giá và động lực doanh thu}{fig:page4}
+
+Hình~\ref{fig:page4} được chụp khi bốn bộ lọc ở trạng thái ``Tất cả'', trên dữ liệu đủ 24 tháng. Năm thẻ KPI khớp với cột ``Cả kỳ'' của Bảng~\ref{tab:p4_kpi}.
 
 \subsubsection{Thiết kế trang}
 Trang có bốn bộ lọc (năm, tháng, quận, biểu giá), năm thẻ KPI và bốn biểu đồ (Bảng~\ref{tab:p4_visuals}). Tất cả đọc từ \path{agg_trips_daily_core}, nên mọi bộ lọc đều có tác dụng với mọi biểu đồ.
@@ -84,6 +85,8 @@ Negotiated fare & 530.146 & 14,55\% & 10,09 & 24,13 & 14,52\\
 
 Ba nhóm không đưa vào so sánh. Mã 99 có tỷ lệ tip gần bằng 0 (0,01\%) trên 346.336 chuyến thẻ, cho thấy nguồn gần như không ghi tip cho nhóm này. Nhóm thiếu mã biểu giá không có chuyến nào đủ điều kiện tính tip. Group ride chỉ có 51 chuyến đủ điều kiện, quá ít để kết luận.
 
+Biểu đồ E1 trên Hình~\ref{fig:page4} hiển thị cả tám nhóm biểu giá. Cột Group ride lên tới 283,85\% do 51 chuyến này có tổng tip 710,68 USD trên tổng cước 250,37 USD, khiến trục trái kéo dài đến 400\% và các cột còn lại rất thấp. Vì vậy, Hình~\ref{fig:e1} chỉ vẽ năm biểu giá chính để so sánh được; trên dashboard, có thể bỏ chọn Group ride ở bộ lọc biểu giá.
+
 \subsubsection{E2: doanh thu tháng 5 và tháng 6}
 \begin{table}[H]
 \centering\small
@@ -101,6 +104,8 @@ Số chuyến mỗi ngày & 115.751 & 118.590 & 113.344 & 110.242\\
 Doanh thu mỗi chuyến (USD) & 22,08 & 22,12 & 28,96 & 29,07\\
 Thời lượng trung bình (phút) & 18,22 & 18,07 & 18,07 & 17,70\\
 Tỷ trọng chuyến JFK và Newark & 4,43\% & 4,25\% & 4,37\% & 4,40\%\\
+Cự ly trung bình, mọi chuyến (dặm) & 6,86 & 5,97 & 4,35 & 4,37\\
+Cự ly trung bình, chuyến hợp lệ (dặm) & 3,71 & 3,65 & 3,61 & 3,64\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -124,7 +129,7 @@ Thay đổi tính theo ngày & +2,64\% & -2,38\%\\
 
 \textbf{Cả hai năm, doanh thu tháng 6 đều thấp hơn tháng 5, nhưng yếu tố chi phối khác nhau.} Năm 2022, mức giảm đến từ việc tháng 6 ít hơn một ngày: tính theo ngày, doanh thu tăng 2,64\% và số chuyến tăng 2,45\%. Năm 2023, hoạt động giảm cả khi quy về cùng số ngày: số chuyến mỗi ngày giảm 2,74\% và doanh thu mỗi ngày giảm 2,38\%.
 
-Doanh thu mỗi chuyến gần như không đổi giữa hai tháng (tăng 0,18\% năm 2022 và 0,37\% năm 2023), nên số chuyến là yếu tố chi phối. Dữ liệu taxi không có biến ngoại cảnh như thời tiết hay sự kiện, nên báo cáo không kết luận về nguyên nhân sâu hơn của mức giảm trong tháng 6/2023.
+Doanh thu mỗi chuyến gần như không đổi giữa hai tháng (tăng 0,18\% năm 2022 và 0,37\% năm 2023), nên số chuyến là yếu tố chi phối. Cột cự ly (Miles) của ma trận E2 trên dashboard tính trên mọi chuyến nên bị các giá trị ngoại lai kéo cao, nhất là năm 2022; xét riêng các chuyến hợp lệ để tính vận tốc, cự ly của bốn tháng chỉ dao động từ 3,61 đến 3,71 dặm. Dữ liệu taxi không có biến ngoại cảnh như thời tiết hay sự kiện, nên báo cáo không kết luận về nguyên nhân sâu hơn của mức giảm trong tháng 6/2023.
 
 \subsubsection{E3: các yếu tố làm tăng doanh thu mỗi chuyến}
 So sánh dưới đây dùng tháng 1 đến tháng 11 của hai năm. Tháng 12/2022 bị loại vì các bản ghi cước và tip trái dấu ngày 14/12 làm sai lệch cơ cấu cấu phần (Mục~\ref{sec:page1}). Trong phạm vi này, số chuyến giảm 3,65\% còn doanh thu mỗi chuyến tăng 32,96\%.
@@ -148,12 +153,17 @@ Phụ phí và thuế & 3,98 & 5,22 & +1,24 & 17,6\%\\
 \quad trong đó phụ phí cải thiện dịch vụ & 0,30 & 0,98 & +0,68 & 9,7\%\\
 \quad trong đó phụ phí khác (extra) & 0,99 & 1,56 & +0,57 & 8,1\%\\
 Tip ghi nhận & 2,72 & 3,52 & +0,80 & 11,4\%\\
-Phí cầu đường và sân bay & 0,63 & 0,73 & +0,10 & 1,4\%\\
+Phí cầu đường và sân bay & 0,62 & 0,73 & +0,10 & 1,4\%\\
 \midrule
 \textbf{Doanh thu mỗi chuyến} & \textbf{21,40} & \textbf{28,45} & \textbf{+7,05} & \textbf{100\%}\\
 \bottomrule
 \end{tabular}
+
+\smallskip
+{\footnotesize Cột thay đổi và cột tỷ trọng tính từ số chưa làm tròn.}
 \end{table}
+
+Trên biểu đồ cấu phần E3 của Hình~\ref{fig:page4}, hai đường cước gốc và tip tách hẳn khỏi các tháng khác ở tháng 12/2022, với giá trị bình quân -35,35 và 55,39 USD/chuyến. Đây là ảnh hưởng của 12 chuyến bất thường nêu trên, không phải biến động giá.
 
 Bốn nhóm cộng lại chiếm 99,3\% mức tăng; phần còn lại là chênh lệch giữa tổng cấu phần và \code{total\_amount} đã nêu ở OD-02.
 

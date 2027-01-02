@@ -8,7 +8,7 @@
 \label{sec:olap_layer}
 
 \subsubsection{Lý do bổ sung lớp tổng hợp}
-Mọi câu hỏi C1-C8 và E1-E5 đều trả lời được từ \path{fact_yellow_taxi_trip}. Tuy vậy, dashboard cần mở và lọc được ngoại tuyến ở chế độ Import, còn Fact có gần 78 triệu dòng. Nhóm vì thế dựng ba bảng Fact tổng hợp bằng dbt, mỗi bảng phục vụ một nhóm câu hỏi có cùng grain (Bảng~\ref{tab:agg_tables}, Hình~\ref{fig:olap_layer}). Power BI nhập tám Dimension và ba bảng này; Fact chi tiết ở lại PostgreSQL để truy vết và đối soát.
+Mọi câu hỏi C1-C8 và E1-E5 đều trả lời được từ \path{fact_yellow_taxi_trip}. Tuy vậy, dashboard cần mở và lọc được ngoại tuyến ở chế độ Import, còn Fact có gần 78 triệu dòng. Nhóm vì thế dựng ba bảng Fact tổng hợp bằng dbt, mỗi bảng phục vụ một nhóm câu hỏi có cùng grain (Bảng~\ref{tab:agg_tables}, Hình~\ref{fig:olap_layer}). Power BI nhập tám Dimension và ba bảng này; Fact chi tiết ở lại PostgreSQL để truy vết và đối soát. Mô hình ngữ nghĩa có 14 quan hệ từ ba bảng tổng hợp tới các Dimension: bảy từ \path{agg_trips_daily_core}, bốn từ \path{agg_mobility_hourly} và ba từ \path{agg_route_monthly}. Mười ba quan hệ ở trạng thái hoạt động; quan hệ theo vùng trả của \path{agg_route_monthly} để không hoạt động, vì bảng này đã nối tới \path{dim_taxi_zone} theo vùng đón.
 
 \begin{table}[H]
 \centering\footnotesize
@@ -104,7 +104,7 @@ C8 & Tháng, cấu phần tiền & Roll-up tháng lên năm; Pivot các cấu ph
 \midrule
 E1 & Biểu giá & Slice các chuyến hợp lệ rồi so tỷ lệ tip và vận tốc giữa các biểu giá.\\
 \midrule
-E2 & Năm, tháng & Slice tháng 5 và tháng 6; Pivot hai tháng thành cột, tách theo năm.\\
+E2 & Năm, tháng & Slice tháng 5 và tháng 6 của hai năm; Pivot các chỉ số thành cột để so từng cặp tháng.\\
 \midrule
 E3 & Tháng, cấu phần & Roll-up lên tháng; Pivot cấu phần bình quân mỗi chuyến.\\
 \midrule
@@ -116,7 +116,6 @@ E5 & Vùng, quận, giờ, tháng & Drill-down quận xuống vùng trên bản 
 \endgroup
 
 \subsubsection{Bố cục bốn trang}
-Dashboard gồm bốn trang tỷ lệ 16:9. Mỗi trang có tiêu đề và bộ lọc ở trên, nhóm thẻ KPI, rồi tới các biểu đồ chính. Cả bốn trang đều lọc được theo thời gian và quận, vì hai chiều này có khóa ở cả ba bảng tổng hợp: Trang 1, 3 và 4 dùng bộ lọc năm, tháng; Trang 2 dùng khoảng ngày và bổ sung bộ lọc giờ, nhà cung cấp. Hình~\ref{fig:wireframe} là bản phác thảo được thống nhất trước khi dựng; màu sắc, bộ lọc và một số biểu đồ đã được điều chỉnh trong bản Power BI.
+Dashboard gồm bốn trang tỷ lệ 16:9. Mỗi trang có tiêu đề và bộ lọc ở trên, nhóm thẻ KPI, rồi tới các biểu đồ chính. Cả bốn trang đều lọc được theo thời gian và quận, vì hai chiều này có khóa ở cả ba bảng tổng hợp: Trang 1, 3 và 4 dùng bộ lọc năm, tháng; Trang 2 dùng khoảng ngày và bổ sung bộ lọc giờ, nhà cung cấp. Hình~\ref{fig:wireframe} là bản phác thảo trước khi dựng; màu sắc, bộ lọc và một số biểu đồ đã được điều chỉnh trong bản Power BI.
 
-% Ảnh kết xuất từ deliverables/phase3/dashboard_wireframes_preview.html (nhánh phase3_Phuc)
 \anhdashboard{wireframe_4_trang.png}{Thiết kế giao diện (wireframe) bốn trang dashboard; số trong hình chỉ để minh họa}{fig:wireframe}

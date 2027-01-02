@@ -51,7 +51,7 @@ Các bảng được xây dựng từ dữ liệu đã chuẩn hóa tại tầng
 \end{longtable}
 \endgroup
 
-Các khóa trong Dimension lịch và địa lý có ý nghĩa nghiệp vụ (ngày dạng YYYYMMDD, phút/giờ, LocationID); chúng không phải số thứ tự tự tăng. Các thành viên đặc biệt như \path{-1} có vai trò chuẩn hóa phép nối và tránh loại bỏ bản ghi Fact khi mã nguồn thiếu hoặc không hợp lệ. Các mã nguồn hợp lệ nhưng hiếm hoặc có ý nghĩa riêng, chẳng hạn VendorID 5/6, RatecodeID 99 và Payment Type 0, đều có thành viên riêng trong Dimension theo OD-03 đến OD-05. Miền mã hợp lệ tại \code{clean\_view} đã được mở rộng tương ứng, nên Fact tham chiếu trực tiếp tới các thành viên này (Mục~\ref{sec:etl_clean_view}).
+Các khóa trong Dimension lịch và địa lý có ý nghĩa nghiệp vụ (ngày dạng YYYYMMDD, phút/giờ, LocationID); chúng không phải số thứ tự tự tăng. Các thành viên đặc biệt như \path{-1} có vai trò chuẩn hóa phép nối và tránh loại bỏ bản ghi Fact khi mã nguồn thiếu hoặc không hợp lệ. Các mã nguồn hợp lệ nhưng hiếm hoặc có ý nghĩa riêng, chẳng hạn VendorID 5/6, RatecodeID 99 và Payment Type 0, đều có thành viên riêng trong Dimension theo OD-03 đến OD-05. Miền mã hợp lệ tại \code{clean\_view} gồm đủ các mã này, nên Fact tham chiếu trực tiếp tới các thành viên này (Mục~\ref{sec:etl_clean_view}).
 
 \subsubsection{Hiện thực hóa Fact và cơ chế nạp tăng dần}
 Model \path{fact_yellow_taxi_trip} có hạt dữ liệu (grain) là một dòng cho mỗi bản ghi cuốc xe nguồn. Do dữ liệu đầu vào không cung cấp mã chuyến ổn định, model tạo khóa nhận diện bản ghi từ hai thuộc tính lineage là tháng tệp nguồn và số thứ tự dòng trong tệp. Biểu thức MD5 được áp dụng nhất quán trên cặp giá trị đã phân cách:

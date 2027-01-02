@@ -25,7 +25,7 @@ C6 & Ma trận vận hành Quận $\rightarrow$ Tiểu vùng & \code{Pickup Trip
 \midrule
 C2 & Thanh chồng 100\% theo Quận, chia theo Nhà cung cấp & \code{Hourly Revenue}, \code{Borough Total Revenue}, \code{Pickup Trips} & Dice theo quận, nhà cung cấp, ngày và giờ; Pivot nhà cung cấp trên từng thanh\\
 \midrule
-E5b & Biểu đồ miền doanh thu theo Khung giờ $\rightarrow$ Giờ giữa các quận & \code{Hourly Revenue}, \code{Pickup Trips} & Drill-down từ 5 khung giờ xuống 24 giờ; Pivot Quận $\times$ Tháng ở bảng tổng hợp\\
+E5b & Biểu đồ miền doanh thu theo Khung giờ $\rightarrow$ Giờ giữa các quận & \code{Hourly Revenue}, \code{Pickup Trips}, \code{Dropoff Trips} & Drill-down từ 5 khung giờ xuống 24 giờ; Pivot Quận $\times$ Tháng ở bảng tổng hợp\\
 \midrule
 C7 & Thanh ngang Top 10 tuyến lộ trình có hướng & \code{Route Trips}, \code{Route Revenue}, \code{Route Avg Distance}, \code{Route Avg Duration (Min)} & Slice theo thời gian; Dice và xếp hạng Top-N trên cặp (\code{PU}, \code{DO})\\
 \bottomrule
@@ -90,7 +90,7 @@ Với hai mã nhà cung cấp hiếm (OD-04), toàn bộ 68.269 chuyến \code{C
 
 \subsubsection{E5b: doanh thu từng quận qua các tháng và xu hướng khung giờ}
 
-Bảng~\ref{tab:e5b_monthly} tổng hợp doanh thu từng quận qua 24 tháng (phép Pivot Quận $\times$ Tháng); Hình~\ref{fig:p2_e5b} thể hiện xu hướng doanh thu theo khung giờ và 24 giờ trong ngày giữa các quận.
+Bảng~\ref{tab:e5b_monthly} tổng hợp doanh thu từng quận qua 24 tháng (phép Pivot Quận $\times$ Tháng), lập từ \path{agg_mobility_hourly}; Hình~\ref{fig:p2_e5b} thể hiện xu hướng doanh thu theo khung giờ và 24 giờ trong ngày giữa các quận.
 
 \begin{table}[H]
 \centering\scriptsize

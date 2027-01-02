@@ -151,7 +151,7 @@ Bộ kiểm thử của tầng gồm 41 test. Phần generic khai báo trong \pa
 \end{tabularx}
 \end{table}
 
-Lần chạy ngày 24/12/2026, theo bộ quy tắc hiện hành, trên mẫu hai tháng 2022-01 và 2023-02 (5.377.886 dòng) cho kết quả \code{dbt run -{}-select staging} tạo thành công 2/2 view và \code{dbt test -{}-select staging} đạt 41/41. Bảng~\ref{tab:clean_result} thống kê số dòng mang mã đặc biệt hoặc bị gắn cờ trong lần chạy này. Không dòng nào có mã vendor, thanh toán hay vùng đón rơi về \code{-1}, vì mã 5, 6 và 0 đã được giữ là các thành viên riêng.
+Lần chạy ngày 24/12/2026 trên mẫu hai tháng 2022-01 và 2023-02 (5.377.886 dòng) cho kết quả \code{dbt run -{}-select staging} tạo thành công 2/2 view và \code{dbt test -{}-select staging} đạt 41/41. Bảng~\ref{tab:clean_result} thống kê số dòng mang mã đặc biệt hoặc bị gắn cờ trong lần chạy này. Không dòng nào có mã vendor, thanh toán hay vùng đón rơi về \code{-1}, vì mã 5, 6 và 0 đã được giữ là các thành viên riêng.
 
 {\footnotesize
 \begin{verbatim}
@@ -183,7 +183,7 @@ Tổng & 5.377.886 & 6.800 & 148.320 & 148.320 & 43 & 37.842\\
 
 Kết quả trên mẫu hai tháng phù hợp với kết quả khảo sát ở giai đoạn 1: không có LocationID nào nằm ngoài dải 1-265. 43 dòng có thời điểm đón ngoài kỳ nghiên cứu đều mang cờ \path{is_in_study_period} = FALSE; trong đó, chỉ những dòng có ngày đón ngoài miền \path{dim_date} mới nhận \path{pickup_date_key} = \code{-1}.
 
-Sau bước chạy thử trên mẫu hai tháng, toàn bộ 24 tệp Parquet giai đoạn 2022-2023 được nạp tăng dần qua pipeline. Kiểm thử đối soát \path{assert_stg_trips_row_count_matches_stage} trên 24 tháng cho thấy tổng số dòng tại \path{stage.raw_yellow_tripdata} (\(77.966.324\) dòng) và \path{clean_view.stg_yellow_trips_cleaned} (\(77.966.324\) dòng) khớp nhau, không có tháng nào lệch số dòng. Bảng~\ref{tab:clean_full} thống kê tác động của các quy tắc làm sạch trên toàn bộ 24 tệp.
+Sau bước chạy thử trên mẫu hai tháng, toàn bộ 24 tệp Parquet giai đoạn 2022-2023 được nạp tăng dần qua pipeline, tổng cộng 77.966.324 dòng. Vì \path{stg_yellow_trips_cleaned} là view giữ đúng một dòng cho mỗi dòng của Stage, số dòng không đổi sau bước làm sạch; \path{assert_stg_trips_row_count_matches_stage} kiểm tra lại điều kiện này theo từng tháng trong mỗi lần chạy pipeline. Bảng~\ref{tab:clean_full} thống kê tác động của các quy tắc làm sạch, tính lại trực tiếp từ 24 tệp nguồn bằng DuckDB.
 
 \begin{table}[H]
 \centering\footnotesize
@@ -210,12 +210,12 @@ B6 & \path{is_negative_charge} = TRUE & 639.229 & 0,82\%\\
 
 Khối 3,43\% có \code{payment\_type} 0 trùng khớp hoàn toàn với khối thiếu biểu giá, và cũng là khối thiếu số khách. Đây là một nhóm bản ghi thiếu metadata theo cả dòng, không phải thiếu rải rác ở từng cột, nên báo cáo hiển thị nhóm này riêng thay vì phân bổ vào các nhóm khác.
 
-\subsubsection{Bàn giao cho tầng DDS và kết quả đồng bộ thiết kế}
+\subsubsection{Ánh xạ sang tầng DDS}
 Model Fact đọc trực tiếp dữ liệu đã chuẩn hóa từ \path{stg_yellow_trips_cleaned}: các trường \path{pu_location_id} và \path{do_location_id} trở thành \path{pickup_zone_key}, \path{dropoff_zone_key}; các mã \path{vendor_id}, \path{rate_code_id}, \path{payment_type} trở thành khóa ngoại tương ứng; hai phân loại nhóm được nối với \path{dim_passenger_group} và \path{dim_distance_range} để lấy khóa đại diện. Các khóa ngày và giờ dạng số nguyên được chuyển tiếp không đổi.
 
-Để thống nhất giữa hồ sơ thiết kế ở giai đoạn 1 và mô hình triển khai trên PostgreSQL ở giai đoạn 2, nhóm đã rà soát và đồng bộ sáu điểm sau:
+Sáu quy ước sau được áp dụng nhất quán giữa \code{clean\_view} và \code{dds}:
 \begin{itemize}
-  \item \textbf{Bảo toàn mã nghiệp vụ hiếm (OD-03, OD-04, OD-12):} Miền hợp lệ trong quy tắc B5 được mở rộng để tiếp nhận \code{VendorID} $\in \{1, 2, 5, 6\}$ và \code{payment\_type} $\in \{0, 1, 2, 3, 4, 5, 6\}$. Nhờ đó, 2.677.659 bản ghi mang mã 0 và 68.412 bản ghi mang mã 5 hoặc 6 được ánh xạ tới các thành viên riêng trong \path{dim_payment_type} và \path{dim_vendor}, không bị gộp vào thành viên \code{-1}.
+  \item \textbf{Bảo toàn mã nghiệp vụ hiếm (OD-03, OD-04, OD-12):} Miền hợp lệ trong quy tắc B5 gồm \code{VendorID} $\in \{1, 2, 5, 6\}$ và \code{payment\_type} $\in \{0, 1, 2, 3, 4, 5, 6\}$. Nhờ đó, 2.677.659 bản ghi mang mã 0 và 68.412 bản ghi mang mã 5 hoặc 6 được ánh xạ tới các thành viên riêng trong \path{dim_payment_type} và \path{dim_vendor}, không bị gộp vào thành viên \code{-1}.
   \item \textbf{Phân biệt cờ tiền âm và bộ đếm chuyến (OD-01):} Cờ \path{is_negative_charge} nhận diện các bản ghi có cước gốc hoặc tổng tiền âm. \textit{Operational Trip Count} chỉ loại các dòng có \code{total\_amount < 0} theo định nghĩa của chỉ số M1, nên không dùng trực tiếp cờ này.
   \item \textbf{Chuẩn hóa nhóm khách trong \path{DimPassengerGroup}:} Mô hình dùng bốn nhóm (\code{1 passenger}, \code{2-4 passengers}, \code{5+ passengers}, \code{Unknown/Zero}) và giữ số khách gốc tại cột \path{passenger_count} của Fact cho các phân tích chi tiết.
   \item \textbf{Không đưa vận tốc sang Fact:} \path{speed_mph} chỉ tồn tại ở \code{clean\_view} để kiểm tra. Vận tốc trong báo cáo luôn tính lại bằng tổng cự ly chia tổng thời gian của các dòng \path{is_valid_for_speed}, tránh lấy trung bình của các tỷ số.

@@ -20,7 +20,7 @@ Mô hình giữ toàn bộ 77.966.324 dòng đầu vào; \code{IsInStudyPeriod} 
 Timestamp nguồn là giờ địa phương New York không kèm múi giờ, nên thời lượng của cuốc vắt qua thời điểm đổi giờ có thể lệch $\pm 1$ giờ (đêm 13/03/2022, 06/11/2022, 12/03/2023, 05/11/2023). Ngoài ra có 16.088 dòng có thời điểm trả trước thời điểm đón, 31.516 dòng thời lượng bằng 0 và 558 dòng dài hơn 24 giờ; các dòng này được giữ trong Fact và loại khỏi chỉ số thời lượng, vận tốc qua cờ \code{IsValidDuration}, \code{IsValidForSpeed}.
 
 \subsubsection{Sơ đồ khái niệm}
-Hình~\ref{fig:conceptual_model} thể hiện các khái niệm nghiệp vụ cốt lõi và mối liên hệ của chúng với sự kiện trung tâm là \emph{bản ghi cuốc xe} do thiết bị TPEP ghi nhận. Ở mức khái niệm, sơ đồ chỉ gồm thực thể và quan hệ, chưa có thuộc tính hay khóa. Mỗi bản ghi cuốc xe gắn với đúng một thành viên của từng khái niệm phân tích; ngược lại, một thành viên có thể liên quan đến nhiều bản ghi. Ngày lịch, thời điểm trong ngày và vùng taxi đều xuất hiện hai lần theo hai vai trò đón và trả, nên một khái niệm phục vụ cả hai đầu của chuyến đi. Nhà cung cấp TPEP, biểu giá và phương thức thanh toán là các danh mục mã nguồn; nhóm hành khách và dải cự ly là các phân loại dẫn xuất. Sơ đồ này do Lộc và Dũng đồng thiết kế, được thống nhất làm đầu vào cho mô hình logic (OD-15).
+Hình~\ref{fig:conceptual_model} thể hiện các khái niệm nghiệp vụ cốt lõi và mối liên hệ của chúng với sự kiện trung tâm là \emph{bản ghi cuốc xe} do thiết bị TPEP ghi nhận. Ở mức khái niệm, sơ đồ chỉ gồm thực thể và quan hệ, chưa có thuộc tính hay khóa. Mỗi bản ghi cuốc xe gắn với đúng một thành viên của từng khái niệm phân tích; ngược lại, một thành viên có thể liên quan đến nhiều bản ghi. Ngày lịch, thời điểm trong ngày và vùng taxi đều xuất hiện hai lần theo hai vai trò đón và trả, nên một khái niệm phục vụ cả hai đầu của chuyến đi. Nhà cung cấp TPEP, biểu giá và phương thức thanh toán là các danh mục mã nguồn; nhóm hành khách và dải cự ly là các phân loại dẫn xuất. Sơ đồ này là đầu vào của mô hình logic.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,keepaspectratio]{figures/dds_conceptual_model_final.png}
@@ -48,7 +48,7 @@ Mô hình logic có một Fact ở grain bản ghi nguồn và tám Dimension. T
 \midrule
 \code{DimTaxiZone} & Một LocationID trong lookup & Borough, zone, service zone, cờ hình học; ID 1-265 và thành viên thiếu riêng.\\
 \midrule
-\code{DimVendor} & Một mã nhà cung cấp & Giữ mã gốc; VendorID 5/6 là thành viên riêng, tên Vendor 2 theo nhãn dự án.\\
+\code{DimVendor} & Một mã nhà cung cấp & Giữ mã gốc; VendorID 5/6 là thành viên riêng, VendorID 2 mang nhãn theo OD-04.\\
 \midrule
 \code{DimRateCode} & Một mã biểu giá & Mã 1-6, mã 99 riêng và thành viên thiếu/lỗi.\\
 \midrule

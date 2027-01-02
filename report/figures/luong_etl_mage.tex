@@ -1,0 +1,35 @@
+% Hình: luồng pipeline yellow_taxi_ingestion trên Mage AI
+\begin{tikzpicture}[x=1cm,y=1cm,sodo]
+  \node[dieuphoi,rounded corners=8pt,text width=6.2cm] (st) at (8.5,0) {Lịch 02:00 ngày 01 hằng tháng, hoặc chạy tay\\với \tten{load\_mode}, \tten{batch\_month}};
+  \node[khoi] (b1) at (8.5,-1.65) {\tten{get\_extraction\_window}\\Đọc \tten{lset}, xác định các tháng cần nạp};
+  \node[draw=vien,fill=white,diamond,aspect=3.4,inner sep=1pt,align=center] (c) at (8.5,-3.55) {\tten{has\_pending\_months}\\Còn tháng cần nạp?};
+  \node[khoi] (b2) at (8.5,-5.45) {\tten{load\_source\_files}\\Đọc tệp Parquet, gán tháng và số dòng nguồn};
+  \node[khoi] (b3) at (8.5,-6.95) {\tten{filter\_incremental}\\Giữ đúng các tháng trong cửa sổ trích xuất};
+  \node[khoi] (b4) at (8.5,-8.45) {\tten{standardize\_and\_validate}\\Thống nhất tên cột, sắp đủ 21 cột đích};
+  \node[khoi] (b5) at (8.5,-9.95) {\tten{load\_stage}\\Xóa phân đoạn cũ, \tten{COPY} trong một giao dịch};
+  \node[khoi] (b6) at (8.5,-11.45) {\tten{run\_dbt\_transforms}\\\tten{dbt run}, sau đó \tten{dbt test}};
+  \node[khoi] (b7) at (8.5,-12.95) {\tten{commit\_watermark}\\Cập nhật \tten{lset}, ghi nhật ký \tten{SUCCESS}};
+
+  \draw[luong] (st) -- (b1);
+  \draw[luong] (b1) -- (c);
+  \draw[luong] (c) -- node[right,chunho] {Có} (b2);
+  \draw[luong] (b2) -- (b3); \draw[luong] (b3) -- (b4); \draw[luong] (b4) -- (b5);
+  \draw[luong] (b5) -- (b6);
+  \draw[luong] (b6) -- node[right,chunho] {Cả hai lệnh đều đạt} (b7);
+  \draw[luong] (b1.east) -- ++(0.75,0) |- node[pos=0.25,right,chunho,align=left] {cửa sổ\\trích xuất} (b3.east);
+
+  % Kho dữ liệu
+  \node[kho] (k1) at (2.0,-1.65) {\tten{control.}\\\tten{etl\_watermark}};
+  \node[dieuphoi,rounded corners=8pt,text width=3.0cm] (stop) at (2.0,-3.55) {Kết thúc, bỏ qua\\toàn bộ nhánh ghi};
+  \node[kho] (k2) at (2.0,-5.45) {Tệp Parquet\\theo tháng};
+  \node[kho] (k5) at (2.0,-9.95) {\tten{stage.raw\_}\\\tten{yellow\_tripdata}};
+  \node[kho] (k6) at (2.0,-11.45) {View \tten{clean\_view}\\và bảng \tten{dds}};
+  \node[kho] (k7) at (2.0,-12.95) {\tten{etl\_watermark},\\\tten{etl\_batch\_log}};
+  \draw[dk] (k1) -- (b1); \draw[luong] (c) -- node[above,chunho] {Không} (stop);
+  \draw[dk] (k2) -- (b2); \draw[dk] (b5) -- (k5); \draw[dk] (b6) -- (k6); \draw[dk] (b7) -- (k7);
+
+  % Nhánh lỗi
+  \node[loi,text width=3.0cm] (f) at (15.3,-10.7) {\textbf{Dừng pipeline}\\Ghi \tten{FAILED} vào\\hai bảng \tten{control},\\giữ nguyên \tten{lset}};
+  \draw[luongloi] (b5.east) -- node[above,chunho] {Lỗi, \tten{rollback}} (b5.east -| f.west);
+  \draw[luongloi] (b6.east) -- node[below,chunho] {Lỗi} (b6.east -| f.west);
+\end{tikzpicture}

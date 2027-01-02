@@ -41,14 +41,14 @@ M10 & Tổng TotalAmount / Trip Record Count hoặc Operational Trip Count & USD
 \midrule
 M11 & Xếp hạng cặp pickup-zone $\rightarrow$ drop-off-zone & Tuyến / hạng & Thứ hạng & N mặc định 10; giữ mọi tuyến đồng hạng tại ngưỡng N, sắp phụ theo mã vùng tăng dần.\\
 \midrule
-M12 & (Kỳ hiện tại - kỳ trước) / kỳ trước \(\times100\) & Phần trăm & Không cộng dồn & So MoM/YoY; kỳ chưa đủ ngày phải so cùng số ngày hoặc ghi rõ.\\
+M12 & (Kỳ hiện tại - kỳ trước) / kỳ trước \(\times100\) & Phần trăm & Không cộng dồn & So MoM/YoY; kỳ chưa đủ ngày được so trên cùng số ngày.\\
 \bottomrule
 \end{longtable}
 \normalsize
-Các phép chia/trung bình phải tính lại từ tổng thành phần trên cùng phạm vi, không lấy trung bình của các tỷ lệ đã tính. M6 dùng tập thanh toán thẻ có fare dương; M9 áp dụng nhất quán bộ lọc tốc độ 1-80 mph. Khi báo cáo KPI theo Operational Trip Count, công thức phải ghi rõ loại đếm và quy tắc loại TotalAmount âm. Các truy vấn nghiệm thu và dashboard trong báo cáo dùng Trip Record Count trong kỳ nghiên cứu, nên doanh thu và số chuyến gồm cả bản ghi có số tiền âm.
+Các phép chia/trung bình phải tính lại từ tổng thành phần trên cùng phạm vi, không lấy trung bình của các tỷ lệ đã tính. M6 dùng tập thanh toán thẻ có fare dương; M9 áp dụng nhất quán bộ lọc tốc độ 1-80 mph. Các truy vấn nghiệm thu và dashboard trong báo cáo dùng Trip Record Count trong kỳ nghiên cứu, nên doanh thu và số chuyến gồm cả bản ghi có số tiền âm.
 
 \subsubsection{Nhóm hành khách và dải cự ly}
 Mô hình hỗ trợ nhóm một người, 2-4 người, từ 5 người trở lên và không xác định (0 hoặc NULL). \code{DimPassengerGroup} có đúng bốn thành viên này; số khách gốc, kể cả 0 và NULL, vẫn được giữ trong Fact. Các dải cự ly là \(0\)-1, \(>1\)-3, \(>3\)-5, \(>5\)-10 và \(>10\) dặm; dặm nguồn được giữ ở Fact. Dải trên 10 dặm là dải mở; khi phân tích độ nhạy, các dòng trên 100 dặm được nhận diện riêng từ cự ly gốc, không tạo thêm nhóm nghiệp vụ.
 
 \subsubsection{Lưu ý khi phân tích}
-Doanh thu và nhu cầu theo borough mặc định gán theo Pickup Borough; lượt đón và trả luôn tổng hợp riêng theo hai vai trò. E2 và E3 chỉ mô tả các yếu tố có trong dữ liệu taxi, không chứng minh ảnh hưởng của thời tiết hay sự kiện nằm ngoài nguồn. Các quy tắc lọc và diễn giải đã thống nhất được tổng hợp tại Mục~\ref{sec:open}.
+Doanh thu và nhu cầu theo borough mặc định gán theo Pickup Borough; lượt đón và trả luôn tổng hợp riêng theo hai vai trò. E2 và E3 chỉ mô tả các yếu tố có trong dữ liệu taxi, không chứng minh ảnh hưởng của thời tiết hay sự kiện nằm ngoài nguồn. Các quy tắc lọc và diễn giải được tổng hợp tại Mục~\ref{sec:open}.

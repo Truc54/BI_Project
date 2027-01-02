@@ -1,0 +1,103 @@
+% Mục 3.5. Cài đặt Metadata
+
+\subsection{Cài đặt Metadata}
+\label{sec:etl_metadata}
+
+Metadata của hệ thống trả lời ba câu hỏi: mỗi bảng và cột có ý nghĩa gì, một dòng trong kho đến từ đâu, và mỗi lần nạp đã diễn ra thế nào. Nhóm cài đặt bốn loại metadata, đặt tại nơi chúng được sử dụng (Bảng~\ref{tab:metadata_types}).
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\caption{Các loại metadata và nơi cài đặt}\label{tab:metadata_types}
+\begin{tabularx}{\textwidth}{P{2.3cm} P{5.0cm} Y}
+\toprule
+\textbf{Loại} & \textbf{Nơi cài đặt} & \textbf{Nội dung}\\
+\midrule
+Vận hành & Schema \code{control}: \code{etl\_watermark}, \code{etl\_batch\_log} & Mốc đã nạp, trạng thái lần chạy gần nhất, số dòng đọc và ghi của từng mẻ, thông báo lỗi.\\
+\midrule
+Truy vết & Hai cột \code{source\_file\_month}, \code{source\_row\_number} tại \code{stage}, \code{clean\_view} và Fact & Tệp nguồn và vị trí dòng của từng bản ghi chuyến đi.\\
+\midrule
+Kỹ thuật & \path{sources.yml}, \path{schema.yml}, \path{dbt_project.yml} của dbt & Mô tả hai bảng nguồn và 14 model, ràng buộc kiểm thử, quan hệ khóa ngoại, tham số dùng chung (Bảng~\ref{tab:clean_vars}) và thứ tự phụ thuộc giữa các model.\\
+\midrule
+Nghiệp vụ & Từ điển dữ liệu, định nghĩa chỉ số và mô hình ngữ nghĩa Power BI & Ý nghĩa trường nguồn (Bảng~\ref{tab:dictionary}), nhãn của các mã (Bảng~\ref{tab:codes}), công thức chỉ số (Bảng~\ref{tab:metrics}); 36 measure dùng chung được xếp vào sáu nhóm và gán sẵn định dạng hiển thị.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Metadata vận hành}
+Hai bảng trong schema \code{control} có vai trò khác nhau. Bảng \code{etl\_watermark} giữ trạng thái hiện tại, mỗi pipeline một dòng; bảng \code{etl\_batch\_log} giữ lịch sử, mỗi mẻ thêm một dòng mới (Bảng~\ref{tab:control_columns}).
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\caption{Các trường metadata vận hành trong schema \code{control}}\label{tab:control_columns}
+\begin{tabularx}{\textwidth}{P{2.5cm} P{4.5cm} Y}
+\toprule
+\textbf{Bảng} & \textbf{Trường} & \textbf{Ý nghĩa}\\
+\midrule
+\code{etl\_watermark} & \code{pipeline\_name} & Khóa chính, tên pipeline.\\
+& \code{lset}, \code{cet} & Tháng mới nhất đã nạp trọn vẹn; hai mốc được cập nhật cùng lúc khi mẻ thành công.\\
+& \code{last\_status} & \code{INIT}, \code{SUCCESS} hoặc \code{FAILED}.\\
+& \code{updated\_at} & Thời điểm cập nhật gần nhất.\\
+\midrule
+\code{etl\_batch\_log} & \code{batch\_id} & Khóa chính tự tăng.\\
+& \code{pipeline\_name}, \code{file\_name}, \code{source\_file\_month} & Pipeline, tệp và tháng của mẻ. Mẻ Full Load ghi một dòng chung với tháng cuối là 2023-12.\\
+& \code{load\_type} & \code{FULL} hoặc \code{INCREMENTAL}.\\
+& \code{rows\_read}, \code{rows\_inserted} & Số dòng đọc từ tệp và số dòng ghi vào Staging.\\
+& \code{status}, \code{error\_message} & \code{SUCCESS} hoặc \code{FAILED} kèm nội dung lỗi.\\
+& \code{started\_at}, \code{completed\_at} & Thời điểm ghi nhật ký. Dòng nhật ký được thêm một lần khi mẻ kết thúc nên hai giá trị trùng nhau; thời lượng chạy của từng block xem trên Mage AI.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Giá trị của hai bảng thay đổi theo kết quả của mẻ nạp như ở Bảng~\ref{tab:metadata_lifecycle}. Vì \code{lset} chỉ tăng sau khi \code{dbt test} đạt, một mẻ lỗi sẽ được chọn lại ở lần chạy kế tiếp mà không cần chỉnh tay. Trước khi cập nhật, block \code{commit\_watermark} còn so \code{rows\_read} với \code{rows\_inserted} và từ chối mẻ bỏ cách tháng.
+
+\begin{table}[H]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\caption{Thay đổi của metadata vận hành theo kết quả mẻ nạp}\label{tab:metadata_lifecycle}
+\begin{tabularx}{\textwidth}{P{4.2cm} P{5.4cm} Y}
+\toprule
+\textbf{Tình huống} & \code{etl\_watermark} & \code{etl\_batch\_log}\\
+\midrule
+Mẻ thành công & \code{lset} tiến tới tháng vừa nạp, \code{SUCCESS} & Thêm dòng \code{SUCCESS} với số dòng đọc và ghi bằng nhau.\\
+\midrule
+Nạp lại một tháng cũ & \code{lset} giữ mốc lớn nhất đã đạt & Thêm dòng \code{SUCCESS} cho tháng nạp lại.\\
+\midrule
+Lỗi tại \code{load\_stage} & \code{lset} giữ nguyên, \code{FAILED} & Thêm dòng \code{FAILED}, \code{rows\_inserted} bằng 0 vì Staging đã hoàn tác.\\
+\midrule
+Lỗi tại \code{run\_dbt\_transforms} & \code{lset} giữ nguyên, \code{FAILED} & Thêm dòng \code{FAILED} kèm các dòng cuối trong thông báo của dbt.\\
+\midrule
+Không còn tháng cần nạp & Không đổi & Không thêm dòng.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lỗi ở các block đọc và chuẩn hóa xảy ra trước khi ghi dữ liệu nên chỉ được lưu trong nhật ký của Mage AI. Truy vấn sau liệt kê các mẻ gần nhất để theo dõi vận hành:
+
+{\footnotesize
+\begin{verbatim}
+SELECT batch_id, source_file_month, load_type, rows_read,
+       rows_inserted, status, completed_at, error_message
+FROM control.etl_batch_log
+ORDER BY batch_id DESC
+LIMIT 10;
+\end{verbatim}
+}
+
+\subsubsection{Metadata truy vết}
+Cặp \code{(source\_file\_month, source\_row\_number)} được gán ngay khi đọc tệp và giữ nguyên qua Staging, \code{clean\_view} tới Fact. Khóa \code{trip\_record\_key} của Fact cũng sinh từ cặp này, nên mỗi chuyến trong kho tương ứng đúng một dòng của một tệp Parquet. Ví dụ, truy vấn sau đối chiếu các chuyến có tổng tiền âm trong tháng 01/2022 với giá trị thô:
+
+{\footnotesize
+\begin{verbatim}
+SELECT f.source_file_month, f.source_row_number,
+       f.total_amount, r.total_amount AS raw_total_amount
+FROM dds.fact_yellow_taxi_trip f
+JOIN stage.raw_yellow_tripdata r
+  USING (source_file_month, source_row_number)
+WHERE f.source_file_month = '2022-01' AND f.total_amount < 0;
+\end{verbatim}
+}
+
+\subsubsection{Metadata kỹ thuật trong dbt}
+Các tệp YAML của dbt mô tả bảng, cột và ràng buộc ngay cạnh mã SQL. Mô tả và kiểm thử nằm chung một chỗ, nên khi một cột có kiểm thử bị đổi tên hoặc nhận giá trị ngoài miền đã khai báo, \code{dbt test} sẽ báo lỗi. Các model gọi nhau qua \code{source()} và \code{ref()}; từ đó dbt tự suy ra thứ tự chạy \code{stage} $\rightarrow$ \code{clean\_view} $\rightarrow$ Dimension và Fact $\rightarrow$ bảng tổng hợp.

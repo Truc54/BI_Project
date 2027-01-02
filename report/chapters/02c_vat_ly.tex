@@ -1,7 +1,7 @@
-% Mục 2.4. Đặc tả DDS vật lý
+% Mục 2.4. Mô hình vật lý của DDS
 % Phụ trách: Trần Lê Trung Trực
 
-\subsection{Đặc tả DDS vật lý}
+\subsection{Mô hình vật lý của DDS}
 \label{sec:physical}
 
 \subsubsection{Nguyên tắc thiết kế, loại lược đồ và chuẩn hóa kiểu dữ liệu}
@@ -16,7 +16,7 @@ Tên cột trong tài liệu thiết kế viết theo PascalCase, ánh xạ mộ
   \item \textbf{Toàn vẹn tham chiếu:} kiểm soát bằng bộ test \code{relationships} của dbt thay cho ràng buộc khóa ngoại vật lý để giảm chi phí kiểm tra ràng buộc khi nạp theo lô lớn.
 \end{itemize}
 
-\subsubsection{Phân loại bảng dữ kiện, thuộc tính dữ kiện và đặc tả bốn bảng Fact}
+\subsubsection{Đặc tả bốn bảng Fact}
 Theo phân loại bảng dữ kiện trong mô hình đa chiều, bốn bảng Fact của hệ thống thuộc hai nhóm:
 \begin{itemize}
   \item \textbf{Transaction Fact Table:} \code{FactYellowTaxiTrip} ghi nhận từng sự kiện cuốc xe ở mức chi tiết nhất từ 24 tệp nguồn, gồm 77.966.324 dòng và 34 cột.
@@ -171,7 +171,7 @@ Ba bảng Fact tổng hợp trong schema \code{dds} được tổng kết từ c
 \end{longtable}
 \endgroup
 
-\subsubsection{Phân loại chiều, phân cấp chiều, SCD và đặc tả tám bảng Dimension}
+\subsubsection{Đặc tả tám bảng Dimension}
 Tám bảng Dimension thiết lập bối cảnh phân tích cho các bảng dữ kiện. Tất cả các bảng chiều đều được phi chuẩn hóa thành một cấp bảng duy nhất, dùng khóa đại diện kiểu \code{INTEGER}, lưu kèm khóa tự nhiên của nguồn (\code{LocationId}, \code{VendorId}, \code{RateCodeId}, \code{PaymentTypeId}) và duy trì thành viên \code{-1} cho dữ liệu thiếu.
 
 Bảng~\ref{tab:dim_classification} tổng hợp vai trò, cấu trúc phân cấp chiều phục vụ Roll-up, Drill-down và chiến lược chiều thay đổi chậm: hai chiều lịch và thời gian thuộc \textbf{SCD Loại~0} do miền giá trị cố định; sáu chiều danh mục và phân dải áp dụng \textbf{SCD Loại~1}, ghi đè giá trị chuẩn hóa mới lên giá trị cũ do dữ liệu TLC không cung cấp lịch sử thay đổi danh mục kèm mốc hiệu lực để tách dòng theo SCD Loại~2 hay thêm cột lịch sử theo SCD Loại~3.
@@ -332,7 +332,7 @@ Chi tiết thuộc tính vật lý của từng bảng Dimension được trình
 \midrule
 \code{PaymentTypeId} & \code{INTEGER} & Khóa tự nhiên từ nguồn; 0 là thành viên riêng (OD-03).\\
 \midrule
-\code{PaymentDescription} & \code{TEXT} & Credit card, Cash, No charge, Dispute, Unknown, Voided trip; mã 0 ghi Code 0.\\
+\code{PaymentDescription} & \code{TEXT} & Credit card, Cash, No charge, Dispute, Unknown, Voided trip; mã 0 mang nhãn Code 0.\\
 \midrule
 \code{PaymentGroup} & \code{TEXT} & Nhóm thanh toán: Electronic, Cash, Non-Revenue, Exception, Unknown.\\
 \bottomrule

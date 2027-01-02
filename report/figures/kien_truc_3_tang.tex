@@ -1,0 +1,55 @@
+% Hình: kiến trúc 3 tầng Source > Staging > DDS
+\begin{tikzpicture}[x=1cm,y=1cm,sodo]
+  % Dải nền của từng tầng
+  \fill[dai] (0,0) rectangle (13.4,-1.75);
+  \fill[dai] (0,-3.35) rectangle (13.4,-5.1);
+  \draw[dainhe] (0,-6.7) rectangle (13.4,-8.45);
+  \fill[dai] (0,-10.05) rectangle (13.4,-12.45);
+
+  \node[nhantang] at (0.15,-0.875) {\textbf{Tầng 1}\\\textbf{Source}\\Tệp gốc TLC};
+  \node[nhantang] at (0.15,-4.225) {\textbf{Tầng 2}\\\textbf{Staging}\\Schema \tten{stage}};
+  \node[nhantang] at (0.15,-7.575) {\textbf{Lớp làm sạch}\\View dbt\\\tten{clean\_view}};
+  \node[nhantang] at (0.15,-11.25) {\textbf{Tầng 3}\\\textbf{DDS}\\Schema \tten{dds}};
+
+  % Tầng 1
+  \node[bang,text width=3.15cm] (csv) at (4.3,-0.875) {\tten{taxi+\_zone\_lookup.csv}\\265 mã vùng};
+  \node[bang,text width=3.4cm] (pq) at (11.4,-0.875) {24 tệp Parquet\\77.966.324 bản ghi};
+  % Tầng 2
+  \node[bang,text width=3.15cm] (rz) at (4.3,-4.225) {\tten{raw\_taxi\_zones}\\265 dòng, 4 cột};
+  \node[bang,text width=3.4cm] (rt) at (11.4,-4.225) {\tten{raw\_yellow\_tripdata}\\19 trường + 2 cột truy vết};
+  % Lớp làm sạch
+  \node[bang,text width=3.15cm] (cz) at (4.3,-7.575) {\tten{stg\_taxi\_zones\_cleaned}\\chuẩn hóa tên vùng};
+  \node[bang,text width=3.4cm] (ct) at (11.4,-7.575) {\tten{stg\_yellow\_trips\_cleaned}\\cờ chất lượng, nhóm, khóa};
+  % Tầng 3
+  \node[bang,text width=3.15cm,minimum height=2.0cm] (dim) at (4.3,-11.25) {\textbf{8 Dimension}\\ngày, giờ, vùng,\\nhà cung cấp, biểu giá,\\thanh toán, nhóm khách,\\dải cự ly};
+  \node[bang,text width=2.65cm,minimum height=2.0cm] (agg) at (7.85,-11.25) {\textbf{3 Fact tổng hợp}\\\tten{agg\_trips\_daily\_core}\\\tten{agg\_mobility\_hourly}\\\tten{agg\_route\_monthly}};
+  \node[bang,text width=3.4cm,minimum height=2.0cm] (fact) at (11.4,-11.25) {\textbf{Fact chi tiết}\\\tten{fact\_yellow\_taxi\_trip}\\một dòng một chuyến,\\nạp tăng dần theo tháng};
+
+  % Bước xử lý giữa các tầng
+  \node[buoc,text width=3.15cm] (p1) at (4.3,-2.55) {\tten{run\_etl.py -{}-load-zones}};
+  \node[buoc,text width=3.4cm] (p2) at (11.4,-2.55) {Mage AI nạp bằng \tten{COPY}};
+  \node[buoc,text width=10.3cm] (p3) at (7.95,-5.9) {dbt Core: làm sạch, phân nhóm, gán cờ chất lượng};
+  \node[buoc,text width=10.3cm] (p4) at (7.95,-9.25) {dbt Core: ánh xạ khóa Dimension, nạp Fact, tổng hợp};
+
+  \draw[luong] (csv) -- (p1); \draw[luong] (p1) -- (rz);
+  \draw[luong] (pq) -- (p2);  \draw[luong] (p2) -- (rt);
+  \draw[luong] (rz) -- (rz |- p3.north); \draw[luong] (cz |- p3.south) -- (cz);
+  \draw[luong] (rt) -- (rt |- p3.north); \draw[luong] (ct |- p3.south) -- (ct);
+  \draw[luong] (cz) -- (cz |- p4.north); \draw[luong] (dim |- p4.south) -- (dim);
+  \draw[luong] (ct) -- (ct |- p4.north); \draw[luong] (fact |- p4.south) -- (fact);
+  \draw[luong] (cz) -- node[above,chunho] {đối chiếu mã vùng} (ct);
+  \draw[luong] (fact) -- (agg);
+
+  % Khai thác
+  \node[bang,text width=6.55cm,minimum height=0.85cm] (pbi) at (6.075,-13.6) {\textbf{Power BI}, chế độ Import, 4 trang dashboard};
+  \draw[luong] (dim) -- (dim |- pbi.north);
+  \draw[luong] (agg) -- (agg |- pbi.north);
+
+  % Điều phối và kiểm soát
+  \node[dieuphoi,text width=2.55cm] (mage) at (15.5,-3.9) {\textbf{Mage AI}\\pipeline \tten{yellow\_}\\\tten{taxi\_ingestion}\\02:00 ngày 01\\hằng tháng};
+  \node[dieuphoi,text width=2.55cm] (ctl) at (15.5,-11.25) {\textbf{Schema} \tten{control}\\\tten{etl\_watermark}\\\tten{etl\_batch\_log}};
+  \draw[dk] (mage.north) |- (p2.east);
+  \draw[dk] ([xshift=-0.9cm]mage.south) |- (p3.east);
+  \draw[dk] ([xshift=-0.9cm]mage.south) |- (p4.east);
+  \draw[dk,{Stealth[length=2mm]}-{Stealth[length=2mm]}] ([xshift=0.45cm]mage.south) -- node[chunho,fill=white,align=center] {đọc, ghi\\\tten{lset}\\và nhật ký} ([xshift=0.45cm]ctl.north);
+\end{tikzpicture}

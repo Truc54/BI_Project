@@ -25,7 +25,7 @@ C6 & Ma trận vận hành Quận $\rightarrow$ Tiểu vùng & \code{Pickup Trip
 \midrule
 C2 & Thanh chồng 100\% theo Quận, chia theo Nhà cung cấp & \code{Hourly Revenue}, \code{Borough Total Revenue}, \code{Pickup Trips} & Dice theo quận, nhà cung cấp, ngày và giờ; Pivot nhà cung cấp trên từng thanh\\
 \midrule
-E5b & Biểu đồ miền doanh thu theo Khung giờ $\rightarrow$ Giờ giữa các quận & \code{Hourly Revenue}, \code{Pickup Trips} & Drill-down từ 5 khung giờ xuống 24 giờ; Pivot Quận $\times$ Tháng ở bảng tổng hợp\\
+E5b & Biểu đồ miền doanh thu theo Khung giờ $\rightarrow$ Giờ giữa các quận & \code{Hourly Revenue}, \code{Pickup Trips}, \code{Dropoff Trips} & Drill-down từ 5 khung giờ xuống 24 giờ; Pivot Quận $\times$ Tháng ở bảng tổng hợp\\
 \midrule
 C7 & Thanh ngang Top 10 tuyến lộ trình có hướng & \code{Route Trips}, \code{Route Revenue}, \code{Route Avg Distance}, \code{Route Avg Duration (Min)} & Slice theo thời gian; Dice và xếp hạng Top-N trên cặp (\code{PU}, \code{DO})\\
 \bottomrule
@@ -68,9 +68,11 @@ Thẻ cự ly trung bình được tính trên mọi bản ghi nên chịu ảnh
 \caption{Ma trận tổng hợp vận hành theo quận và tiểu vùng trên Power BI (C6)}\label{fig:p2_c6}
 \end{figure}
 
-Từ kết quả trên Hình~\ref{fig:p2_e5a} và Hình~\ref{fig:p2_c6}, Manhattan chiếm 88,61\% lượt đón (69.087.548 chuyến) và 88,25\% lượt trả toàn hệ thống nhưng chỉ chiếm 74,25\% doanh thu (1,45 tỷ USD), phù hợp với đặc điểm chuyến ngắn và cước thấp (cự ly 3,94 dặm; thời lượng 15,27 phút; cước gốc trung bình 11,36 USD). Ngược lại, Queens chỉ chiếm 9,25\% lượt đón (7.214.772 chuyến) nhưng tạo ra 22,81\% doanh thu (444,67 triệu USD) với cước gốc trung bình 45,59 USD và tổng thu 61,63 USD/chuyến.
+Từ kết quả trên Hình~\ref{fig:p2_e5a} và Hình~\ref{fig:p2_c6}, Manhattan chiếm 88,61\% lượt đón (69.087.548 chuyến) và 88,25\% lượt trả toàn hệ thống nhưng chỉ chiếm 74,25\% doanh thu (1,45 tỷ USD), do phần lớn là chuyến ngắn, thời lượng trung bình 15,27 phút và doanh thu 20,95 USD/chuyến. Ngược lại, Queens chỉ chiếm 9,25\% lượt đón (7.214.772 chuyến) nhưng tạo ra 22,81\% doanh thu (444,67 triệu USD) với cước gốc trung bình 45,59 USD và doanh thu 61,63 USD/chuyến.
 
-Khi mở dấu \code{[+]} để Drill-down từ cấp quận xuống tiểu vùng trên ma trận C6, mức thu cao tại Queens đến từ hai sân bay \emph{JFK Airport} (ID~132: 3,91 triệu lượt đón, cao nhất trong các vùng; 271,47 triệu USD) và \emph{LaGuardia Airport} (ID~138: 2,39 triệu lượt đón; 136,08 triệu USD), gộp lại chiếm 87,34\% lượt đón và 91,65\% doanh thu toàn quận. Nếu tách hai sân bay này, 67 tiểu vùng còn lại có phát sinh chuyến của Queens có lưu lượng ròng âm (\code{-1.438.043} chuyến). Tại Manhattan, mở cấp tiểu vùng cũng xác định được \emph{Midtown East} (ID~162) có cước gốc trung bình âm (\code{-36,51} USD) do nhóm bản ghi cước âm, tip dương ngày 14/12/2022 đã nêu ở Trang~1.
+Hai cột cước gốc và cự ly trung bình trên ma trận C6 được tính trên mọi bản ghi nên chịu ảnh hưởng của giá trị ngoại lai. Cước gốc trung bình của Manhattan hiển thị 11,36 USD, nhưng khi bỏ hai nhóm gồm 12 chuyến bất thường ngày 14/12/2022 (Bảng~\ref{tab:p1_vendor2}), giá trị này là 13,93 USD. Tương tự, xét riêng các chuyến hợp lệ để tính vận tốc, cự ly trung bình của Manhattan là 2,55 dặm thay vì 3,94 dặm, của Brooklyn là 5,58 dặm thay vì 30,64 dặm, còn của Queens gần như không đổi (13,14 so với 13,17 dặm).
+
+Khi mở dấu \code{[+]} để Drill-down từ cấp quận xuống tiểu vùng trên ma trận C6, mức thu cao tại Queens đến từ hai sân bay \emph{JFK Airport} (ID~132: 3,91 triệu lượt đón, cao nhất trong các vùng; 271,47 triệu USD) và \emph{LaGuardia Airport} (ID~138: 2,39 triệu lượt đón; 136,08 triệu USD), gộp lại chiếm 87,34\% lượt đón và 91,65\% doanh thu toàn quận. Nếu tách hai sân bay này, 67 tiểu vùng còn lại có phát sinh chuyến của Queens có lưu lượng ròng âm (\code{-1.438.043} chuyến). Tại Manhattan, cấp tiểu vùng cho thấy \emph{Midtown East} (ID~162) và \emph{Gramercy} (ID~107) có cước gốc trung bình âm, lần lượt \code{-36,51} và \code{-12,45} USD. Đây chính là hai vùng đón của 12 chuyến bất thường nêu trên.
 
 Về cán cân đón - trả, thặng dư đón tập trung tại hai sân bay JFK (\code{+2.886.963}), LaGuardia (\code{+1.389.255}) và ga đường sắt \emph{Penn Station/Madison Sq West} (\code{+869.454}). Ở chiều ngược lại, các khu dân cư và điểm ngoại vi nhận lượng khách trả lớn hơn nhiều so với khách đón: Brooklyn (\code{-2.489.234}), Bronx (\code{-362.499}), sân bay Newark \code{EWR} (\code{-216.755}; chỉ có 15.230 lượt đón, với cự ly trung bình 1,03 dặm nhưng cước gốc 86,10 USD, cho thấy nhóm lượt đón này không điển hình) và vùng ngoài thành phố \code{N/A} (\code{-193.956}).
 
@@ -82,13 +84,13 @@ Về cán cân đón - trả, thặng dư đón tập trung tại hai sân bay J
 \caption{Biểu đồ tỷ trọng doanh thu từng quận theo nhà cung cấp trên Power BI (C2)}\label{fig:p2_c2}
 \end{figure}
 
-Trong cả kỳ 2022-2023, \emph{VeriFone / Curb / VTS} chiếm 72,58\% số chuyến (56,59 triệu chuyến) và 73,73\% doanh thu (1,44 tỷ USD; 25,41 USD/chuyến); \emph{CMT} chiếm 27,33\% số chuyến (21,31 triệu chuyến) và 26,10\% doanh thu (508,93 triệu USD; 23,88 USD/chuyến). Trên Hình~\ref{fig:p2_c2}, VeriFone chiếm ưu thế tại Manhattan (72,36\% chuyến; 73,07\% doanh thu) và khu vực sân bay tại Queens (75,17\% chuyến; 76,30\% doanh thu; riêng tại JFK đạt 77,45\%). Ngược lại, ở hai quận ngoại vi có sản lượng nhỏ là Bronx và Staten Island, CMT chiếm tỷ trọng cao hơn với lần lượt 75,29\% và 80,41\% doanh thu.
+Trong cả kỳ 2022-2023, \emph{VeriFone / Curb / VTS} chiếm 72,58\% số chuyến (56,59 triệu chuyến) và 73,73\% doanh thu (1,44 tỷ USD; 25,41 USD/chuyến); \emph{CMT} chiếm 27,33\% số chuyến (21,31 triệu chuyến) và 26,10\% doanh thu (508,93 triệu USD; 23,88 USD/chuyến). Trên Hình~\ref{fig:p2_c2}, VeriFone chiếm ưu thế tại Manhattan (72,36\% chuyến; 73,07\% doanh thu) và Queens (75,17\% chuyến; 76,30\% doanh thu; riêng tại sân bay JFK đạt 77,45\% số chuyến). Ngược lại, ở hai quận ngoại vi có sản lượng nhỏ là Bronx và Staten Island, CMT chiếm tỷ trọng cao hơn với lần lượt 75,29\% và 80,41\% doanh thu.
 
 Với hai mã nhà cung cấp hiếm (OD-04), toàn bộ 68.269 chuyến \code{Code 6} (3,18 triệu USD, dải màu đỏ trên dòng \code{N/A}) có vùng đón là mã \code{265} (\emph{Outside of NYC}), chiếm 39,08\% doanh thu của vùng này và không ghi nhận ở năm quận chính; mã \code{Code 5} chỉ có 143 chuyến (9.975,21 USD). Trên biểu đồ thanh chồng 100\%, measure \code{Borough Total Revenue} được đưa vào tooltip để khi kết hợp bộ lọc ngày và giờ (phép Dice), người xem đọc được đồng thời doanh thu USD của nhà cung cấp, tỷ trọng phần trăm và tổng doanh thu của cả quận.
 
 \subsubsection{E5b: doanh thu từng quận qua các tháng và xu hướng khung giờ}
 
-Bảng~\ref{tab:e5b_monthly} tổng hợp doanh thu từng quận qua 24 tháng (phép Pivot Quận $\times$ Tháng); Hình~\ref{fig:p2_e5b} thể hiện xu hướng doanh thu theo khung giờ và 24 giờ trong ngày giữa các quận.
+Bảng~\ref{tab:e5b_monthly} tổng hợp doanh thu từng quận qua 24 tháng (phép Pivot Quận $\times$ Tháng), lập từ \path{agg_mobility_hourly}; Hình~\ref{fig:p2_e5b} thể hiện xu hướng doanh thu theo khung giờ và 24 giờ trong ngày giữa các quận.
 
 \begin{table}[H]
 \centering\scriptsize
@@ -138,7 +140,7 @@ Bảng~\ref{tab:e5b_monthly} tổng hợp doanh thu từng quận qua 24 tháng 
 \caption{Đồ thị xu hướng doanh thu theo khung giờ và giờ trong ngày giữa các quận (E5b)}\label{fig:p2_e5b}
 \end{figure}
 
-Doanh thu cả hai năm đều đạt mức cao vào tháng 5 và tháng 10 (cao nhất là tháng 10/2023 với 102,75 triệu USD), và giảm vào tháng 1-2 cùng giai đoạn hè tháng 7-8. Tỷ trọng đóng góp của Queens trong tổng doanh thu tăng từ 21,19\% năm 2022 (182,13 triệu USD) lên 24,08\% năm 2023 (262,53 triệu USD, tăng 44,14\%).
+Doanh thu cả hai năm đều đạt mức cao vào tháng 5 và tháng 10, giảm vào tháng 1-2 và giai đoạn hè tháng 7-8. Tháng cao nhất của năm 2023 là tháng 10 (102,75 triệu USD). Tháng cao nhất của năm 2022 là tháng 12 (83,47 triệu USD), khi biểu giá mới bắt đầu có hiệu lực từ ngày 19/12 (Mục~\ref{sec:page4}). Tỷ trọng đóng góp của Queens trong tổng doanh thu tăng từ 21,19\% năm 2022 (182,13 triệu USD) lên 24,08\% năm 2023 (262,53 triệu USD, tăng 44,14\%).
 
 Trên Hình~\ref{fig:p2_e5b}, xét theo năm khung giờ, doanh thu toàn hệ thống thấp nhất vào khung \code{NIGHT} (156,12 triệu USD) và cao nhất vào khung \code{EVE} (647,57 triệu USD, chiếm 33,21\%). Khi Drill-down xuống 24 giờ, doanh thu tại Manhattan thấp nhất lúc 4 giờ (10,9 triệu USD), đạt đỉnh lúc 18 giờ (104,1 triệu USD) rồi giảm dần từ 19 giờ. Queens đạt đỉnh lúc 16 giờ (33,0 triệu USD) và duy trì trong khoảng 24,5 đến 33,0 triệu USD/giờ từ 14 giờ đến 23 giờ. Mức duy trì này có thể liên quan đến nhu cầu tại hai sân bay vào buổi chiều và tối, nhưng dữ liệu taxi không chứa lịch bay để kiểm chứng. Xét theo cả thứ và giờ, thời điểm có nhiều lượt đón nhất là 18 giờ thứ Năm (882.418 lượt).
 
@@ -152,6 +154,6 @@ Trên Hình~\ref{fig:p2_e5b}, xét theo năm khung giờ, doanh thu toàn hệ t
 
 Trên Hình~\ref{fig:p2_c7}, chín trong mười tuyến đông nhất là các chặng ngắn trong Manhattan (0,65 đến 2,02 dặm), tập trung ở Upper East Side, Upper West Side, Lincoln Square và Midtown; tuyến thứ 10 là di chuyển nội khu sân bay \emph{JFK Airport $\rightarrow$ JFK Airport} (192.181 chuyến; 6,18 triệu USD). Tuyến dẫn đầu \emph{Upper East Side South $\rightarrow$ Upper East Side North} đạt 517.265 chuyến (7,11 triệu USD; 1,08 dặm), cao hơn chiều ngược lại ở vị trí thứ hai 17,40\% (440.586 chuyến; 6,32 triệu USD) nhưng thời gian di chuyển ngắn hơn (8,03 phút so với 9,20 phút), cho thấy việc phân biệt hướng đi trên cặp khóa \code{(PickupZoneKey, DropoffZoneKey)} là cần thiết.
 
-Trong truy vấn SQL gốc \code{q\_c7} (chỉ loại khóa \code{-1}), cặp thiếu định vị \code{N/A $\rightarrow$ N/A} (\code{ID 264 $\rightarrow$ 264}) ghi nhận 488.064 chuyến (12,72 triệu USD); trên dashboard, hai nhóm \code{Unknown} và \code{N/A} được lọc khỏi biểu đồ C7 để chỉ xếp hạng các tuyến có vùng xác định. Nếu xếp theo tổng doanh thu thay vì số chuyến, tuyến dẫn đầu là \emph{JFK Airport $\rightarrow$ Times Sq/Theatre District} (14,22 triệu USD từ 173.645 chuyến; chiều ngược lại 72.986 chuyến).
+Trong truy vấn SQL gốc \code{q\_c7} (chỉ loại khóa \code{-1}), cặp thiếu định vị \code{N/A $\rightarrow$ N/A} (\code{ID 264 $\rightarrow$ 264}) ghi nhận 488.064 chuyến (12,72 triệu USD); trên dashboard, hai nhóm \code{Unknown} và \code{N/A} được lọc khỏi biểu đồ C7 để chỉ xếp hạng các tuyến có vùng xác định. Nếu xếp theo tổng doanh thu thay vì số chuyến, tuyến dẫn đầu trong các tuyến có cả hai vùng xác định là \emph{JFK Airport $\rightarrow$ Times Sq/Theatre District} (14,22 triệu USD từ 173.645 chuyến; chiều ngược lại 72.986 chuyến). Khi tính cả các vùng bị lọc, nhóm chuyến từ JFK ra ngoài thành phố (mã 265) cao hơn, với 14,83 triệu USD từ 131.723 chuyến.
 
 

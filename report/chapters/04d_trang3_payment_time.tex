@@ -1,14 +1,14 @@
 % Mục 4.5. Trang 3: Payment, Time & Segments (C3, C4, C5)
 % Phụ trách: Lộc
 
-\subsection{Trang 3: Thanh toán, nhịp độ đón trả và phân khúc hành khách (C3, C4, C5)}
+\subsection{Trang 3: Thanh toán, thời gian và hành khách (C3, C4, C5)}
 \label{sec:page3}
 
 Trang 3 phân tích ba nội dung: cơ cấu phương thức thanh toán theo quận và tháng (C3); biến động lượt đón và lượt trả theo giờ, thứ và tháng (C4); phân bố chuyến theo nhóm khách, biểu giá và cự ly (C5).
 
-\anhdashboard{dashboard_trang3.png}{Dashboard Trang 3: Thanh toán, nhịp độ đón trả và phân khúc hành khách}{fig:page3}
+\anhdashboard{dashboard_trang3.png}{Dashboard Trang 3: Thanh toán, thời gian và hành khách}{fig:page3}
 
-Hình~\ref{fig:page3} chụp khi ba bộ lọc để "All", trên dữ liệu đủ 24 tháng gồm 77.965.701 chuyến.
+Hình~\ref{fig:page3} được chụp khi ba bộ lọc ở trạng thái ``All'', trên dữ liệu đủ 24 tháng gồm 77.965.701 chuyến.
 
 \subsubsection{Thiết kế trang và kiểm soát bộ lọc}
 Trang có ba bộ lọc dùng chung (năm, tháng, quận), sáu thẻ KPI và năm biểu đồ (Bảng~\ref{tab:p3_visuals}). C3 và C5 lấy số từ \path{agg_trips_daily_core}; C4 lấy số từ \path{agg_mobility_hourly}.
@@ -64,7 +64,7 @@ Doanh thu mỗi chuyến (USD) & 21,67 & 28,46 & 25,01\\
 \begin{table}[H]
 \centering\footnotesize
 \renewcommand{\arraystretch}{1.12}
-\caption{Số chuyến và tỷ trọng thanh toán theo quận đón, 2022--2023}\label{tab:c3}
+\caption{Số chuyến và tỷ trọng thanh toán theo quận đón, 2022-2023}\label{tab:c3}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{l r r r r r r}
 \toprule
@@ -82,9 +82,9 @@ Khác (EWR, Unknown, N/A) & 966.684 & 71,84\% & 18,05\% & 7,82\% & 0,99\% & 1,30
 \end{tabular}
 \end{table}
 
-\textbf{Thẻ chiếm đa số ở cả năm quận, và tiền mặt đang giảm.} Từ năm 2022 sang năm 2023, tỷ trọng thẻ tăng 2,06 điểm phần trăm, còn tiền mặt giảm 2,86 điểm. Theo tháng, thẻ dao động trong khoảng hẹp từ 74,55\% (07/2022) đến 79,26\% (02/2023). Queens dùng tiền mặt nhiều nhất trong năm quận, 23,27\%.
+\textbf{Thẻ chiếm đa số ở cả năm quận, và tiền mặt đang giảm.} Từ năm 2022 sang năm 2023, tỷ trọng thẻ tăng khoảng 2,1 điểm phần trăm, còn tiền mặt giảm khoảng 2,9 điểm. Theo tháng, thẻ dao động trong khoảng hẹp từ 74,55\% (07/2022) đến 79,26\% (02/2023). Queens dùng tiền mặt nhiều nhất trong năm quận, 23,27\%.
 
-\textbf{Tỷ trọng thẻ thấp tại Brooklyn chủ yếu do thiếu thông tin.} Tỷ trọng thẻ của quận này chỉ đạt 57,16\% vì 26,10\% số chuyến ở đây mang mã 0, tức nguồn không ghi nhận hình thức thanh toán. Nếu chỉ xét các chuyến có thông tin, tỷ trọng thẻ của Brooklyn là 77,35\%, gần với Manhattan (80,29\%) và cao hơn Queens (73,70\%). Đây là lý do C3 giữ Code 0 thành một nhóm riêng: nếu gộp hoặc ẩn nhóm này, phép so sánh giữa các quận sẽ sai lệch.
+\textbf{Tỷ trọng thẻ thấp tại Brooklyn chủ yếu do thiếu thông tin.} Tỷ trọng thẻ của quận này chỉ đạt 57,16\% vì 26,10\% số chuyến ở đây mang mã 0, tức nguồn không cho biết chuyến được trả bằng thẻ hay tiền mặt (từ điển TLC gọi mã này là Flex Fare [2]). Nếu chỉ xét các chuyến có thông tin, tỷ trọng thẻ của Brooklyn là 77,35\%, gần với Manhattan (80,29\%) và cao hơn Queens (73,70\%). Đây là lý do C3 giữ Code 0 thành một nhóm riêng: nếu gộp hoặc ẩn nhóm này, phép so sánh giữa các quận sẽ sai lệch.
 
 Tỷ trọng Code 0 tăng lên 4,93\% vào 09/2023 và 5,33\% vào 12/2023, cao hơn mức 3,43\% của cả kỳ. Khi so sánh cơ cấu thanh toán các tháng cuối năm 2023, cần tính đến phần thiếu thông tin tăng lên này.
 
@@ -100,27 +100,27 @@ Tỷ trọng Code 0 tăng lên 4,93\% vào 09/2023 và 5,33\% vào 12/2023, cao 
 \begin{table}[H]
 \centering\small
 \renewcommand{\arraystretch}{1.12}
-\caption{Lượt đón và lượt trả theo khung giờ, 2022--2023}\label{tab:c4}
+\caption{Lượt đón và lượt trả theo khung giờ, 2022-2023}\label{tab:c4}
 \begin{tabular}{l r r r r r}
 \toprule
 \textbf{Khung giờ} & \textbf{Lượt đón} & \textbf{Lượt trả} & \textbf{Đón trừ trả} & \textbf{Tỷ trọng đón} & \textbf{Đón mỗi giờ}\\
 \midrule
-NIGHT (0--5 giờ) & 6.172.409 & 6.734.883 & -562.474 & 7,92\% & 1.028.735\\
-MORN (6--10 giờ) & 13.299.049 & 12.458.109 & +840.940 & 17,06\% & 2.659.810\\
-MID (11--13 giờ) & 12.697.245 & 12.404.291 & +292.954 & 16,29\% & 4.232.415\\
-AFT (14--17 giờ) & 19.661.856 & 19.340.039 & +321.817 & 25,22\% & 4.915.464\\
-EVE (18--23 giờ) & 26.135.142 & 27.028.379 & -893.237 & 33,52\% & 4.355.857\\
+NIGHT (0-5 giờ) & 6.172.409 & 6.734.883 & -562.474 & 7,92\% & 1.028.735\\
+MORN (6-10 giờ) & 13.299.049 & 12.458.109 & +840.940 & 17,06\% & 2.659.810\\
+MID (11-13 giờ) & 12.697.245 & 12.404.291 & +292.954 & 16,29\% & 4.232.415\\
+AFT (14-17 giờ) & 19.661.856 & 19.340.039 & +321.817 & 25,22\% & 4.915.464\\
+EVE (18-23 giờ) & 26.135.142 & 27.028.379 & -893.237 & 33,52\% & 4.355.857\\
 \midrule
 \textbf{Tổng} & \textbf{77.965.701} & \textbf{77.965.701} & \textbf{0} & \textbf{100\%} & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Đỉnh của ngày là 18 giờ,} với 5,50 triệu lượt đón và 5,67 triệu lượt trả. Đáy là 4 giờ sáng, 0,44 triệu lượt đón. Trên toàn hệ thống, lượt đón vượt lượt trả từ 5 đến 17 giờ, rồi thấp hơn từ 18 giờ đến 4 giờ sáng. Chênh lệch này phản ánh độ trễ giữa lúc đón và lúc trả: khi nhu cầu tăng, lượt đón đi trước; khi nhu cầu giảm, lượt trả còn lại nhiều hơn.
+\textbf{Đỉnh của ngày là 18 giờ,} với 5,50 triệu lượt đón và 5,67 triệu lượt trả. Đáy là 4 giờ sáng, 0,44 triệu lượt đón. Trên toàn hệ thống, lượt đón vượt lượt trả từ 5 đến 17 giờ, rồi thấp hơn từ 18 giờ đến 4 giờ sáng. Chênh lệch này phù hợp với độ trễ giữa lúc đón và lúc trả: khi số chuyến tăng, lượt đón tăng trước; khi số chuyến giảm, lượt trả giảm sau.
 
-\textbf{Kết luận phụ thuộc vào cấp phân cấp.} Ở cấp khung giờ, EVE có nhiều lượt đón nhất (33,52\%), nhưng khung này dài sáu giờ trong khi AFT chỉ dài bốn giờ. Tính bình quân mỗi giờ, AFT là khung có nhu cầu cao nhất, với 4,92 triệu lượt đón so với 4,36 triệu của EVE. Vì vậy, cấp khung giờ phù hợp để quan sát tổng thể, còn phân tích điều phối xe cần dựa trên cấp giờ.
+\textbf{Kết luận phụ thuộc vào cấp phân cấp.} Ở cấp khung giờ, EVE có nhiều lượt đón nhất (33,52\%), nhưng khung này dài sáu giờ trong khi AFT chỉ dài bốn giờ. Tính bình quân mỗi giờ, AFT mới là khung cao nhất, với 4,92 triệu lượt đón mỗi giờ so với 4,36 triệu của EVE. Vì vậy, cấp khung giờ phù hợp để quan sát tổng thể, còn phân tích điều phối xe cần dựa trên cấp giờ.
 
-\textbf{Manhattan đổi chiều trong ngày.} Quận này dư đón từ 1 đến 14 giờ, cao nhất lúc 7 giờ (dư 272.147 lượt), gần cân bằng từ 15 đến 17 giờ, rồi dư trả từ 18 giờ đến hết 0 giờ, cao nhất lúc 19 giờ (dư 283.678 lượt trả). Như vậy, số chuyến có khách rời Manhattan nhiều hơn vào ban ngày và số chuyến đến nhiều hơn vào buổi tối. Brooklyn nhận nhiều lượt trả hơn lượt đón ở cả năm khung giờ, tổng cộng dư 2.489.234 lượt trả; Queens thì ngược lại, dư 2.838.175 lượt đón. Một cách giải thích phù hợp là taxi vàng đón khách ở Manhattan và hai sân bay thuộc Queens rồi trả khách ở các quận dân cư, nhưng dữ liệu không ghi mục đích chuyến đi để khẳng định.
+\textbf{Manhattan đổi chiều trong ngày.} Quận này dư đón từ 1 đến 14 giờ, cao nhất lúc 7 giờ (dư 272.147 lượt), chênh lệch nhỏ và đổi dấu trong khoảng 15 đến 17 giờ (dưới 48.000 lượt), rồi dư trả từ 18 giờ đến hết 0 giờ, cao nhất lúc 19 giờ (dư 283.678 lượt trả). Như vậy, số chuyến có khách rời Manhattan nhiều hơn vào ban ngày và số chuyến đến nhiều hơn vào buổi tối. Brooklyn nhận nhiều lượt trả hơn lượt đón ở cả năm khung giờ, tổng cộng dư 2.489.234 lượt trả; Queens thì ngược lại, dư 2.838.175 lượt đón. Một cách giải thích phù hợp là taxi vàng đón khách ở Manhattan và hai sân bay thuộc Queens rồi trả khách ở các quận dân cư, nhưng dữ liệu không ghi mục đích chuyến đi để khẳng định.
 
 \begin{figure}[H]
 \centering
@@ -128,9 +128,9 @@ EVE (18--23 giờ) & 26.135.142 & 27.028.379 & -893.237 & 33,52\% & 4.355.857\\
 \caption{Lượt đón bình quân mỗi ngày theo thứ và giờ; số in trong ô là đỉnh của từng thứ (nghìn lượt)}\label{fig:c4_heat}
 \end{figure}
 
-\textbf{Nhịp ngày thường và cuối tuần khác nhau rõ} (Hình~\ref{fig:c4_heat}). Phép Pivot đặt thứ ở hàng và giờ ở cột cho thấy sáu ngày từ thứ Hai đến thứ Bảy đều đạt đỉnh lúc 18 giờ, cao nhất là thứ Năm với 8.485 lượt đón mỗi ngày. Chủ nhật đạt đỉnh sớm hơn, lúc 14 giờ, và thấp hơn (5.821 lượt). Cuối tuần có nhu cầu ban đêm cao hơn: lượt đón khung NIGHT của một ngày thứ Bảy là 15.830, gấp 4,2 lần một ngày thứ Ba (3.768).
+\textbf{Nhịp ngày thường và cuối tuần khác nhau rõ} (Hình~\ref{fig:c4_heat}). Phép Pivot đặt thứ ở hàng và giờ ở cột cho thấy sáu ngày từ thứ Hai đến thứ Bảy đều đạt đỉnh lúc 18 giờ, cao nhất là thứ Năm với 8.485 lượt đón mỗi ngày. Chủ nhật đạt đỉnh sớm hơn, lúc 14 giờ, và thấp hơn (5.821 lượt). Lượt đón ban đêm tập trung vào cuối tuần: khung NIGHT (0-5 giờ) có bình quân 16.197 lượt vào Chủ nhật và 15.830 lượt vào thứ Bảy, gấp 4,3 và 4,2 lần thứ Ba (3.768 lượt).
 
-Theo tháng, tháng 10 có số lượt đón mỗi ngày cao nhất (116.091) và tháng 1 thấp nhất (89.204). Tháng 7 và tháng 8 giảm còn khoảng 96.400 đến 98.100 lượt mỗi ngày. Giá trị của tháng 9 (100.509) bị kéo thấp bởi bốn ngày thiếu bản ghi đã nêu ở Mục~\ref{sec:page1}.
+Theo tháng, tháng 10 có số lượt đón mỗi ngày cao nhất (116.091) và tháng 1 thấp nhất (89.204). Tháng 7 và tháng 8 giảm còn khoảng 96.400 đến 98.100 lượt mỗi ngày. Giá trị của tháng 9 (100.509) bị kéo thấp bởi bốn ngày nhiều khả năng thiếu bản ghi (18/09/2022 và 22-24/09/2023) đã nêu ở Mục~\ref{sec:page1}.
 
 \emph{Phép toán OLAP.} C4 dùng hai vai trò của cùng Dimension thời gian nên phải tổng hợp đón và trả riêng rồi mới đặt cạnh nhau. Drill-down và Roll-up đi theo phân cấp khung giờ, giờ. Pivot thứ với khung giờ chuyển chuỗi thời gian thành bảng nhiệt thể hiện nhịp tuần.
 
@@ -144,7 +144,7 @@ Theo tháng, tháng 10 có số lượt đón mỗi ngày cao nhất (116.091) v
 \begin{table}[H]
 \centering\footnotesize
 \renewcommand{\arraystretch}{1.12}
-\caption{Phân khúc chuyến đi theo từng chiều, 2022--2023}\label{tab:c5}
+\caption{Phân khúc chuyến đi theo từng chiều, 2022-2023}\label{tab:c5}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{l r r r r}
 \toprule
@@ -176,11 +176,11 @@ Missing / Unknown & 2.677.659 & 3,43\% & 29,13 & 4,00\%\\
 \end{tabular}
 \end{table}
 
-\textbf{Phân khúc lớn nhất là một khách, biểu giá Standard, 1--3 dặm.} Khi Dice cả ba chiều, riêng ô này có 27.270.921 chuyến, bằng 34,98\% toàn hệ thống, với doanh thu 17,92 USD/chuyến.
+\textbf{Phân khúc lớn nhất là một khách, biểu giá Standard, 1-3 dặm.} Khi Dice cả ba chiều, riêng ô này có 27.270.921 chuyến, bằng 34,98\% toàn hệ thống, với doanh thu 17,92 USD/chuyến.
 
-\textbf{Chuyến dài có tỷ trọng doanh thu vượt tỷ trọng số chuyến.} Dải trên 10 dặm chỉ chiếm 8,52\% số chuyến nhưng đóng góp 25,46\% doanh thu, đạt 74,74 USD/chuyến, gấp 4,1 lần dải 1--3 dặm.
+\textbf{Chuyến dài có tỷ trọng doanh thu vượt tỷ trọng số chuyến.} Dải trên 10 dặm chỉ chiếm 8,52\% số chuyến nhưng đóng góp 25,46\% doanh thu, đạt 74,74 USD/chuyến, gấp 4,1 lần dải 1-3 dặm.
 
-\textbf{Doanh thu mỗi chuyến khác nhau chủ yếu theo loại chuyến, ít theo số khách.} Nhóm 5+ khách thu 23,91 USD/chuyến, xấp xỉ nhóm một khách (24,23 USD). Nhóm 2--4 khách cao hơn (27,40 USD), phù hợp với tỷ trọng chuyến sân bay lớn hơn: 6,77\% số chuyến của nhóm này dùng biểu giá JFK, so với 3,19\% ở nhóm một khách. Trong cùng biểu giá JFK, ba nhóm khách đều thu khoảng 79 đến 80 USD/chuyến, phù hợp với đặc điểm cước cố định.
+\textbf{Doanh thu mỗi chuyến khác nhau chủ yếu theo loại chuyến, ít theo số khách.} Nhóm 5+ khách thu 23,91 USD/chuyến, xấp xỉ nhóm một khách (24,23 USD). Nhóm 2-4 khách cao hơn (27,40 USD), phù hợp với tỷ trọng chuyến sân bay lớn hơn: 6,77\% số chuyến của nhóm này dùng biểu giá JFK, so với 3,19\% ở nhóm một khách. Trong cùng biểu giá JFK, ba nhóm khách đều thu khoảng 79 đến 80 USD/chuyến, phù hợp với đặc điểm cước cố định.
 
 \textbf{Cự ly trung bình chịu ảnh hưởng của giá trị ngoại lai.} Nhóm Unknown/Zero có cự ly trung bình 32,28 dặm, cao bất thường. Nguyên nhân là 1.605 chuyến thiếu metadata ghi trên 100 dặm, lớn nhất tới 389.678,46 dặm. Khi bỏ các chuyến trên 100 dặm, cự ly trung bình của nhóm này chỉ còn 3,59 dặm, gần với nhóm một khách (3,32 dặm). Dashboard giữ nguyên dữ liệu theo OD-09, nên nhận xét về cự ly ở nhóm này phải dựa trên số đã loại ngoại lệ.
 

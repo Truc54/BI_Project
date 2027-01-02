@@ -1,0 +1,57 @@
+% Phụ lục A. Truy vấn SQL của Trang 1
+% Phụ trách: Dũng
+
+\clearpage
+\phantomsection
+\section*{Phụ lục A. Truy vấn SQL của Trang 1}
+\addcontentsline{toc}{section}{Phụ lục A. Truy vấn SQL của Trang 1}
+\label{app:sql_page1}
+Các truy vấn dưới đây chạy trên schema \code{dds} của PostgreSQL. Bảng tổng hợp ngày đã giới hạn theo ngày đón trong giai đoạn 2022-2023. Vì mỗi dòng đại diện cho một nhóm chuyến, sản lượng được tính bằng \code{SUM(trip\_count)}.
+
+\medskip
+\noindent\textbf{C1 và phép lọc theo quận.} Truy vấn trả về nhiều cấp tổng hợp. Chọn một cấp trong cột \code{report\_level} để tránh cộng trùng. Ở cấp ngày, lọc ngày 22/09/2023 để kiểm tra 4.633 chuyến và 34 lượt khách. Ở cấp quận, dùng hai năm của cùng quận để tính YoY cho Bảng~\ref{tab:p1_borough}.
+
+\begingroup
+\footnotesize\setstretch{1.0}
+\begin{verbatim}
+SELECT CASE
+         WHEN GROUPING(z.borough) = 0 THEN 'borough'
+         WHEN GROUPING(d.full_date) = 0 THEN 'day'
+         WHEN GROUPING(d.year_month) = 0 THEN 'month'
+         WHEN GROUPING(d.quarter) = 0 THEN 'quarter'
+         ELSE 'year'
+       END AS report_level,
+       d.year, d.quarter, d.year_month, d.full_date, z.borough,
+       SUM(a.trip_count) AS trips,
+       SUM(a.reported_passenger_trips) AS reported_trips,
+       SUM(a.passenger_sum) AS passengers,
+       ROUND(SUM(a.passenger_sum)::numeric
+             / NULLIF(SUM(a.reported_passenger_trips), 0), 2) AS avg_passengers,
+       ROUND(SUM(a.total_amount_sum), 2) AS revenue,
+       ROUND(SUM(a.total_amount_sum)
+             / NULLIF(SUM(a.trip_count), 0), 2) AS revenue_per_trip
+FROM dds.agg_trips_daily_core AS a
+JOIN dds.dim_date AS d ON d.date_key = a.pickup_date_key
+JOIN dds.dim_taxi_zone AS z ON z.zone_key = a.pickup_zone_key
+GROUP BY GROUPING SETS (
+    (d.year), (d.year, d.quarter), (d.year, d.quarter, d.year_month),
+    (d.year, d.quarter, d.year_month, d.full_date), (d.year, z.borough)
+)
+ORDER BY d.year, report_level, d.quarter, d.year_month, d.full_date, z.borough;
+\end{verbatim}
+\endgroup
+
+\noindent\textbf{C8 và ngoại lệ của Vendor 2.} Ngưỡng 10 triệu USD chỉ dùng để tìm hai nhóm trong Bảng~\ref{tab:p1_vendor2}. Khi tính tổng doanh thu, nhóm giữ nguyên mọi khoản ghi nhận.
+\begingroup
+\footnotesize\setstretch{1.0}
+\begin{verbatim}
+SELECT daily_core_key, trip_count, fare_amount_sum,
+       tip_amount_sum, total_amount_sum
+FROM dds.agg_trips_daily_core
+WHERE pickup_date_key = 20221214 AND vendor_key = 2
+  AND fare_amount_sum < -10000000 AND tip_amount_sum > 10000000
+ORDER BY trip_count;
+\end{verbatim}
+\endgroup
+
+\noindent\textbf{E4 và đối chiếu 24 tháng.} Các chỉ tiêu MoM và YoY theo tháng được tính bằng hàm \code{LAG} với độ trễ 1 và 12 trên chuỗi tháng liên tục trước khi lọc năm 2023. Cách này giữ được cả tháng 12/2022 và tháng 1/2022 làm hai kỳ gốc cho tháng 1/2023.

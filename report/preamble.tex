@@ -11,6 +11,7 @@
 \usepackage{geometry}
 \usepackage{graphicx}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.symbols}
 \usepackage{eso-pic}
 \usepackage{booktabs}
 \usepackage{tabularx}
@@ -42,6 +43,10 @@
 \AddToHook{env/longtable/end}{\let\vss\LongtableOriginalVss}
 \emergencystretch=3em
 \raggedbottom
+% Bảng nổi chỉ chiếm riêng một trang khi cao trên 85% trang
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
 \renewcommand{\thesection}{\arabic{section}}
 \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
 \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
@@ -74,3 +79,29 @@
     {\includegraphics[width=\linewidth,keepaspectratio]{figures/#1}}%
     {\fbox{\parbox[c][3.2cm][c]{0.96\linewidth}{\centering\small Chờ ảnh chụp dashboard\\ \path{figures/#1}}}}%
   \caption{#2}\label{#3}\end{figure}}
+
+% Kiểu dùng chung cho hai sơ đồ kiến trúc và luồng ETL
+\definecolor{vien}{HTML}{5F6B7A}
+\definecolor{nendai}{HTML}{E6EEF7}
+\definecolor{nenbuoc}{HTML}{F1F1F1}
+\definecolor{nendieuphoi}{HTML}{FFF3CC}
+\definecolor{mauloi}{HTML}{B3402E}
+\newcommand{\tten}[1]{{\fontsize{7}{9}\selectfont\ttfamily #1}}
+\tikzset{
+  sodo/.style={font=\fontsize{8}{9.8}\selectfont\sffamily},
+  dai/.style={nendai},
+  dainhe/.style={draw=vien,dashed},
+  nhantang/.style={anchor=west,align=left,inner sep=0pt},
+  bang/.style={draw=vien,fill=white,align=center,inner sep=3pt,minimum height=1.1cm},
+  buoc/.style={draw=vien,fill=nenbuoc,rounded corners=3pt,align=center,inner sep=3pt,minimum height=0.6cm},
+  dieuphoi/.style={draw=vien,fill=nendieuphoi,align=center,inner sep=4pt,minimum height=0.9cm},
+  khoi/.style={draw=vien,fill=nendai,align=center,inner sep=3pt,text width=6.2cm,minimum height=0.95cm},
+  kho/.style={draw=vien,fill=white,align=center,inner sep=3pt,text width=3.0cm,minimum height=0.95cm},
+  loi/.style={draw=mauloi,fill=white,align=center,inner sep=4pt,minimum height=2.5cm},
+  chunho/.style={font=\fontsize{7.5}{9}\selectfont\sffamily,inner sep=2pt},
+  luong/.style={draw=vien,line width=0.7pt,-{Stealth[length=2mm]}},
+  dk/.style={draw=vien,dashed,line width=0.6pt,-{Stealth[length=2mm]}},
+  luongloi/.style={draw=mauloi,line width=0.7pt,-{Stealth[length=2mm]}}}
+
+% Tên hai danh mục đầu báo cáo
+\addto\captionsvietnamese{\renewcommand{\listfigurename}{Danh mục hình}\renewcommand{\listtablename}{Danh mục bảng}}
